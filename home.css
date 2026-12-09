@@ -1,0 +1,147 @@
+/* 作品目录使用小米 MiSans。随附授权见 assets/MiSans-LICENSE.pdf。 */
+@font-face {
+  font-family: "Portfolio MiSans";
+  src: local("MiSans Medium"), local("MiSans-Medium"), url("assets/MiSans-Medium.otf") format("opentype");
+  font-style: normal;
+  font-weight: 380;
+  font-display: swap;
+}
+
+:root {
+  --margin: 24px;
+  --header-height: 68px;
+  --hover-ink: #808080;
+  font-family: "Portfolio MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-weight: 380;
+  color: #1a1a1a;
+  background: white;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: relative; height: 100dvh; }
+a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+
+.site-header {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--margin);
+  background: white;
+}
+
+.nav-items { display: flex; align-items: center; gap: 64px; }
+.nav-link { position: relative; display: block; height: 20px; }
+.nav-link::after { content: ""; position: absolute; inset: -12px -4px; }
+.brand {
+  --full-width: 136.656px;
+  width: var(--full-width);
+  flex: none;
+}
+.brand.is-short { width: 70.1756px; --offset: 0.34px; }
+.brand-window {
+  position: absolute;
+  top: 0.75px;
+  left: var(--offset, 0px);
+  width: 100%;
+  height: 20px;
+  overflow: hidden;
+}
+.brand-window img { position: absolute; top: 0; left: 0; }
+/* Clip the short SVG in the gap preceding its z. The opaque end travels
+   with the right edge of the window, covering each o as the width changes. */
+.brand-z {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 8.338px;
+  background: white;
+  overflow: hidden;
+}
+.brand-z img { left: auto; right: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .brand.can-animate { transition: width 340ms cubic-bezier(0.42, 0, 0.22, 1); }
+  .brand.can-animate .brand-window { transition: left 340ms cubic-bezier(0.42, 0, 0.22, 1); }
+}
+.work { width: 45.64px; --offset: 0.16px; }
+.about { width: 57.53px; --offset: -0.48px; }
+.nav-link > img { position: absolute; top: 0.75px; left: var(--offset, 0px); }
+.nav-link img { display: block; max-width: none; }
+.nav-link .hover { visibility: hidden; }
+
+main {
+  position: absolute;
+  inset: var(--header-height) var(--margin) var(--margin);
+}
+
+.stage, .detail { position: absolute; inset: 0; }
+.stage { overflow: hidden; }
+#artwork {
+  display: block;
+  height: 100%;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#artwork:focus-visible { outline-offset: -1px; }
+#artwork.is-panning { cursor: grabbing; }
+
+.project-list {
+  position: absolute;
+  left: var(--margin);
+  top: var(--margin);
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.project-list a {
+  position: relative;
+  white-space: nowrap;
+  height: 20px;
+  padding-top: 1px;
+  font-size: 20px;
+  line-height: 20px;
+  letter-spacing: -0.6px;
+}
+/* Limit pointer hits to the row while allowing the font and focus ring to overflow. */
+.project-list a::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+  clip-path: inset(0);
+  pointer-events: auto;
+}
+.detail { padding: var(--margin); }
+.detail h1 { margin: 0; font-size: 24px; font-weight: inherit; }
+.detail p { margin: 12px 0 32px; color: #666; }
+.detail a { text-decoration: underline; text-underline-offset: 4px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .nav-link:hover .normal { visibility: hidden; }
+  .nav-link:hover .hover { visibility: visible; }
+  .project-list a:hover, .detail a:hover { color: var(--hover-ink); }
+}

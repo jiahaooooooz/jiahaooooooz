@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="font-credit" content="作品目录使用小米 MiSans 字体。">
+  <title>jiahaooooooz</title>
+  <link rel="stylesheet" href="home.css">
+  <script defer src="canvas-art.js"></script>
+  <script defer src="home.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="nav-link brand" href="#home" aria-label="Jiahaoz 主页">
+      <span class="brand-window" aria-hidden="true">
+        <img class="normal" src="assets/wordmark.svg" alt="">
+        <img class="hover" src="assets/wordmark-hover.svg" alt="">
+        <span class="brand-z">
+          <img class="normal" src="assets/wordmark-mobile.svg" alt="">
+          <img class="hover" src="assets/wordmark-mobile-hover.svg" alt="">
+        </span>
+      </span>
+    </a>
+    <nav class="nav-items" aria-label="主导航">
+      <a class="nav-link work" href="#work/tencent" aria-label="Work 打开腾讯作品">
+        <img class="normal" src="assets/work.svg" alt="">
+        <img class="hover" src="assets/work-hover.svg" alt="">
+      </a>
+      <a class="nav-link about" href="#resume" aria-label="About 简历">
+        <img class="normal" src="assets/about.svg" alt="">
+        <img class="hover" src="assets/about-hover.svg" alt="">
+      </a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="stage" id="home-view" aria-label="作品集主页">
+      <canvas id="artwork" tabindex="0" aria-label="浅灰色细线与运动圆点的互动画布" aria-describedby="canvas-help"></canvas>
+      <p class="sr-only" id="canvas-help">按住鼠标中键拖动，或用双指滑动来平移画布。滚轮或双指捏合可放大画布，也可缩回首屏大小。鼠标扫过时，直线会顺着移动方向拨开，再滑动约一秒，减速停在新的位置和角度。点击会将线拨得更开。键盘可用方向键平移、加减号缩放、空格键拨线。</p>
+      <nav class="project-list" aria-label="作品目录">
+        <a href="#work/tencent">腾讯</a>
+        <a href="#work/insta360">影石Insta360</a>
+        <a href="#work/match">约会产品匹配功能</a>
+        <a href="#work/fivefill" lang="en">Fivefill</a>
+        <a href="#work/other">其他作品</a>
+      </nav>
+    </section>
+
+    <section class="detail" id="detail-view" aria-labelledby="detail-title" hidden>
+      <h1 id="detail-title" tabindex="-1"></h1>
+      <p id="detail-note"></p>
+      <a href="#home">返回主页</a>
+    </section>
+  </main>
+</body>
+</html>
