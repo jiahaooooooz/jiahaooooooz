@@ -9,6 +9,21 @@ const detailNote = document.querySelector("#detail-note");
 const projectLinks = Array.from(document.querySelectorAll(".project-list a"));
 const brand = document.querySelector(".brand");
 
+// Mobile browser controls can change the visible area without resizing the layout viewport.
+function fitPageToViewport() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  function update() {
+    if (viewport.scale === 1 && viewport.height > 0) {
+      document.body.style.setProperty("--page-height", (viewport.offsetTop + viewport.height) + "px");
+    }
+  }
+  update();
+  viewport.addEventListener("resize", update);
+  viewport.addEventListener("scroll", update);
+  window.addEventListener("pageshow", update);
+}
+
 function fitBrandToHeader() {
   const header = document.querySelector(".site-header");
   const work = document.querySelector(".work");
@@ -58,7 +73,6 @@ function connectCanvas(art) {
   let pinch = null;
   let pinchFrame = 0;
   let safariScale = null;
-  let middleDrag = null;
   let wheelMode = null;
   let lastWheelTime = -Infinity;
 
@@ -115,7 +129,7 @@ function connectCanvas(art) {
 
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
-    if (safariScale !== null || contacts.size > 1 || middleDrag) return;
+    if (safariScale !== null || contacts.size) return;
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
     const pinchZoom = event.ctrlKey || event.metaKey;
     if (!pinchZoom && modeForWheel(event) === "pan") {
@@ -129,64 +143,66 @@ function connectCanvas(art) {
   }, { passive: false });
 
   canvas.addEventListener("pointerdown", event => {
-    if (event.pointerType === "mouse" && event.button === 1) {
-      event.preventDefault();
-      middleDrag = { id: event.pointerId, ...position(event) };
-      lastHover = null;
-      canvas.classList.add("is-panning");
-      canvas.setPointerCapture(event.pointerId);
-      return;
-    }
-    if (event.button !== 0) return;
+    const middle = event.pointerType === "mouse" && event.button === 1;
+    if (event.button !== 0 && !middle) return;
+    const first = contacts.values().next().value;
+    if (first && (first.type !== "touch" || event.pointerType !== "touch")) return;
+    if (middle) event.preventDefault();
     if (pinchFrame) applyTouchGesture();
     const p = position(event);
-    contacts.set(event.pointerId, { ...p, start: p, tap: true });
+    contacts.set(event.pointerId, { ...p, start: p, tap: !middle, type: event.pointerType });
     canvas.setPointerCapture(event.pointerId);
+    lastHover = null;
+    if (middle) canvas.classList.add("is-panning");
     if (contacts.size > 1) {
       for (const contact of contacts.values()) contact.tap = false;
     }
     pinch = fingerPair();
   });
 
+  function moveContact(contact, p) {
+    let dx = p.x - contact.x;
+    let dy = p.y - contact.y;
+    contact.x = p.x;
+    contact.y = p.y;
+    if (contacts.size === 1) {
+      if (contact.tap) {
+        dx = p.x - contact.start.x;
+        dy = p.y - contact.start.y;
+        if (Math.hypot(dx, dy) <= 7) return;
+        contact.tap = false;
+        canvas.classList.add("is-panning");
+      }
+      if (dx || dy) art.panBy(dx, dy);
+    } else if (pinch && (dx || dy) && !pinchFrame) {
+      pinchFrame = requestAnimationFrame(applyTouchGesture);
+    }
+  }
+
   canvas.addEventListener("pointermove", event => {
     const p = position(event);
-    if (middleDrag && event.pointerId === middleDrag.id) {
-      art.panBy(p.x - middleDrag.x, p.y - middleDrag.y);
-      middleDrag.x = p.x;
-      middleDrag.y = p.y;
-      return;
-    }
     const contact = contacts.get(event.pointerId);
     if (contact) {
-      contact.x = p.x;
-      contact.y = p.y;
-      if (Math.hypot(p.x - contact.start.x, p.y - contact.start.y) > 7) contact.tap = false;
+      moveContact(contact, p);
+      return;
     }
-    if (contacts.size === 2 && pinch) {
-      if (!pinchFrame) pinchFrame = requestAnimationFrame(applyTouchGesture);
-    } else if (contacts.size < 2 && event.pointerType !== "touch" && lastHover) {
-      const dx = p.x - lastHover.x;
-      const dy = p.y - lastHover.y;
-      if (dx || dy) art.sweep(p.x, p.y, dx, dy);
+    if (contacts.size || event.pointerType === "touch" || event.buttons) return;
+    if (lastHover && (p.x !== lastHover.x || p.y !== lastHover.y)) {
+      art.sweep(p.x, p.y, p.x - lastHover.x, p.y - lastHover.y);
     }
-    lastHover = event.pointerType === "touch" ? null : p;
+    lastHover = p;
   });
 
   function release(event) {
-    if (middleDrag && event.pointerId === middleDrag.id) {
-      middleDrag = null;
-      lastHover = null;
-      canvas.classList.remove("is-panning");
-      return;
-    }
     const contact = contacts.get(event.pointerId);
     if (!contact) return;
+    if (event.type === "pointerup") moveContact(contact, position(event));
     if (pinchFrame) applyTouchGesture();
     contacts.delete(event.pointerId);
     pinch = fingerPair();
+    if (!contacts.size) canvas.classList.remove("is-panning");
     if (event.type === "pointerup" && contact.tap) {
-      const { x, y } = position(event);
-      if (Math.hypot(x - contact.start.x, y - contact.start.y) <= 7) art.blow(x, y);
+      art.blow(contact.x, contact.y);
     }
   }
   canvas.addEventListener("pointerup", release);
@@ -222,7 +238,6 @@ function connectCanvas(art) {
     cancelAnimationFrame(pinchFrame);
     pinchFrame = 0;
     contacts.clear();
-    middleDrag = null;
     canvas.classList.remove("is-panning");
     wheelMode = null;
     lastHover = null;
@@ -250,6 +265,7 @@ function connectCanvas(art) {
   });
 }
 
+fitPageToViewport();
 fitBrandToHeader();
 showRoute();
 window.addEventListener("hashchange", () => showRoute(true));

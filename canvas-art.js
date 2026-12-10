@@ -6,7 +6,10 @@
   const sweepCoastSeconds = 1;
   const mobile = window.matchMedia("(max-width: 767px)");
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-  const dotRadiusAt = zoom => 10 * zoom;
+  function dotRadiusAt(zoom) {
+    const fraction = clamp((window.innerWidth - 440) / (1920 - 440), 0, 1);
+    return (4 + 6 * fraction) * zoom;
+  }
 
   // A position in the world always has the same strand and particle seeds.
   function noise(seed, index) {
@@ -24,10 +27,12 @@
     351, 352, 353       // Additional paths fitted to the lower source bundle.
   ]);
   const peripheralStrands = new Set([202, 211, 226, 254, 303, 307, 321, 332]);
+  // Crossing strands in the three circled clearings, outside the marked bundles.
+  const clearingStrands = new Set([330, 228, 164, 173, 229, 305]);
 
   // Thin the remaining source paths consistently across visits and screen sizes.
   function keepReferenceStrand({ index }) {
-    if (peripheralStrands.has(index)) return false;
+    if (peripheralStrands.has(index) || clearingStrands.has(index)) return false;
     const group = Math.floor(index / 5);
     const omitted = Math.floor(noise(6522, group) * 5);
     return index % 5 !== omitted || restoredReferenceStrands.has(index);
@@ -181,7 +186,7 @@
       }
       background.fillStyle = "white";
       background.fillRect(0, 0, width, height);
-      background.strokeStyle = "rgba(26, 26, 26, 0.4)";
+      background.strokeStyle = "rgba(26, 26, 26, 0.3)";
       background.lineWidth = 0.5;
       const visited = new Set();
 
@@ -323,14 +328,15 @@
       const rect = canvas.getBoundingClientRect();
       const ratio = Math.min(window.devicePixelRatio || 1, 3,
         Math.sqrt(9600000 / Math.max(1, rect.width * rect.height)));
-      if (rect.width === width && rect.height === height && ratio === pixelRatio) return;
+      const radius = dotRadiusAt(camera.zoom);
+      if (rect.width === width && rect.height === height && ratio === pixelRatio && radius === dotRadius) return;
       width = rect.width;
       height = rect.height;
       pixelRatio = ratio;
       if (width && height) {
         fit = Math.max(width / artWidth, height / artHeight);
         scale = fit * camera.zoom;
-        dotRadius = dotRadiusAt(camera.zoom);
+        dotRadius = radius;
         canvas.width = backing.width = Math.max(1, Math.round(width * ratio));
         canvas.height = backing.height = Math.max(1, Math.round(height * ratio));
         for (const context of [ctx, background]) {
