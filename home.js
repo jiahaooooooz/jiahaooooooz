@@ -263,12 +263,24 @@ function connectCanvas(art) {
 function coverIphoneToolbar() {
   if (!/iPhone/.test(navigator.userAgent)) return;
   const height = window.screen.height;
-  if (height > 0) homeView.style.height = height + "px";
+  if (!(height > 0)) return;
+  const px = height + "px";
+  document.documentElement.style.height = px;
+  document.body.style.height = px;
+  homeView.style.height = px;
+  window.scrollTo(0, 0);
+}
+
+function lockIphoneScroll() {
+  if (!/iPhone/.test(navigator.userAgent)) return;
+  if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
 }
 
 coverIphoneToolbar();
 window.addEventListener("resize", coverIphoneToolbar);
 window.visualViewport?.addEventListener("resize", coverIphoneToolbar);
+window.addEventListener("scroll", lockIphoneScroll, { passive: true });
+window.visualViewport?.addEventListener("scroll", lockIphoneScroll);
 fitBrandToHeader();
 showRoute();
 window.addEventListener("hashchange", () => showRoute(true));
