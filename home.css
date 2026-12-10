@@ -23,7 +23,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { position: relative; height: var(--page-height, 100dvh); }
+/* Paint the full layout surface even when mobile browser controls reduce the visual viewport. */
+body { position: relative; min-height: 100%; height: 100lvh; }
 a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }

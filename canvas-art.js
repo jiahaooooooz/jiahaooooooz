@@ -247,13 +247,13 @@
       dirty = false;
     }
 
-    function paintLargeDisk(x, y, radius) {
+    function addLargeDisk(path, x, y, radius) {
       const dx = x - width / 2, dy = y - height / 2;
       const distance = Math.hypot(dx, dy);
       const halfDiagonal = Math.hypot(width, height) / 2;
       if (distance - radius > halfDiagonal) return;
       if (radius - distance > halfDiagonal) {
-        ctx.fillRect(0, 0, width, height);
+        path.rect(0, 0, width, height);
         return;
       }
       // Clip the visible edge of a very large circle to the viewport. Choose
@@ -263,24 +263,25 @@
       const center = horizontal ? x : y, cross = horizontal ? y : x;
       const side = center >= major / 2 ? 1 : -1;
       const edge = side > 0 ? major : 0;
-      const put = (a, b) => { if (horizontal) ctx.lineTo(a, b); else ctx.lineTo(b, a); };
-      ctx.beginPath();
-      if (horizontal) ctx.moveTo(edge, 0); else ctx.moveTo(0, edge);
-      for (let pos = 0; ; pos = Math.min(minor, pos + 8)) {
+      // Use clockwise subpaths throughout so overlapping particles form a union.
+      const ascending = horizontal ? side < 0 : side > 0;
+      const start = ascending ? 0 : minor, end = ascending ? minor : 0;
+      const put = (a, b) => { if (horizontal) path.lineTo(a, b); else path.lineTo(b, a); };
+      if (horizontal) path.moveTo(edge, start); else path.moveTo(start, edge);
+      for (let step = 0; ; step = Math.min(minor, step + 8)) {
+        const pos = ascending ? step : minor - step;
         const relative = (pos - cross) / radius;
         const boundary = center - side * radius * Math.sqrt(Math.max(0, 1 - relative ** 2));
         put(clamp(boundary, 0, major), pos);
-        if (pos === minor) break;
+        if (step === minor) break;
       }
-      put(edge, minor);
-      ctx.closePath();
-      ctx.fill();
+      put(edge, end);
+      path.closePath();
     }
 
     function paintDots() {
-      if (dotRadius * pixelRatio < 0.0125) return;
-      ctx.fillStyle = dotColor;
-      ctx.beginPath();
+      const path = new Path2D();
+      if (dotRadius * pixelRatio < 0.0125) return path;
       const budget = clamp(camera.zoom * 70 + width * height / 1800000, 0.7, 12);
       const densityExtent = (Math.hypot(width, height) / 2 + Math.SQRT2 * (dotRadius + 2)) / scale;
       for (const line of visible) {
@@ -294,22 +295,24 @@
           if (!Number.isFinite(along) || along < span[0] || along > span[1]) return;
           const x = line.x + line.ux * along, y = line.y + line.uy * along;
           if (dotRadius > 16384) {
-            paintLargeDisk(x, y, dotRadius);
+            addLargeDisk(path, x, y, dotRadius);
           } else {
-            ctx.moveTo(x + dotRadius, y);
-            ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+            path.moveTo(x + dotRadius, y);
+            path.arc(x, y, dotRadius, 0, Math.PI * 2);
           }
         }, densityExtent + family.spacing / 2);
       }
-      ctx.fill();
+      ctx.fillStyle = dotColor;
+      ctx.fill(path);
+      return path;
     }
 
     function render(time, dt) {
       travel += dt * (mobile.matches ? 12 : 28) / fit;
       if (dirty || movingLines) rebuild(time);
       ctx.drawImage(backing, 0, 0, width, height);
-      paintDots();
-      afterPaint?.();
+      const dots = paintDots();
+      afterPaint?.(dots);
     }
 
     function animate(ms) {

@@ -18,15 +18,11 @@
       return { link, layer, images, baseline, mask: document.createElement("canvas") };
     });
 
-    // Pack just the link rectangles into a small strip. Only this strip of
-    // artwork is read back. SVG glyph masks never enter the sampled canvas,
-    // so local file:// images can be used even if they are not origin-clean.
-    const strip = document.createElement("canvas");
-    const sample = strip.getContext("2d", { alpha: false, willReadFrequently: true });
     const contrastMode = window.matchMedia("(forced-colors: active)");
     let needsLayout = true;
     let ratio = 1;
     let sourceBox;
+    let dots;
 
     function makeMask(item) {
       const { link, images, mask, baseline, left, top } = item;
@@ -83,7 +79,6 @@
           break;
         }
       }
-      let packedWidth = 0, packedHeight = 0;
       for (const item of items) {
         const { link, layer, mask, images } = item;
         const box = link.getBoundingClientRect();
@@ -108,50 +103,36 @@
         layer.style.top = (item.top - box.top) + "px";
         layer.style.width = cssWidth + "px";
         layer.style.height = cssHeight + "px";
-        item.at = packedWidth;
-        packedWidth += width;
-        packedHeight = Math.max(packedHeight, height);
         makeMask(item);
       }
-      strip.width = packedWidth;
-      strip.height = packedHeight;
     }
 
     function drawInk() {
       if (needsLayout || ratio !== (window.devicePixelRatio || 1)) layout();
-      if (!strip.width || !strip.height) return;
+      if (!sourceBox.width || !sourceBox.height) return;
       const sourceX = Math.round(sourceBox.left * ratio), sourceY = Math.round(sourceBox.top * ratio);
-      const sx = artwork.width / (Math.round(sourceBox.right * ratio) - sourceX);
-      const sy = artwork.height / (Math.round(sourceBox.bottom * ratio) - sourceY);
-      sample.fillStyle = "white";
-      sample.fillRect(0, 0, strip.width, strip.height);
+      const sx = (Math.round(sourceBox.right * ratio) - sourceX) / sourceBox.width;
+      const sy = (Math.round(sourceBox.bottom * ratio) - sourceY) / sourceBox.height;
       for (const item of items) {
         if (!item.active) continue;
-        const { left, top, layer, at } = item;
-        sample.drawImage(artwork, (Math.round(left * ratio) - sourceX) * sx,
-          (Math.round(top * ratio) - sourceY) * sy,
-          layer.width * sx, layer.height * sy, at, 0, layer.width, layer.height);
-      }
-      const pixels = sample.getImageData(0, 0, strip.width, strip.height);
-      const rgb = pixels.data;
-      for (let i = 0; i < rgb.length; i += 4) {
-        const ink = 0.2126 * rgb[i] + 0.7152 * rgb[i + 1] + 0.0722 * rgb[i + 2] > 127.5 ? 0 : 255;
-        rgb[i] = rgb[i + 1] = rgb[i + 2] = ink;
-      }
-      sample.putImageData(pixels, 0, 0);
-      for (const item of items) {
-        if (!item.active) continue;
-        const { link, layer, mask, at } = item;
+        const { link, layer, mask, left, top } = item;
         const ctx = layer.getContext("2d");
         ctx.globalCompositeOperation = "copy";
         ctx.drawImage(mask, 0, 0);
         ctx.globalCompositeOperation = "source-in";
-        ctx.drawImage(strip, at, 0, layer.width, layer.height, 0, 0, layer.width, layer.height);
-        if (link.classList.contains("is-hovered")) {
-          // Tint just the glyph: black becomes #808080 and white stays white.
+        ctx.fillStyle = link.classList.contains("is-hovered") ? "#808080" : "#000";
+        ctx.fillRect(0, 0, layer.width, layer.height);
+        if (dots) {
+          // Use the same particle geometry as the artwork, clipped to these glyphs.
+          ctx.save();
           ctx.globalCompositeOperation = "source-atop";
-          ctx.fillStyle = "#ffffff80";
-          ctx.fillRect(0, 0, layer.width, layer.height);
+          ctx.fillStyle = "#fff";
+          ctx.setTransform(sx, 0, 0, sy, sourceX - Math.round(left * ratio), sourceY - Math.round(top * ratio));
+          ctx.beginPath();
+          ctx.rect(0, 0, sourceBox.width, sourceBox.height);
+          ctx.clip();
+          ctx.fill(dots);
+          ctx.restore();
         }
         link.classList.add("ink-ready");
       }
@@ -171,6 +152,9 @@
       invalidate();
       requestAnimationFrame(drawInk);
     });
-    return drawInk;
+    return particlePath => {
+      dots = particlePath;
+      drawInk();
+    };
   };
 })();

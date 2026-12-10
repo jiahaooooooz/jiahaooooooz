@@ -9,21 +9,6 @@ const detailNote = document.querySelector("#detail-note");
 const projectLinks = Array.from(document.querySelectorAll(".project-list a"));
 const brand = document.querySelector(".brand");
 
-// Mobile browser controls can change the visible area without resizing the layout viewport.
-function fitPageToViewport() {
-  const viewport = window.visualViewport;
-  if (!viewport) return;
-  function update() {
-    if (viewport.scale === 1 && viewport.height > 0) {
-      document.body.style.setProperty("--page-height", (viewport.offsetTop + viewport.height) + "px");
-    }
-  }
-  update();
-  viewport.addEventListener("resize", update);
-  viewport.addEventListener("scroll", update);
-  window.addEventListener("pageshow", update);
-}
-
 function fitBrandToHeader() {
   const header = document.querySelector(".site-header");
   const work = document.querySelector(".work");
@@ -275,7 +260,6 @@ function connectCanvas(art) {
   });
 }
 
-fitPageToViewport();
 fitBrandToHeader();
 showRoute();
 window.addEventListener("hashchange", () => showRoute(true));
