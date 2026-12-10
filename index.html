@@ -8,9 +8,12 @@
   <script>
     if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
       document.documentElement.classList.add("is-phone");
+      if (navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent)) {
+        document.documentElement.classList.add("is-android-phone");
+      }
     }
   </script>
-  <link rel="stylesheet" href="home.css?v=404dacf6">
+  <link rel="stylesheet" href="home.css?v=b79bde8c">
   <script defer src="canvas-art.js?v=a7cf90ec"></script>
   <script defer src="contrast-ink.js?v=949cb934"></script>
   <script defer src="home.js?v=01984859"></script>

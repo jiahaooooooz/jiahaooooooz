@@ -11,7 +11,8 @@
   --margin: 24px;
   --vertical-inset: 24px;
   --nav-link-height: 20px;
-  --header-height: calc(var(--nav-link-height) + 2 * var(--vertical-inset) + env(safe-area-inset-top, 0px));
+  --header-safe-top: env(safe-area-inset-top, 0px);
+  --header-height: calc(var(--nav-link-height) + 2 * var(--vertical-inset) + var(--header-safe-top));
   --left-margin: max(var(--margin), env(safe-area-inset-left, 0px));
   --right-margin: max(var(--margin), env(safe-area-inset-right, 0px));
   font-family: "Portfolio MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -24,6 +25,11 @@
 }
 
 :root.is-phone { --vertical-inset: 16px; }
+
+/* In an Android browser tab, start the header at the page edge below the toolbar. */
+@media (display-mode: browser) {
+  :root.is-android-phone { --header-safe-top: 0px; }
+}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; overscroll-behavior: none; }
@@ -41,7 +47,7 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: env(safe-area-inset-top, 0px) var(--right-margin) 0 var(--left-margin);
+  padding: var(--header-safe-top) var(--right-margin) 0 var(--left-margin);
   pointer-events: none;
 }
 
