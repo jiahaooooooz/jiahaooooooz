@@ -76,11 +76,12 @@
     return start < end ? [start, end] : null;
   }
 
-  window.PortfolioArtwork = function PortfolioArtwork(canvas) {
+  window.PortfolioArtwork = function PortfolioArtwork(canvas, afterPaint) {
     const ctx = canvas.getContext("2d", { alpha: false });
     const backing = document.createElement("canvas");
     const background = backing.getContext("2d", { alpha: false });
-    let dotColor = "black";
+    const defaultDotColor = "#1A1A1A";
+    let dotColor = defaultDotColor;
     const camera = { x: 0, y: 0, zoom: 1 };
     // The zero-index copy of each strand uses its measured endpoints. Other
     // copies start beyond the source portrait and continue the world on pan.
@@ -308,6 +309,7 @@
       if (dirty || movingLines) rebuild(time);
       ctx.drawImage(backing, 0, 0, width, height);
       paintDots();
+      afterPaint?.();
     }
 
     function animate(ms) {
@@ -479,7 +481,7 @@
     resize();
     return {
       zoomBy, panBy,
-      setButtonHovered(hovered) { dotColor = hovered ? "#FF0010" : "black"; },
+      setButtonHovered(hovered) { dotColor = hovered ? "#FF0010" : defaultDotColor; },
       blow(x, y) { addGust(x, y, 0, 0, true); },
       sweep(x, y, dx, dy) { addGust(x, y, dx, dy, false); },
       destroy() {

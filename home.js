@@ -63,9 +63,18 @@ function showRoute(moveFocus = false) {
 }
 
 function connectCanvas(art) {
-  for (const link of document.querySelectorAll(".site-header a, .project-list a")) {
-    link.addEventListener("pointerenter", event => art.setButtonHovered(event.pointerType !== "touch"));
-    link.addEventListener("pointerleave", () => art.setButtonHovered(false));
+  let hoveredLink = null;
+  function setHoveredLink(link) {
+    hoveredLink?.classList.remove("is-hovered");
+    hoveredLink = link;
+    hoveredLink?.classList.add("is-hovered");
+    art.setButtonHovered(Boolean(link));
+  }
+  for (const link of document.querySelectorAll(".site-header a, .project-list a, .detail a")) {
+    link.addEventListener("pointerenter", event => setHoveredLink(event.pointerType === "touch" ? null : link));
+    link.addEventListener("pointerleave", event => {
+      if (event.pointerType !== "touch" && hoveredLink === link) setHoveredLink(null);
+    });
   }
 
   const contacts = new Map();
@@ -235,6 +244,7 @@ function connectCanvas(art) {
   }, { passive: false });
 
   window.addEventListener("blur", () => {
+    setHoveredLink(null);
     cancelAnimationFrame(pinchFrame);
     pinchFrame = 0;
     contacts.clear();
@@ -269,4 +279,4 @@ fitPageToViewport();
 fitBrandToHeader();
 showRoute();
 window.addEventListener("hashchange", () => showRoute(true));
-connectCanvas(window.PortfolioArtwork(canvas));
+connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(canvas)));
