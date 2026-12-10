@@ -8,7 +8,8 @@
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
   function dotRadiusAt(zoom) {
     const fraction = clamp((window.innerWidth - 440) / (1920 - 440), 0, 1);
-    return (4 + 6 * fraction) * zoom;
+    const diameter = 4 + (20 - 4) * fraction;
+    return diameter * zoom / 2;
   }
 
   // A position in the world always has the same strand and particle seeds.
