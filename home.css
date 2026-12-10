@@ -22,8 +22,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; width: 100%; height: 100%; height: 100vh; height: 100lvh; overflow: hidden; overscroll-behavior: none; }
-/* Each iPhone resolves these itself. 100% stops at the visible area. 100vh covers older iOS, where that unit is the large viewport. 100lvh is the same large viewport on current iOS, so the canvas paints under the toolbar on every model. */
+html, body { margin: 0; width: 100%; height: 100%; overscroll-behavior: none; }
 body { position: relative; }
 a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }
@@ -83,8 +82,17 @@ main {
   inset: 0;
 }
 
-.stage, .detail { position: absolute; inset: 0; }
-.stage { overflow: hidden; }
+.detail { position: absolute; inset: 0; }
+/* Fixed to the top, not inset: 0. A bottom edge of 0 stops at the Safari toolbar. */
+.stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+}
 #artwork {
   display: block;
   height: 100%;

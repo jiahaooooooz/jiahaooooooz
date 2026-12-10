@@ -260,6 +260,15 @@ function connectCanvas(art) {
   });
 }
 
+function coverIphoneToolbar() {
+  if (!/iPhone/.test(navigator.userAgent)) return;
+  const height = window.screen.height;
+  if (height > 0) homeView.style.height = height + "px";
+}
+
+coverIphoneToolbar();
+window.addEventListener("resize", coverIphoneToolbar);
+window.visualViewport?.addEventListener("resize", coverIphoneToolbar);
 fitBrandToHeader();
 showRoute();
 window.addEventListener("hashchange", () => showRoute(true));
