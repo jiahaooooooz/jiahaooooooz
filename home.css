@@ -9,7 +9,9 @@
 
 :root {
   --margin: 24px;
-  --header-height: calc(68px + env(safe-area-inset-top, 0px));
+  --vertical-inset: 24px;
+  --nav-link-height: 20px;
+  --header-height: calc(var(--nav-link-height) + 2 * var(--vertical-inset) + env(safe-area-inset-top, 0px));
   --left-margin: max(var(--margin), env(safe-area-inset-left, 0px));
   --right-margin: max(var(--margin), env(safe-area-inset-right, 0px));
   font-family: "Portfolio MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -20,6 +22,8 @@
   text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
 }
+
+:root.is-phone { --vertical-inset: 16px; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; overscroll-behavior: none; }
@@ -42,7 +46,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 .nav-items { display: flex; align-items: center; gap: 64px; }
-.nav-link { position: relative; display: block; height: 20px; pointer-events: auto; }
+.nav-link { position: relative; display: block; height: var(--nav-link-height); pointer-events: auto; }
 .nav-link::after { content: ""; position: absolute; inset: -12px -4px; }
 .brand {
   --full-width: 136.656px;
@@ -113,7 +117,7 @@ main {
 .project-list {
   position: fixed;
   left: var(--left-margin);
-  top: calc(var(--header-height) + var(--margin));
+  top: calc(var(--header-height) + var(--vertical-inset));
   display: flex;
   flex-flow: column nowrap;
   align-items: flex-start;
