@@ -102,6 +102,15 @@
         streamOffset: (noise(seed, 107) - 0.5) * spacing };
     }).filter(keepReferenceStrand);
 
+    // Each marked line crosses the menu's left edge at a measured offset
+    // below the top of the first title, in CSS pixels at the initial zoom.
+    const menuStrands = [[-0.07, 25], [-0.34, 38], [-3.9, 122]].map(([slope, offsetY], i) => {
+      const ux = 1 / Math.hypot(1, slope), uy = slope * ux;
+      const index = strandData.length + i;
+      return { index, seed: Math.imul(index + 81, 0x27d4eb2d), offsetY,
+        ux, uy, nx: -uy, ny: ux, normal: 0, period: 0, spacing: 4800 };
+    });
+
     // Only interacted-with strands need stored state. Their IDs survive camera
     // movement, zoom changes, and trips between the homepage and project menu.
     const edits = new Map();
@@ -113,9 +122,7 @@
     let dirty = true, movingLines = false, travel = 0;
     let frame = 0, previousTime = null, destroyed = false;
 
-    // Choose extra streams on the original, unedited strands of the home view.
-    // Once selected, their positions and repeat distances are in world units.
-    function arrangeHomeRuns(rect) {
+    function arrangeHomeView(rect) {
       homeRuns.clear();
       const titles = Array.from(canvas.parentElement?.querySelectorAll(".project-title") || [], title => {
         const box = title.getBoundingClientRect(), glyphs = new Path2D();
@@ -127,6 +134,14 @@
         return { glyphs, left: box.left - rect.left, top: box.top - rect.top,
           right: box.right - rect.left, bottom: box.bottom - rect.top };
       });
+      const firstTitle = titles[0];
+      if (firstTitle) {
+        const x = firstTitle.left - width / 2;
+        for (const strand of menuStrands) {
+          const y = firstTitle.top + strand.offsetY - height / 2;
+          strand.normal = (x * strand.nx + y * strand.ny) / fit;
+        }
+      }
       const radius = dotRadiusAt(1);
       const tracks = families.map(family => {
         const x = width / 2 + family.nx * family.normal * fit;
@@ -334,7 +349,7 @@
           sign: noise(seed ^ 0x2c1b3c6d, index) < 0.5 ? -1 : 1
         };
         interactive.push(line);
-        if (span) visible.push(line);
+        if (span && family.streamOffset !== undefined) visible.push(line);
       }
 
       for (const family of families) {
@@ -349,6 +364,8 @@
           if (Number.isFinite(index)) addStripe(family, index);
         }
       }
+      // The three menu lines occur once in the world and carry no extra particles.
+      for (const strand of menuStrands) addStripe(strand, 0);
       // A moved strand may now be visible far from its original grid cell.
       for (const edit of edits.values()) addStripe(edit.family, edit.index);
       dirty = false;
@@ -466,7 +483,7 @@
         for (const context of [ctx, background]) {
           context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
         }
-        if (layoutChanged) arrangeHomeRuns(rect);
+        if (layoutChanged) arrangeHomeView(rect);
         dirty = true;
         render(performance.now() / 1000, 0);
       }
