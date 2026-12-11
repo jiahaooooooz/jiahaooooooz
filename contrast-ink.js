@@ -7,15 +7,10 @@
       layer.className = "contrast-ink";
       layer.setAttribute("aria-hidden", "true");
       const images = Array.from(link.querySelectorAll("img.normal"));
-      let baseline;
-      if (!images.length) {
-        baseline = document.createElement("span");
-        baseline.className = "ink-baseline";
-        baseline.setAttribute("aria-hidden", "true");
-        link.append(baseline);
-      }
+      const title = link.querySelector(".project-title");
+      const titlePath = title && new Path2D(title.querySelector("path").getAttribute("d"));
       link.append(layer);
-      return { link, layer, images, baseline, mask: document.createElement("canvas") };
+      return { link, layer, images, title, titlePath, mask: document.createElement("canvas") };
     });
 
     const contrastMode = window.matchMedia("(forced-colors: active)");
@@ -25,25 +20,13 @@
     let dots;
 
     function makeMask(item) {
-      const { link, images, mask, baseline, left, top } = item;
+      const { link, images, mask, title, titlePath, left, top } = item;
       const ctx = mask.getContext("2d");
       ctx.setTransform(ratio, 0, 0, ratio, -left * ratio, -top * ratio);
-      if (!images.length) {
-        const style = getComputedStyle(link);
-        ctx.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
-        const x = link.getBoundingClientRect().left;
-        const y = baseline.getBoundingClientRect().top;
-        if ("letterSpacing" in ctx) {
-          ctx.letterSpacing = style.letterSpacing;
-          ctx.fillText(link.textContent, x, y);
-        } else {
-          // Older Safari versions do not apply CSS letter spacing in Canvas.
-          let advance = 0;
-          for (const glyph of link.textContent) {
-            ctx.fillText(glyph, x + advance, y);
-            advance += ctx.measureText(glyph).width + (parseFloat(style.letterSpacing) || 0);
-          }
-        }
+      if (title) {
+        const box = title.getBoundingClientRect();
+        ctx.translate(box.left, box.top);
+        ctx.fill(titlePath);
         return;
       }
 
@@ -145,7 +128,6 @@
       observer.observe(link);
       for (const image of images) image.addEventListener("load", invalidate);
     }
-    document.fonts?.addEventListener("loadingdone", invalidate);
     contrastMode.addEventListener("change", invalidate);
     window.addEventListener("resize", invalidate);
     window.addEventListener("hashchange", () => {

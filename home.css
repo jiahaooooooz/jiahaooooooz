@@ -1,4 +1,4 @@
-/* 作品目录使用小米 MiSans。随附授权见 assets/MiSans-LICENSE.pdf。 */
+/* 全站使用小米 MiSans。随附授权见 assets/MiSans-LICENSE.pdf。 */
 @font-face {
   font-family: "Portfolio MiSans";
   src: local("MiSans Medium"), local("MiSans-Medium"), url("assets/MiSans-Medium.otf") format("opentype");
@@ -34,9 +34,9 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; overscroll-behavior: none; }
 body { position: relative; }
-a { color: inherit; text-decoration: none; }
+a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+:is(.nav-link, .project-list a, .detail a, #detail-title, #artwork):focus { outline: none; }
 
 .site-header {
   position: fixed;
@@ -48,7 +48,9 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   justify-content: space-between;
   padding: var(--header-safe-top) var(--right-margin) 0 var(--left-margin);
-  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .nav-items { display: flex; align-items: center; gap: 64px; }
@@ -105,6 +107,7 @@ main {
   height: 100vh;
   height: 100lvh;
   padding-top: var(--header-height);
+  touch-action: none;
   overflow: hidden;
 }
 #artwork {
@@ -117,7 +120,6 @@ main {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-#artwork:focus-visible { outline-offset: -1px; }
 #artwork.is-panning { cursor: grabbing; }
 
 .project-list {
@@ -134,12 +136,9 @@ main {
   position: relative;
   white-space: nowrap;
   height: 20px;
-  padding-top: 1px;
-  font-size: 20px;
-  line-height: 20px;
-  letter-spacing: -0.6px;
 }
-/* Limit pointer hits to the row while allowing the font and focus ring to overflow. */
+.project-title { display: block; overflow: visible; }
+/* Leave the gaps between project rows outside the hit area. */
 .project-list a::after {
   content: "";
   position: absolute;
@@ -155,6 +154,11 @@ main {
 .detail p { margin: 12px 0 32px; color: #666; }
 .detail a { text-decoration: underline; text-underline-offset: 4px; }
 
+.nav-link:has(img), .project-list a:has(.project-title), .sr-only {
+  /* These links draw their lettering as artwork. Their invisible line boxes
+     and screen-reader names need no font metrics from the webfont. */
+  font-family: sans-serif;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -168,11 +172,9 @@ main {
 
 .site-header a, .project-list a, .detail a { color: #000; }
 .nav-link .normal { filter: brightness(0); }
-.ink-baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
 .contrast-ink { display: none; position: absolute; pointer-events: none; }
 .ink-ready > .contrast-ink { display: block; }
 .nav-link.ink-ready > img, .nav-link.ink-ready > .brand-window { opacity: 0; }
 .project-list a.ink-ready { color: transparent; }
 .project-list a.is-hovered:not(.ink-ready), .detail a.is-hovered { color: #808080; }
 .nav-link.is-hovered .normal { filter: brightness(0) invert(50.2%); }
-.ink-ready:focus-visible { outline-color: #000; }

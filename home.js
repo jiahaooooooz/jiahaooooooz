@@ -34,6 +34,7 @@ function showRoute(moveFocus = false) {
 
   homeView.hidden = detail;
   detailView.hidden = !detail;
+  coverIphoneToolbar();
   const title = resume ? "简历" : project?.textContent;
   document.title = title ? title + " · " + homeTitle : homeTitle;
 
@@ -48,19 +49,48 @@ function showRoute(moveFocus = false) {
 }
 
 function connectCanvas(art) {
-  let hoveredLink = null;
-  function setHoveredLink(link) {
-    hoveredLink?.classList.remove("is-hovered");
-    hoveredLink = link;
-    hoveredLink?.classList.add("is-hovered");
+  const linkSelector = ".site-header a, .project-list a, .detail a";
+  let highlightedLink = null;
+  let lastInput = null;
+
+  function highlight(target) {
+    const link = target?.closest?.(linkSelector) ?? null;
+    if (link === highlightedLink) return;
+    highlightedLink?.classList.remove("is-hovered");
+    highlightedLink = link;
+    link?.classList.add("is-hovered");
     art.setButtonHovered(Boolean(link));
   }
-  for (const link of document.querySelectorAll(".site-header a, .project-list a, .detail a")) {
-    link.addEventListener("pointerenter", event => setHoveredLink(event.pointerType === "touch" ? null : link));
-    link.addEventListener("pointerleave", event => {
-      if (event.pointerType !== "touch" && hoveredLink === link) setHoveredLink(null);
-    });
+
+  function usePointer(event) {
+    lastInput = "pointer";
+    highlight(event.pointerType === "touch" ? null : event.target);
   }
+  document.addEventListener("pointerdown", usePointer, true);
+  document.addEventListener("pointermove", usePointer, { passive: true });
+  document.addEventListener("pointerover", event => {
+    // A route change can move a link under a stationary mouse during keyboard navigation.
+    if (lastInput !== "keyboard") usePointer(event);
+  });
+  document.addEventListener("pointerout", event => {
+    if (!event.relatedTarget && lastInput === "pointer") highlight(null);
+  });
+  document.addEventListener("keydown", () => {
+    lastInput = "keyboard";
+    highlight(document.activeElement);
+  }, true);
+  document.addEventListener("focusin", event => {
+    if (lastInput === "keyboard" || (lastInput === null && event.target.matches(":focus-visible"))) {
+      lastInput = "keyboard";
+      highlight(event.target);
+    }
+  });
+  document.addEventListener("focusout", event => {
+    if (lastInput === "keyboard") highlight(event.relatedTarget);
+  });
+  window.addEventListener("focus", () => {
+    if (lastInput === "keyboard") highlight(document.activeElement);
+  });
 
   const contacts = new Map();
   let lastHover = null;
@@ -229,7 +259,7 @@ function connectCanvas(art) {
   }, { passive: false });
 
   window.addEventListener("blur", () => {
-    setHoveredLink(null);
+    highlight(null);
     cancelAnimationFrame(pinchFrame);
     pinchFrame = 0;
     contacts.clear();
@@ -264,19 +294,18 @@ function coverIphoneToolbar() {
   if (!/iPhone/.test(navigator.userAgent)) return;
   const height = window.screen.height;
   if (!(height > 0)) return;
-  const px = height + "px";
+  const px = homeView.hidden ? "" : height + "px";
   document.documentElement.style.height = px;
   document.body.style.height = px;
   homeView.style.height = px;
-  window.scrollTo(0, 0);
+  if (!homeView.hidden) window.scrollTo(0, 0);
 }
 
 function lockIphoneScroll() {
-  if (!/iPhone/.test(navigator.userAgent)) return;
+  if (homeView.hidden || !/iPhone/.test(navigator.userAgent)) return;
   if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
 }
 
-coverIphoneToolbar();
 window.addEventListener("resize", coverIphoneToolbar);
 window.visualViewport?.addEventListener("resize", coverIphoneToolbar);
 window.addEventListener("scroll", lockIphoneScroll, { passive: true });

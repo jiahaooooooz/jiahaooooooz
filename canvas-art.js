@@ -107,9 +107,101 @@
     const edits = new Map();
     const visible = [];
     const interactive = [];
+    const homeRuns = new Map();
+    const homeSeed = Math.floor(Math.random() * 4294967296);
     let width = 0, height = 0, pixelRatio = 0, fit = 1, scale = 1, dotRadius = 0;
     let dirty = true, movingLines = false, travel = 0;
     let frame = 0, previousTime = null, destroyed = false;
+
+    // Choose extra streams on the original, unedited strands of the home view.
+    // Once selected, their positions and repeat distances are in world units.
+    function arrangeHomeRuns(rect) {
+      homeRuns.clear();
+      const titles = Array.from(canvas.parentElement?.querySelectorAll(".project-title") || [], title => {
+        const box = title.getBoundingClientRect(), glyphs = new Path2D();
+        for (const path of title.querySelectorAll("path")) {
+          const m = path.getScreenCTM();
+          if (m) glyphs.addPath(new Path2D(path.getAttribute("d")),
+            new DOMMatrix([m.a, m.b, m.c, m.d, m.e - rect.left, m.f - rect.top]));
+        }
+        return { glyphs, left: box.left - rect.left, top: box.top - rect.top,
+          right: box.right - rect.left, bottom: box.bottom - rect.top };
+      });
+      const radius = dotRadiusAt(1);
+      const tracks = families.map(family => {
+        const x = width / 2 + family.nx * family.normal * fit;
+        const y = height / 2 + family.ny * family.normal * fit;
+        const span = chord(x, y, family.ux, family.uy, radius, radius, width - radius, height - radius);
+        return { family, x, y, span };
+      }).filter(track => track.span);
+
+      function place(track, at, sign) {
+        const { x, y, family, span } = track;
+        const first = clamp(at, span[0], span[1]);
+        const edge = chord(x, y, family.ux, family.uy, -radius, -radius, width + radius, height + radius);
+        const pitch = (edge[1] - edge[0] + 24) / fit;
+        homeRuns.set(family.index, { origin: first / fit, pitch, sign });
+      }
+
+      // Sample the actual vector lettering at layout time. A sweep through the
+      // empty space between characters is not counted as a crossing.
+      const crossings = [];
+      ctx.save();
+      ctx.resetTransform();
+      for (const track of tracks) {
+        const { x, y, family: { ux, uy } } = track;
+        for (const title of titles) {
+          const span = chord(x, y, ux, uy, title.left, title.top, title.right, title.bottom);
+          if (!span) continue;
+          const hits = [];
+          for (let t = span[0]; t <= span[1]; t += 1.5) {
+            if (ctx.isPointInPath(title.glyphs, x + ux * t, y + uy * t)) hits.push(t);
+          }
+          if (hits.length) crossings.push({ track, title, at: hits[Math.floor(hits.length / 2)], n: hits.length });
+        }
+      }
+      ctx.restore();
+      const selectedTitles = new Set();
+      // Downward, up/right and up/left: choose the closest available travel
+      // directions, favoring different words and longer crossings.
+      for (const [i, angle] of [85, -30, -155].entries()) {
+        const radians = angle * Math.PI / 180;
+        const dx = Math.cos(radians), dy = Math.sin(radians);
+        let best, bestScore = -Infinity, sign = 1;
+        for (const cross of crossings) {
+          const f = cross.track.family;
+          if (homeRuns.has(f.index)) continue;
+          const alignment = f.ux * dx + f.uy * dy;
+          const score = Math.abs(alignment) + 0.1 * Math.min(1, cross.n / 10) -
+            (selectedTitles.has(cross.title) ? 0.15 : 0);
+          if (score > bestScore) { bestScore = score; best = cross; sign = Math.sign(alignment) || 1; }
+        }
+        if (!best) break;
+        selectedTitles.add(best.title);
+        const lead = [0, 1.1, 2.3][i] * (mobile.matches ? 12 : 28);
+        place(best.track, best.at - sign * lead, sign);
+      }
+
+      // Jitter one point into each of the eight other cells, then project
+      // onto the nearest unused strand. The upper-left cell hosts the titles.
+      for (let cell = 1; cell < 9; cell++) {
+        let x = width * (cell % 3 + 0.18 + 0.64 * noise(homeSeed ^ 741, cell)) / 3;
+        const y = height * (Math.floor(cell / 3) + 0.18 + 0.64 * noise(homeSeed ^ 985, cell)) / 3;
+        for (const title of titles) {
+          if (y >= title.top - radius && y <= title.bottom + radius &&
+            x >= title.left - radius && x <= title.right + radius) x = title.right + 2 * radius;
+        }
+        let best, nearest = Infinity, at = 0;
+        for (const track of tracks) {
+          const f = track.family;
+          if (homeRuns.has(f.index)) continue;
+          const t = clamp((x - track.x) * f.ux + (y - track.y) * f.uy, track.span[0], track.span[1]);
+          const distance = Math.hypot(track.x + t * f.ux - x, track.y + t * f.uy - y);
+          if (distance < nearest) { best = track; nearest = distance; at = t; }
+        }
+        if (best) place(best, at, noise(homeSeed ^ 314, cell) < 0.5 ? -1 : 1);
+      }
+    }
 
     function pivotPose(family, angle, material, x, y) {
       const cosine = Math.cos(angle), sine = Math.sin(angle);
@@ -289,9 +381,7 @@
         const motion = family.streamOffset + travel * line.sign + line.phase;
         const midpoint = centerT + (span[0] + span[1]) / (2 * scale) - motion;
         const extent = (span[1] - span[0]) / (2 * scale);
-        visitLattice(midpoint, extent + family.spacing / 2, family.spacing, budget, seed, index => {
-          const position = (index + 0.08 + 0.84 * noise(seed ^ 0x52e30e61, index)) * family.spacing;
-          const along = (position - centerT + motion) * scale;
+        function addDot(along) {
           if (!Number.isFinite(along) || along < span[0] || along > span[1]) return;
           const x = line.x + line.ux * along, y = line.y + line.uy * along;
           if (dotRadius > 16384) {
@@ -300,7 +390,19 @@
             path.moveTo(x + dotRadius, y);
             path.arc(x, y, dotRadius, 0, Math.PI * 2);
           }
+        }
+        visitLattice(midpoint, extent + family.spacing / 2, family.spacing, budget, seed, index => {
+          const position = (index + 0.08 + 0.84 * noise(seed ^ 0x52e30e61, index)) * family.spacing;
+          addDot((position - centerT + motion) * scale);
         }, densityExtent + family.spacing / 2);
+        const run = line.index === 0 && homeRuns.get(family.index);
+        if (run) {
+          const origin = run.origin + travel * run.sign + line.phase;
+          const middle = centerT + (span[0] + span[1]) / (2 * scale) - origin;
+          visitLattice(middle, extent, run.pitch, budget, seed, index => {
+            addDot((index * run.pitch - centerT + origin) * scale);
+          });
+        }
       }
       ctx.fillStyle = dotColor;
       ctx.fill(path);
@@ -336,6 +438,7 @@
         Math.sqrt(9600000 / Math.max(1, rect.width * rect.height)));
       const radius = dotRadiusAt(camera.zoom);
       if (rect.width === width && rect.height === height && ratio === pixelRatio && radius === dotRadius) return;
+      const layoutChanged = width !== rect.width || height !== rect.height;
       width = rect.width;
       height = rect.height;
       pixelRatio = ratio;
@@ -348,6 +451,7 @@
         for (const context of [ctx, background]) {
           context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
         }
+        if (layoutChanged) arrangeHomeRuns(rect);
         dirty = true;
         render(performance.now() / 1000, 0);
       }
