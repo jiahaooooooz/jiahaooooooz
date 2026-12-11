@@ -182,11 +182,7 @@
         place(best.track, best.at - sign * lead, sign);
       }
 
-      // Jitter one point into each of the eight other cells, then project
-      // onto the nearest unused strand. The upper-left cell hosts the titles.
-      for (let cell = 1; cell < 9; cell++) {
-        let x = width * (cell % 3 + 0.18 + 0.64 * noise(homeSeed ^ 741, cell)) / 3;
-        const y = height * (Math.floor(cell / 3) + 0.18 + 0.64 * noise(homeSeed ^ 985, cell)) / 3;
+      function placeNear(x, y, sign) {
         for (const title of titles) {
           if (y >= title.top - radius && y <= title.bottom + radius &&
             x >= title.left - radius && x <= title.right + radius) x = title.right + 2 * radius;
@@ -199,7 +195,26 @@
           const distance = Math.hypot(track.x + t * f.ux - x, track.y + t * f.uy - y);
           if (distance < nearest) { best = track; nearest = distance; at = t; }
         }
-        if (best) place(best, at, noise(homeSeed ^ 314, cell) < 0.5 ? -1 : 1);
+        if (best) place(best, at, sign);
+      }
+
+      // Redistribute the eight free starts among the marked areas of the canvas.
+      // Each starts on a real strand and then follows its ordinary motion.
+      const clusters = [
+        { x: 0.47, y: 0.42, rx: 0.084, ry: 0.125, count: 3 },
+        { x: 0.81, y: 0.26, rx: 0.055, ry: 0.143, count: 2 },
+        { x: 0.70, y: 0.83, rx: 0.071, ry: 0.102, count: 3 }
+      ];
+      let slot = 0;
+      for (const cluster of clusters) {
+        for (let i = 0; i < cluster.count; i++) {
+          const angle = 2 * Math.PI * noise(homeSeed ^ 741, slot);
+          const reach = Math.sqrt(noise(homeSeed ^ 985, slot));
+          const x = width * (cluster.x + Math.cos(angle) * reach * cluster.rx);
+          const y = height * (cluster.y + Math.sin(angle) * reach * cluster.ry);
+          placeNear(x, y, noise(homeSeed ^ 314, slot) < 0.5 ? -1 : 1);
+          slot++;
+        }
       }
     }
 
