@@ -52,6 +52,7 @@ function connectCanvas(art) {
   const linkSelector = ".site-header a, .project-list a, .detail a";
   let highlightedLink = null;
   let lastInput = null;
+  let pressedTouchId = null;
 
   function highlight(target) {
     const link = target?.closest?.(linkSelector) ?? null;
@@ -62,12 +63,34 @@ function connectCanvas(art) {
     art.setButtonHovered(Boolean(link));
   }
 
+  function endTouchPress(event) {
+    if (event.pointerId !== pressedTouchId) return;
+    pressedTouchId = null;
+    highlight(null);
+  }
+
   function usePointer(event) {
+    if (event.pointerType === "touch") {
+      if (event.type === "pointerover") return;
+      lastInput = "pointer";
+      if (event.type === "pointerdown") {
+        highlight(event.isPrimary ? event.target : null);
+        pressedTouchId = highlightedLink ? event.pointerId : null;
+      } else if (event.pointerId === pressedTouchId) {
+        // Touch capture keeps event.target on the original link even after sliding off.
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        if (!highlightedLink?.contains(hit)) endTouchPress(event);
+      }
+      return;
+    }
+    pressedTouchId = null;
     lastInput = "pointer";
-    highlight(event.pointerType === "touch" ? null : event.target);
+    highlight(event.target);
   }
   document.addEventListener("pointerdown", usePointer, true);
   document.addEventListener("pointermove", usePointer, { passive: true });
+  document.addEventListener("pointerup", endTouchPress, true);
+  document.addEventListener("pointercancel", endTouchPress, true);
   document.addEventListener("pointerover", event => {
     // A route change can move a link under a stationary mouse during keyboard navigation.
     if (lastInput !== "keyboard") usePointer(event);
@@ -76,6 +99,7 @@ function connectCanvas(art) {
     if (!event.relatedTarget && lastInput === "pointer") highlight(null);
   });
   document.addEventListener("keydown", () => {
+    pressedTouchId = null;
     lastInput = "keyboard";
     highlight(document.activeElement);
   }, true);
@@ -259,6 +283,7 @@ function connectCanvas(art) {
   }, { passive: false });
 
   window.addEventListener("blur", () => {
+    pressedTouchId = null;
     highlight(null);
     cancelAnimationFrame(pinchFrame);
     pinchFrame = 0;
