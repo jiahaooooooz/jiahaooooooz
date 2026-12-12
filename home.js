@@ -4,6 +4,9 @@ const canvas = document.querySelector("#artwork");
 const homeTitle = document.title;
 const homeView = document.querySelector("#home-view");
 const insta360View = document.querySelector("#insta360-view");
+const projectContent = insta360View.querySelector(".project-content");
+const root = document.documentElement;
+const isIphone = /iPhone/.test(navigator.userAgent);
 const detailView = document.querySelector("#detail-view");
 const detailTitle = document.querySelector("#detail-title");
 const detailNote = document.querySelector("#detail-note");
@@ -27,6 +30,22 @@ function fitBrandToHeader() {
   observer.observe(work.parentElement);
 }
 
+function fitProjectCover() {
+  if (insta360View.hidden) return;
+  const { width, height } = insta360View.getBoundingClientRect();
+  if (!width || !height) return;
+  // The 1476 × 1968 portrait file is the exact central strip of the full image.
+  insta360View.dataset.crop = width / height <= 0.75 ? "portrait" : "full";
+  projectContent.classList.remove("is-compact");
+  projectContent.style.removeProperty("--body-size");
+  if (projectContent.scrollHeight <= projectContent.clientHeight) return;
+  projectContent.classList.add("is-compact");
+  // Keep the 20px title. Only tighten body type if the compact layout still overflows.
+  for (let size = 19; size >= 8 && projectContent.scrollHeight > projectContent.clientHeight; size--) {
+    projectContent.style.setProperty("--body-size", size + "px");
+  }
+}
+
 function showRoute(moveFocus = false) {
   const route = location.hash;
   const project = route === "#work" ? projectLinks[0] : projectLinks.find(link => link.hash === route);
@@ -37,7 +56,9 @@ function showRoute(moveFocus = false) {
   homeView.hidden = detail;
   insta360View.hidden = !insta360;
   detailView.hidden = !detail || insta360;
-  coverIphoneToolbar();
+  root.classList.toggle("is-work", Boolean(project));
+  sizePageViewport();
+  if (insta360) fitProjectCover();
   const title = resume ? "简历" : project?.textContent;
   document.title = title ? title + " · " + homeTitle : homeTitle;
 
@@ -319,28 +340,36 @@ function connectCanvas(art) {
   });
 }
 
-function coverIphoneToolbar() {
-  if (!/iPhone/.test(navigator.userAgent)) return;
-  const height = window.screen.height;
-  if (!(height > 0)) return;
-  const px = homeView.hidden ? "" : height + "px";
-  insta360View.style.setProperty("--project-screen", height + "px");
-  document.documentElement.style.height = px;
-  document.body.style.height = px;
-  homeView.style.height = px;
-  if (!homeView.hidden) window.scrollTo(0, 0);
+function sizePageViewport() {
+  const isWork = root.classList.contains("is-work");
+  if (isWork) {
+    const viewport = window.visualViewport;
+    const visibleHeight = Math.round(viewport ? viewport.height * viewport.scale : window.innerHeight);
+    root.style.setProperty("--work-viewport", visibleHeight + "px");
+  }
+  if (!isIphone) return;
+  // Safari can paint the cover beneath its toolbar; keep the text above it.
+  const fullHeight = Math.max(window.innerHeight, window.screen.height);
+  const pageHeight = !homeView.hidden || isWork ? fullHeight + "px" : "";
+  root.style.height = pageHeight;
+  document.body.style.height = pageHeight;
+  homeView.style.height = homeView.hidden ? "" : pageHeight;
+  root.style.setProperty("--work-screen", fullHeight + "px");
+  lockIphoneScroll();
 }
 
 function lockIphoneScroll() {
-  if (homeView.hidden || !/iPhone/.test(navigator.userAgent)) return;
+  if (!isIphone || (homeView.hidden && !root.classList.contains("is-work"))) return;
   if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
 }
 
-window.addEventListener("resize", coverIphoneToolbar);
-window.visualViewport?.addEventListener("resize", coverIphoneToolbar);
+window.addEventListener("resize", sizePageViewport);
+window.visualViewport?.addEventListener("resize", sizePageViewport);
 window.addEventListener("scroll", lockIphoneScroll, { passive: true });
 window.visualViewport?.addEventListener("scroll", lockIphoneScroll);
 fitBrandToHeader();
+new ResizeObserver(fitProjectCover).observe(projectContent);
+document.fonts.addEventListener("loadingdone", fitProjectCover);
 showRoute();
 window.addEventListener("hashchange", () => showRoute(true));
 connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(canvas)));

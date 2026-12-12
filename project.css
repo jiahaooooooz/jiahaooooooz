@@ -1,25 +1,47 @@
+:root.is-work {
+  --work-viewport: 100vh;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+:root.is-work::-webkit-scrollbar { display: none; }
+.is-work :is(.project-cover, .detail) {
+  position: absolute;
+  inset: var(--header-height) 0 auto;
+  height: calc(var(--work-screen, var(--work-viewport)) - var(--header-height));
+  touch-action: pinch-zoom;
+}
+.is-work .detail {
+  padding-inline: var(--left-margin) var(--right-margin);
+}
 .project-cover {
   --cover-inset: 24px;
-  --cover-title-size: 64px;
-  margin-top: var(--header-height);
-  min-height: calc(100vh - var(--header-height));
-  min-height: calc(var(--project-screen, 100dvh) - var(--header-height));
+  background-color: #393939;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.project-content {
+  height: calc(var(--work-viewport) - var(--header-height));
   padding: var(--cover-inset) max(var(--cover-inset), env(safe-area-inset-right))
-    var(--cover-inset) max(var(--cover-inset), env(safe-area-inset-left));
+    max(var(--cover-inset), env(safe-area-inset-bottom)) max(var(--cover-inset), env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 24px;
   color: white;
-  font: 330 20px/1.5 "Work MiSans", "PingFang SC", sans-serif;
+  font: 330 var(--body-size, 20px)/1.5 "Work MiSans", "PingFang SC", sans-serif;
   letter-spacing: -0.03em;
-  background-color: #393939;
 }
+.project-content > * { flex: none; }
 
-.project-cover:not([hidden]) {
-  background-image: linear-gradient(#1a1a1a66, #1a1a1a66), url("assets/insta360/cover.png");
-  background-position: center;
-  background-size: cover;
+.project-cover[data-crop="full"] {
+  --cover-image: url("assets/insta360/cover.webp");
+}
+.project-cover[data-crop="portrait"] {
+  --cover-image: url("assets/insta360/cover-portrait.webp");
+}
+.project-cover[data-crop]:not([hidden]) {
+  background-image: linear-gradient(#1a1a1a66, #1a1a1a66), var(--cover-image);
 }
 
 .project-cover h1, .project-cover h2 {
@@ -30,7 +52,7 @@
   font-weight: 450;
   letter-spacing: -0.03em;
 }
-.project-cover h1 { flex-wrap: wrap; gap: 24px; font-size: var(--cover-title-size); outline: none; }
+.project-cover h1 { flex-wrap: wrap; gap: 24px; font-size: 20px; outline: none; }
 .project-cover h1 span { max-width: 100%; overflow-wrap: anywhere; }
 .project-cover h2 { gap: 2px; font-size: 20px; }
 .project-cover h2::before {
@@ -55,5 +77,19 @@
 .project-metrics dd { margin: 0; }
 .project-intro p { margin: 0; text-align: justify; white-space: pre-wrap; }
 
-:root.is-phone .project-cover { --cover-inset: 16px; --cover-title-size: 20px; }
+.project-content.is-compact { gap: 8px; line-height: 1.25; }
+.project-content.is-compact .project-intro { width: 100%; gap: 12px; }
+.project-content.is-compact .project-intro section { gap: 4px; }
+@media (orientation: landscape) {
+  .project-content.is-compact .project-intro {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+  }
+  .project-content.is-compact .project-metrics {
+    grid-template-columns: max-content max-content;
+    column-gap: 12px;
+  }
+}
+
+:root.is-phone .project-cover { --cover-inset: 16px; }
 :root.is-phone .project-cover h1 { gap: 16px; }
