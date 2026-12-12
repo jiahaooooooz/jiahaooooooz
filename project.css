@@ -1,0 +1,58 @@
+.project-cover {
+  --cover-inset: 24px;
+  --cover-title-size: 64px;
+  margin-top: var(--header-height);
+  min-height: calc(100vh - var(--header-height));
+  min-height: calc(var(--project-screen, 100dvh) - var(--header-height));
+  padding: var(--cover-inset) max(var(--cover-inset), env(safe-area-inset-right))
+    var(--cover-inset) max(var(--cover-inset), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  color: white;
+  font: 330 20px/1.5 "Work MiSans", "PingFang SC", sans-serif;
+  letter-spacing: -0.03em;
+  background-color: #393939;
+}
+
+.project-cover:not([hidden]) {
+  background-image: linear-gradient(#1a1a1a66, #1a1a1a66), url("assets/insta360/cover.png");
+  background-position: center;
+  background-size: cover;
+}
+
+.project-cover h1, .project-cover h2 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  line-height: 1;
+  font-weight: 450;
+  letter-spacing: -0.03em;
+}
+.project-cover h1 { flex-wrap: wrap; gap: 24px; font-size: var(--cover-title-size); outline: none; }
+.project-cover h1 span { max-width: 100%; overflow-wrap: anywhere; }
+.project-cover h2 { gap: 2px; font-size: 20px; }
+.project-cover h2::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: url("assets/insta360/section-dot.svg") center / contain no-repeat;
+}
+
+.project-intro {
+  width: min(100%, 439px);
+  display: grid;
+  gap: 24px;
+}
+.project-intro section { display: grid; gap: 8px; }
+.project-metrics {
+  display: grid;
+  grid-template-columns: 98px max-content;
+  column-gap: 24px;
+  margin: 0;
+}
+.project-metrics dd { margin: 0; }
+.project-intro p { margin: 0; text-align: justify; white-space: pre-wrap; }
+
+:root.is-phone .project-cover { --cover-inset: 16px; --cover-title-size: 20px; }

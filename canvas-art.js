@@ -104,10 +104,14 @@
 
     // Each marked line crosses the menu's left edge at a measured offset
     // below the top of the first title, in CSS pixels at the initial zoom.
-    const menuStrands = [[-0.07, 25], [-0.34, 38], [-3.9, 122]].map(([slope, offsetY], i) => {
+    const menuStrands = [
+      { slope: -0.07, offsetY: 25 },
+      { slope: -0.34, offsetY: 38, pass: { first: 9, every: 31, sign: 1 } },
+      { slope: -3.9, offsetY: 122, pass: { first: 21, every: 43, sign: -1 } }
+    ].map(({ slope, offsetY, pass }, i) => {
       const ux = 1 / Math.hypot(1, slope), uy = slope * ux;
       const index = strandData.length + i;
-      return { index, seed: Math.imul(index + 81, 0x27d4eb2d), offsetY,
+      return { index, seed: Math.imul(index + 81, 0x27d4eb2d), offsetY, pass,
         ux, uy, nx: -uy, ny: ux, normal: 0, period: 0, spacing: 4800 };
     });
 
@@ -122,8 +126,27 @@
     let dirty = true, movingLines = false, travel = 0;
     let frame = 0, previousTime = null, destroyed = false;
 
-    function arrangeHomeView(rect) {
-      homeRuns.clear();
+    function positionMenuStrands(rect) {
+      const first = canvas.parentElement.querySelector(".project-title")?.getBoundingClientRect();
+      if (!first) return;
+      const x = first.left - rect.left - width / 2;
+      for (const strand of menuStrands) {
+        // Once swept, the line and its particle phase both live in world space.
+        if (edits.has(strand.index + "/0")) continue;
+        const y = first.top - rect.top + strand.offsetY - height / 2;
+        strand.normal = (x * strand.nx + y * strand.ny) / fit;
+        if (strand.pass) {
+          const pass = strand.pass;
+          // Keep the original pitch and travel phase throughout a window resize.
+          const speed = pass.worldSpeed ??= (mobile.matches ? 12 : 28) / fit;
+          const anchor = (x * strand.ux + y * strand.uy) / fit;
+          homeRuns.set(strand.index, { origin: anchor - pass.sign * pass.first * speed,
+            pitch: pass.every * speed, sign: pass.sign });
+        }
+      }
+    }
+
+    function seedHomeRuns(rect) {
       const titles = Array.from(canvas.parentElement?.querySelectorAll(".project-title") || [], title => {
         const box = title.getBoundingClientRect(), glyphs = new Path2D();
         for (const path of title.querySelectorAll("path")) {
@@ -134,14 +157,6 @@
         return { glyphs, left: box.left - rect.left, top: box.top - rect.top,
           right: box.right - rect.left, bottom: box.bottom - rect.top };
       });
-      const firstTitle = titles[0];
-      if (firstTitle) {
-        const x = firstTitle.left - width / 2;
-        for (const strand of menuStrands) {
-          const y = firstTitle.top + strand.offsetY - height / 2;
-          strand.normal = (x * strand.nx + y * strand.ny) / fit;
-        }
-      }
       const radius = dotRadiusAt(1);
       const tracks = families.map(family => {
         const x = width / 2 + family.nx * family.normal * fit;
@@ -349,7 +364,7 @@
           sign: noise(seed ^ 0x2c1b3c6d, index) < 0.5 ? -1 : 1
         };
         interactive.push(line);
-        if (span && family.streamOffset !== undefined) visible.push(line);
+        if (span && (family.streamOffset !== undefined || family.pass)) visible.push(line);
       }
 
       for (const family of families) {
@@ -364,7 +379,7 @@
           if (Number.isFinite(index)) addStripe(family, index);
         }
       }
-      // The three menu lines occur once in the world and carry no extra particles.
+      // The three menu lines occur once in the world.
       for (const strand of menuStrands) addStripe(strand, 0);
       // A moved strand may now be visible far from its original grid cell.
       for (const edit of edits.values()) addStripe(edit.family, edit.index);
@@ -410,8 +425,6 @@
       const densityExtent = (Math.hypot(width, height) / 2 + Math.SQRT2 * (dotRadius + 2)) / scale;
       for (const line of visible) {
         const { family, span, seed, centerT } = line;
-        const motion = family.streamOffset + travel * line.sign + line.phase;
-        const midpoint = centerT + (span[0] + span[1]) / (2 * scale) - motion;
         const extent = (span[1] - span[0]) / (2 * scale);
         function addDot(along) {
           if (!Number.isFinite(along) || along < span[0] || along > span[1]) return;
@@ -423,10 +436,14 @@
             path.arc(x, y, dotRadius, 0, Math.PI * 2);
           }
         }
-        visitLattice(midpoint, extent + family.spacing / 2, family.spacing, budget, seed, index => {
-          const position = (index + 0.08 + 0.84 * noise(seed ^ 0x52e30e61, index)) * family.spacing;
-          addDot((position - centerT + motion) * scale);
-        }, densityExtent + family.spacing / 2);
+        if (family.streamOffset !== undefined) {
+          const motion = family.streamOffset + travel * line.sign + line.phase;
+          const midpoint = centerT + (span[0] + span[1]) / (2 * scale) - motion;
+          visitLattice(midpoint, extent + family.spacing / 2, family.spacing, budget, seed, index => {
+            const position = (index + 0.08 + 0.84 * noise(seed ^ 0x52e30e61, index)) * family.spacing;
+            addDot((position - centerT + motion) * scale);
+          }, densityExtent + family.spacing / 2);
+        }
         const run = line.index === 0 && homeRuns.get(family.index);
         if (run) {
           const origin = run.origin + travel * run.sign + line.phase;
@@ -483,11 +500,14 @@
         for (const context of [ctx, background]) {
           context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
         }
-        if (layoutChanged) arrangeHomeView(rect);
+        if (layoutChanged) {
+          if (!homeRuns.size) seedHomeRuns(rect);
+          positionMenuStrands(rect);
+        }
         dirty = true;
         render(performance.now() / 1000, 0);
       }
-      updatePlayback();
+      if (!width || !height || !frame) updatePlayback();
     }
 
     function zoomBy(factor, anchorX, anchorY, destX = anchorX, destY = anchorY) {

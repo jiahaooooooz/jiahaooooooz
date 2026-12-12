@@ -3,6 +3,7 @@
 const canvas = document.querySelector("#artwork");
 const homeTitle = document.title;
 const homeView = document.querySelector("#home-view");
+const insta360View = document.querySelector("#insta360-view");
 const detailView = document.querySelector("#detail-view");
 const detailTitle = document.querySelector("#detail-title");
 const detailNote = document.querySelector("#detail-note");
@@ -31,19 +32,22 @@ function showRoute(moveFocus = false) {
   const project = route === "#work" ? projectLinks[0] : projectLinks.find(link => link.hash === route);
   const resume = route === "#resume" || route === "#about";
   const detail = Boolean(project || resume);
+  const insta360 = project?.hash === "#work/insta360";
 
   homeView.hidden = detail;
-  detailView.hidden = !detail;
+  insta360View.hidden = !insta360;
+  detailView.hidden = !detail || insta360;
   coverIphoneToolbar();
   const title = resume ? "简历" : project?.textContent;
   document.title = title ? title + " · " + homeTitle : homeTitle;
 
-  if (detail) {
+  if (!detailView.hidden) {
     detailTitle.textContent = title;
     detailNote.textContent = resume ? "简历内容待补充。" : "作品内容待补充。";
   }
   if (moveFocus) {
-    const target = detail ? detailTitle : brand;
+    window.scrollTo(0, 0);
+    const target = insta360 ? document.querySelector("#insta360-title") : detail ? detailTitle : brand;
     target.focus({ preventScroll: true });
   }
 }
@@ -320,6 +324,7 @@ function coverIphoneToolbar() {
   const height = window.screen.height;
   if (!(height > 0)) return;
   const px = homeView.hidden ? "" : height + "px";
+  insta360View.style.setProperty("--project-screen", height + "px");
   document.documentElement.style.height = px;
   document.body.style.height = px;
   homeView.style.height = px;
