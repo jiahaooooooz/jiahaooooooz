@@ -56,3 +56,4 @@
 .project-intro p { margin: 0; text-align: justify; white-space: pre-wrap; }
 
 :root.is-phone .project-cover { --cover-inset: 16px; --cover-title-size: 20px; }
+:root.is-phone .project-cover h1 { gap: 16px; }
