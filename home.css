@@ -126,7 +126,8 @@ main {
 
 .project-list {
   position: fixed;
-  left: var(--left-margin);
+  left: max(var(--vertical-inset), env(safe-area-inset-left, 0px));
+  right: max(var(--vertical-inset), env(safe-area-inset-right, 0px));
   top: calc(var(--header-height) + var(--vertical-inset));
   display: flex;
   flex-flow: column nowrap;

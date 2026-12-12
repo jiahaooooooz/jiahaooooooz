@@ -6,7 +6,7 @@ const homeView = document.querySelector("#home-view");
 const insta360View = document.querySelector("#insta360-view");
 const projectContent = insta360View.querySelector(".project-content");
 const root = document.documentElement;
-const isIphone = /iPhone/.test(navigator.userAgent);
+const isIphone = !root.dataset.preview && /iPhone/.test(navigator.userAgent);
 const detailView = document.querySelector("#detail-view");
 const detailTitle = document.querySelector("#detail-title");
 const detailNote = document.querySelector("#detail-note");
@@ -61,6 +61,10 @@ function showRoute(moveFocus = false) {
   if (insta360) fitProjectCover();
   const title = resume ? "简历" : project?.textContent;
   document.title = title ? title + " · " + homeTitle : homeTitle;
+  if (root.dataset.preview) {
+    const hash = project?.hash || (resume ? "#resume" : "#home");
+    window.parent.postMessage({ type: "portfolio-preview-route", hash }, location.protocol === "file:" ? "*" : location.origin);
+  }
 
   if (!detailView.hidden) {
     detailTitle.textContent = title;

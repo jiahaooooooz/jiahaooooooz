@@ -6,19 +6,26 @@
   <meta name="font-credit" content="本作品集使用小米 MiSans 字体。">
   <title>jiahaooooooz</title>
   <script>
-    if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
-      document.documentElement.classList.add("is-phone");
-      if (navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent)) {
-        document.documentElement.classList.add("is-android-phone");
+    {
+      const page = document.documentElement;
+      const mode = window.parent !== window ? new URLSearchParams(location.search).get("preview") : null;
+      if (mode === "mobile" || mode === "desktop") {
+        page.dataset.preview = mode;
+        page.classList.toggle("is-phone", mode === "mobile");
+      } else if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
+        page.classList.add("is-phone");
+        if (navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent)) {
+          page.classList.add("is-android-phone");
+        }
       }
     }
   </script>
-  <link rel="stylesheet" href="home.css?v=0a3b36de">
+  <link rel="stylesheet" href="home.css?v=286f59df">
   <link rel="stylesheet" href="assets/work-fonts/misans.css">
   <link rel="stylesheet" href="project.css?v=e1e9c955">
   <script defer src="canvas-art.js?v=aebf1fbb"></script>
   <script defer src="contrast-ink.js?v=16e2071f"></script>
-  <script defer src="home.js?v=278a2b3e"></script>
+  <script defer src="home.js?v=1469fa0c"></script>
 </head>
 <body>
   <header class="site-header">

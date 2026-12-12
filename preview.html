@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>作品集预览 · jiahaooooooz</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background: #f3f3f3;
+      color: #1a1a1a;
+      font: 14px/1.4 system-ui, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        8px max(16px, env(safe-area-inset-left));
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+    }
+    h1 { margin: 0; font-size: 16px; font-weight: 600; }
+    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .modes {
+      display: flex;
+      padding: 3px;
+      border-radius: 8px;
+      background: #efefef;
+    }
+    .modes label { position: relative; cursor: pointer; }
+    .modes input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+    .modes span { display: block; padding: 9px 14px; border-radius: 6px; }
+    .modes input:checked + span { background: #1a1a1a; color: #fff; }
+    .modes input:focus-visible + span { outline: 2px solid #005fcc; outline-offset: 2px; }
+    output { color: #555; font-size: 12px; font-variant-numeric: tabular-nums; }
+    main {
+      min-width: 0;
+      min-height: 0;
+      margin: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      display: grid;
+      place-items: center;
+    }
+    #frame-box { position: relative; overflow: hidden; background: #fff; outline: 1px solid #ddd; }
+    iframe {
+      position: absolute;
+      inset: 0 auto auto 0;
+      display: block;
+      border: 0;
+      transform-origin: top left;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>作品集预览</h1>
+    <div class="controls">
+      <div class="modes" role="radiogroup" aria-label="预览设备">
+        <label><input type="radio" name="device" value="mobile" checked><span>手机</span></label>
+        <label><input type="radio" name="device" value="desktop"><span>电脑</span></label>
+      </div>
+      <output id="dimensions" aria-label="预览尺寸"></output>
+    </div>
+  </header>
+  <main>
+    <div id="frame-box"><iframe id="site" title="作品集"></iframe></div>
+  </main>
+  <script>
+    const devices = {
+      mobile: { width: 440, height: 956, title: '手机端作品集' },
+      desktop: { width: 1920, height: 1080, title: '电脑端作品集' }
+    };
+    const stage = document.querySelector('main');
+    const box = document.querySelector('#frame-box');
+    const frame = document.querySelector('#site');
+    const dimensions = document.querySelector('#dimensions');
+    let device;
+    let route = '#home';
+
+    function fitFrame() {
+      const { width, height } = device;
+      const scale = Math.min(1, stage.clientWidth / width, stage.clientHeight / height);
+      box.style.width = width * scale + 'px';
+      box.style.height = height * scale + 'px';
+      frame.style.transform = 'scale(' + scale + ')';
+    }
+
+    function showDevice(mode) {
+      device = devices[mode];
+      frame.width = device.width;
+      frame.height = device.height;
+      frame.title = device.title;
+      dimensions.textContent = device.width + ' × ' + device.height;
+      fitFrame();
+      frame.src = 'index.html?preview=' + mode + route;
+    }
+
+    window.addEventListener('message', event => {
+      if (event.source !== frame.contentWindow || event.data?.type !== 'portfolio-preview-route') return;
+      const hash = event.data.hash;
+      if (typeof hash === 'string' && /^#[\w/-]*$/.test(hash)) route = hash;
+    });
+    document.querySelector('.modes').addEventListener('change', event => showDevice(event.target.value));
+    showDevice(document.querySelector('input[name=device]:checked').value);
+    new ResizeObserver(fitFrame).observe(stage);
+  </script>
+</body>
+</html>
