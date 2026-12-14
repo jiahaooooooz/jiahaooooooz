@@ -20,24 +20,25 @@
 }
 .project-cover {
   isolation: isolate;
-  --cover-inset: 24px;
   background-image: var(--cover-preview, none);
   background-color: #393939;
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
 }
+.project-content, .project-body {
+  font: 400 var(--body-size, 16px)/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: -0.03em;
+}
 .project-content {
   height: calc(var(--work-viewport) - var(--header-height));
-  padding: var(--cover-inset) max(var(--cover-inset), env(safe-area-inset-right))
-    max(var(--cover-inset), env(safe-area-inset-bottom)) max(var(--cover-inset), env(safe-area-inset-left));
+  padding: var(--margin) var(--right-margin)
+    max(var(--margin), env(safe-area-inset-bottom, 0px)) var(--left-margin);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--margin);
   color: white;
-  font: 400 var(--body-size, 20px)/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
-  letter-spacing: -0.03em;
 }
 .project-content > * { flex: none; }
 .project-content[data-type="pending"] { opacity: 0; }
@@ -70,8 +71,9 @@
   font-weight: var(--heading-weight, 600);
   letter-spacing: -0.03em;
 }
-.project-cover h1 { flex-wrap: wrap; gap: var(--cover-inset); font-size: 20px; outline: none; }
+.project-cover h1 { flex-wrap: wrap; gap: var(--margin); font-size: 20px; outline: none; }
 .project-cover h1 span { max-width: 100%; overflow-wrap: anywhere; }
+.project-cover h1 span:first-child { min-inline-size: 0.6em; }
 .project-cover h2 { gap: 2px; font-size: 20px; }
 .project-cover h2::before {
   content: "";
@@ -81,37 +83,29 @@
 }
 
 .project-intro {
-  width: min(100%, 376px);
+  width: min(100%, 392px);
   display: grid;
-  gap: var(--cover-inset);
+  gap: var(--margin);
 }
-.project-intro section { display: grid; gap: 8px; }
+.project-intro section { display: grid; gap: 4px; }
 .project-metrics {
   display: grid;
   grid-template-columns: max-content max-content;
-  column-gap: 24px;
+  column-gap: var(--margin);
   margin: 0;
 }
 .project-metrics dt { white-space: nowrap; }
+/* Match the 79px label column at 16px, and let longer labels expand it. */
+#insta360-view .project-metrics dt { min-inline-size: calc(79em / 16); }
 .project-metrics dd { margin: 0; }
 .project-intro p { margin: 0; text-align: justify; white-space: pre-wrap; }
-.project-lead { display: block; }
 
-.project-content.is-compact { gap: 8px; line-height: 1.25; }
-.project-content.is-compact .project-intro section { gap: 4px; }
-@media (orientation: landscape) and (max-height: 600px) {
-  :root.is-phone .project-content.is-compact .project-intro {
-    width: 100%;
-    grid-template-columns: max-content minmax(0, 1fr);
-    align-items: start;
-  }
-  :root.is-phone .project-content.is-compact .project-metrics {
-    column-gap: 12px;
-  }
-}
-
-:root.is-phone .project-cover { --cover-inset: 16px; }
 :root.is-phone .project-intro { width: 100%; }
+.project-content.is-split .project-intro {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+}
+.project-content.is-compact { gap: 8px; line-height: 1.25; }
 
 /* Only projects with a body after the cover participate in document scrolling. */
 .is-long-work .project-cover {
@@ -123,7 +117,6 @@
   top: var(--work-viewport);
   width: 100%;
   background: white;
-  font: 400 20px/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 .project-body :is(h1, h2) { font-weight: var(--heading-weight, 600); }
 .project-body :is(img, video) { display: block; max-width: 100%; height: auto; }

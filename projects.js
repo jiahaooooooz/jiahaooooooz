@@ -22,7 +22,7 @@ const projects = (() => {
     if (!document.fonts?.load) return Promise.resolve(false);
     if (fonts.has(block)) return fonts.get(block);
     const labels = Array.from(block.querySelectorAll("h1, h2"), heading => heading.textContent).join(" ");
-    const jobs = [document.fonts.load('330 20px "Work MiSans"', block.textContent)];
+    const jobs = [document.fonts.load('330 16px "Work MiSans"', block.textContent)];
     if (labels) jobs.push(document.fonts.load('450 20px "Work MiSans"', labels));
     const ready = Promise.all(jobs).then(results => results.every(faces => faces.length), () => false);
     fonts.set(block, ready);
@@ -65,12 +65,21 @@ const projects = (() => {
     if (!active) return;
     const { content } = active;
     preparePhoto(active);
-    content.classList.remove("is-compact");
+    content.classList.remove("is-compact", "is-split");
     content.style.removeProperty("--body-size");
-    if (content.scrollHeight <= content.clientHeight) return;
+    // Flex overflow can consume the bottom padding before scrollHeight grows.
+    const bottom = content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
+    const fits = () => content.lastElementChild.getBoundingClientRect().bottom <= bottom + 0.1;
+    if (fits()) return;
+    // Use the extra width on landscape phones before reducing line height.
+    if (document.documentElement.classList.contains("is-phone") && innerWidth > innerHeight) {
+      content.classList.add("is-split");
+      if (fits()) return;
+    }
     content.classList.add("is-compact");
     // Preserve the title and section gaps even on short landscape screens.
-    for (let size = 19; size >= 8 && content.scrollHeight > content.clientHeight; size--) {
+    const initialSize = parseFloat(getComputedStyle(content).fontSize);
+    for (let size = initialSize - 1; size >= 8 && !fits(); size--) {
       content.style.setProperty("--body-size", size + "px");
     }
   }
