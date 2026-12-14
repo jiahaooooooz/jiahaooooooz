@@ -1,12 +1,3 @@
-/* 全站使用小米 MiSans。随附授权见 assets/MiSans-LICENSE.pdf。 */
-@font-face {
-  font-family: "Portfolio MiSans";
-  src: local("MiSans Medium"), local("MiSans-Medium"), url("assets/MiSans-Medium.otf") format("opentype");
-  font-style: normal;
-  font-weight: 380;
-  font-display: swap;
-}
-
 :root {
   --margin: 24px;
   --vertical-inset: 24px;
@@ -15,7 +6,8 @@
   --header-height: calc(var(--nav-link-height) + 2 * var(--vertical-inset) + var(--header-safe-top));
   --left-margin: max(var(--margin), env(safe-area-inset-left, 0px));
   --right-margin: max(var(--margin), env(safe-area-inset-right, 0px));
-  font-family: "Portfolio MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* The navigation is SVG. Never fetch a complete font for inherited metrics. */
+  font-family: "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-weight: 380;
   color: #1a1a1a;
   background: white;
@@ -36,6 +28,7 @@ html, body { margin: 0; width: 100%; min-height: 100%; overscroll-behavior: none
 body { position: relative; }
 a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
+:root.opening-work .stage { visibility: hidden; }
 :is(.nav-link, .project-list a, .detail a, #detail-title, #artwork):focus { outline: none; }
 
 .site-header {

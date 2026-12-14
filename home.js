@@ -3,8 +3,6 @@
 const canvas = document.querySelector("#artwork");
 const homeTitle = document.title;
 const homeView = document.querySelector("#home-view");
-const insta360View = document.querySelector("#insta360-view");
-const projectContent = insta360View.querySelector(".project-content");
 const root = document.documentElement;
 const isIphone = !root.dataset.preview && /iPhone/.test(navigator.userAgent);
 const detailView = document.querySelector("#detail-view");
@@ -30,36 +28,19 @@ function fitBrandToHeader() {
   observer.observe(work.parentElement);
 }
 
-function fitProjectCover() {
-  if (insta360View.hidden) return;
-  const { width, height } = insta360View.getBoundingClientRect();
-  if (!width || !height) return;
-  // The 1476 × 1968 portrait file is the exact central strip of the full image.
-  insta360View.dataset.crop = width / height <= 0.75 ? "portrait" : "full";
-  projectContent.classList.remove("is-compact");
-  projectContent.style.removeProperty("--body-size");
-  if (projectContent.scrollHeight <= projectContent.clientHeight) return;
-  projectContent.classList.add("is-compact");
-  // Keep the 20px title. Only tighten body type if the compact layout still overflows.
-  for (let size = 19; size >= 8 && projectContent.scrollHeight > projectContent.clientHeight; size--) {
-    projectContent.style.setProperty("--body-size", size + "px");
-  }
-}
-
 function showRoute(moveFocus = false) {
   const route = location.hash;
   const project = route === "#work" ? projectLinks[0] : projectLinks.find(link => link.hash === route);
   const resume = route === "#resume" || route === "#about";
   const detail = Boolean(project || resume);
-  const insta360 = project?.hash === "#work/insta360";
-
+  const heading = projects.show(project?.hash);
   homeView.hidden = detail;
-  insta360View.hidden = !insta360;
-  detailView.hidden = !detail || insta360;
+  root.classList.remove("opening-work");
+  detailView.hidden = !detail || Boolean(heading);
   root.classList.toggle("is-work", Boolean(project));
   sizePageViewport();
-  if (insta360) fitProjectCover();
-  const title = resume ? "简历" : project?.textContent;
+  projects.fit();
+  const title = resume ? "简历" : heading?.lastElementChild?.textContent || project?.textContent;
   document.title = title ? title + " · " + homeTitle : homeTitle;
   if (root.dataset.preview) {
     const hash = project?.hash || (resume ? "#resume" : "#home");
@@ -72,7 +53,7 @@ function showRoute(moveFocus = false) {
   }
   if (moveFocus) {
     window.scrollTo(0, 0);
-    const target = insta360 ? document.querySelector("#insta360-title") : detail ? detailTitle : brand;
+    const target = heading || (detail ? detailTitle : brand);
     target.focus({ preventScroll: true });
   }
 }
@@ -354,7 +335,8 @@ function sizePageViewport() {
   if (!isIphone) return;
   // Safari can paint the cover beneath its toolbar; keep the text above it.
   const fullHeight = Math.max(window.innerHeight, window.screen.height);
-  const pageHeight = !homeView.hidden || isWork ? fullHeight + "px" : "";
+  const singleScreen = !homeView.hidden || (isWork && !root.classList.contains("is-long-work"));
+  const pageHeight = singleScreen ? fullHeight + "px" : "";
   root.style.height = pageHeight;
   document.body.style.height = pageHeight;
   homeView.style.height = homeView.hidden ? "" : pageHeight;
@@ -363,7 +345,7 @@ function sizePageViewport() {
 }
 
 function lockIphoneScroll() {
-  if (!isIphone || (homeView.hidden && !root.classList.contains("is-work"))) return;
+  if (!isIphone || root.classList.contains("is-long-work") || (homeView.hidden && !root.classList.contains("is-work"))) return;
   if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
 }
 
@@ -372,8 +354,10 @@ window.visualViewport?.addEventListener("resize", sizePageViewport);
 window.addEventListener("scroll", lockIphoneScroll, { passive: true });
 window.visualViewport?.addEventListener("scroll", lockIphoneScroll);
 fitBrandToHeader();
-new ResizeObserver(fitProjectCover).observe(projectContent);
-document.fonts.addEventListener("loadingdone", fitProjectCover);
+projects.connect(projectLinks);
 showRoute();
 window.addEventListener("hashchange", () => showRoute(true));
-connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(canvas)));
+// A direct link to a work can render before the canvas scripts finish.
+document.addEventListener("DOMContentLoaded", () => {
+  connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(canvas)));
+}, { once: true });
