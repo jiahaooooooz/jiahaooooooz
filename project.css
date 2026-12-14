@@ -95,6 +95,7 @@
 .project-metrics dt { white-space: nowrap; }
 .project-metrics dd { margin: 0; }
 .project-intro p { margin: 0; text-align: justify; white-space: pre-wrap; }
+.project-lead { display: block; }
 
 .project-content.is-compact { gap: 8px; line-height: 1.25; }
 .project-content.is-compact .project-intro section { gap: 4px; }
@@ -111,7 +112,6 @@
 
 :root.is-phone .project-cover { --cover-inset: 16px; }
 :root.is-phone .project-intro { width: 100%; }
-:root:not(.is-phone) .project-lead { display: block; }
 
 /* Only projects with a body after the cover participate in document scrolling. */
 .is-long-work .project-cover {
