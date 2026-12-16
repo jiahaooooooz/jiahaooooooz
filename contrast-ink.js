@@ -77,6 +77,9 @@
       if (dirty) measure();
       const cover = home.hidden && document.querySelector(".project-cover:not([hidden])");
       const box = cover && cover.getBoundingClientRect();
+      const body = cover && cover.nextElementSibling;
+      const paperTop = body && body.matches(".project-body:not([hidden])")
+        ? body.getBoundingClientRect().top : Infinity;
       const photo = cover && cover.querySelector(".cover-photo.is-ready");
       const opacity = photo ? Number(getComputedStyle(photo).opacity) : 0;
       const preview = cover && opacity < 1 && previewFor(cover);
@@ -90,7 +93,7 @@
         ctx.translate(-x, -y);
         ctx.fillStyle = "white";
         ctx.fillRect(x, y, w, h);
-        if (cover) {
+        if (cover && paperTop > y) {
           ctx.fillStyle = getComputedStyle(cover).backgroundColor;
           ctx.fillRect(box.left, box.top, box.width, box.height);
           drawCover(ctx, preview, box);
@@ -99,7 +102,12 @@
           ctx.globalAlpha = 1;
           ctx.fillStyle = tint;
           ctx.fillRect(box.left, box.top, box.width, box.height);
-        } else {
+          // The white page rises through the letters before covering the photo.
+          if (paperTop < y + h) {
+            ctx.fillStyle = "white";
+            ctx.fillRect(x, paperTop, w, y + h - paperTop);
+          }
+        } else if (!cover) {
           const sx = source.width / sourceBox.width, sy = source.height / sourceBox.height;
           ctx.drawImage(source, (x - sourceBox.left) * sx, (y - sourceBox.top) * sy,
             w * sx, h * sy, x, y, w, h);

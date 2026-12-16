@@ -26,6 +26,7 @@ class ProjectText(HTMLParser):
         super().__init__()
         self.stack = []
         self.titles, self.body = set(), set()
+        self.cover_titles, self.cover_body = set(), set()
 
     def handle_starttag(self, tag, attrs):
         if tag in VOID_ELEMENTS:
@@ -40,8 +41,11 @@ class ProjectText(HTMLParser):
 
     def handle_data(self, text):
         if self.stack and not {"style", "script", "svg"}.intersection(self.stack):
-            target = self.titles if {"h1", "h2"}.intersection(self.stack) else self.body
-            target.update(ord(c) for c in text if c not in "\r\n\t")
+            heading = bool({"h1", "h2", "button"}.intersection(self.stack))
+            points = {ord(c) for c in text if c not in "\r\n\t"}
+            (self.titles if heading else self.body).update(points)
+            if self.stack[0] == "article":
+                (self.cover_titles if heading else self.cover_body).update(points)
 
 
 def shards():
@@ -79,9 +83,15 @@ def main():
         for row, points in groups:
             if not needed.intersection(points):
                 continue
+            shard_weights = weights
             if style == "variable":
                 text.titles.difference_update(points)
-            text.body.difference_update(points)
+                # A later chapter heading must not promote regular cover text
+                # to a larger variable download on the first screen.
+                if points & text.cover_body and not points & text.cover_titles:
+                    shard_weights = (450,)
+            if 330 in shard_weights:
+                text.body.difference_update(points)
             name = row[style]
             if not re.fullmatch(r"(cs|lt)\.[a-f0-9]+\.\d+\.woff2", name):
                 raise SystemExit(f"Unexpected MiSans filename: {name}")
@@ -99,7 +109,7 @@ def main():
             files.add(path)
             # Browsers group unicode ranges only for identical weight descriptors.
             # Declare the same variable URL at both weights, sharing one download.
-            for weight in weights:
+            for weight in shard_weights:
                 axis = f'\n  font-variation-settings: "wght" {weight};' if style == "variable" else ""
                 rules.append(f"""@font-face {{
   font-family: "Work MiSans";
@@ -109,7 +119,9 @@ def main():
   font-display: swap;
   unicode-range: {ranges};
 }}""")
-    missing = text.titles | text.body
+    # Xiaomi's web shards omit U+FF1F. Keep the full-width character and
+    # let the next CJK font render it instead of fetching an entire OTF.
+    missing = (text.titles | text.body) - {ord("？")}
     if missing:
         raise SystemExit("Characters outside the supplied fonts: " + "".join(map(chr, sorted(missing))))
     data = ("\n\n".join(rules) + "\n").encode("utf-8")

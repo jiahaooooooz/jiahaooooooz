@@ -20,8 +20,16 @@
 </div>
 ```
 
+## 带目录的章节
+
+复制影石的 `section.project-part` 即可增加一章。封面占满首屏并停在原处，后面的白色页面随文档向上滚动。每章的目录只在本章内固定，电脑放在左侧，手机放在顶部。
+
+- 在 `.part-links` 中按阅读顺序放置按钮，保留一个共用的 `.part-marker`。每个按钮用 `aria-controls` 指向对应 `.part-topic` 的 ID，小节用 `aria-labelledby` 指回按钮。复制时给整组 ID 加上不同的作品和章节前缀。
+- 相邻的 `.part-topic` 之间放一个 `<hr>`。分隔线越过视窗上方三分之一时切换圆点。点击按钮会把小节对齐到固定导航下方，对齐距离由 `--reading-top` 控制。
+- 章节内的正文沿用 `.topic-block`，小节中可以放多个正文块。更换文字后重新运行字体脚本。
+
 ## 更新文字后
 
-在仓库根目录运行 `python3 scripts/work-fonts.py`。工具根据所有作品的 h1、h2 和正文选择 MiSans 分片，并更新字体样式表及其在 HTML 中的版本号。遇到缺少的分片，用 `python3 scripts/work-fonts.py --download` 从小米获取所需的原版 WOFF2。将新增字体和更新后的样式表一起提交。字符索引 `misans-shards.tsv` 来自小米 MiSans VF 和 Regular 两份官方样式表，浏览器不会下载这个索引。
+在仓库根目录运行 `python3 scripts/work-fonts.py`。工具根据所有作品的 h1、h2、目录按钮和正文选择 MiSans 分片，并更新字体样式表及其在 HTML 中的版本号。遇到缺少的分片，用 `python3 scripts/work-fonts.py --download` 从小米获取所需的原版 WOFF2。将新增字体和更新后的样式表一起提交。字符索引 `misans-shards.tsv` 来自小米 MiSans VF 和 Regular 两份官方样式表，浏览器不会下载这个索引。分片不包含的全角问号保留原字符，由系统中文字体补足。
 
 首页空闲时仅提前准备目录中第一件已有封面的作品。悬停、聚焦或按下其他入口时准备对应封面。节省流量模式和已识别的 2G 网络会跳过空闲预加载。封面字体在 300 毫秒内未就绪时，当次浏览保持系统字体，重新进入时可使用已下载的 MiSans。长页在各章节靠近屏幕时才开始准备该节的字体和媒体。

@@ -2,7 +2,6 @@
 
 const canvas = document.querySelector("#artwork");
 const artworkFrame = canvas.parentElement;
-const homeTitle = document.title;
 const homeView = document.querySelector("#home-view");
 const root = document.documentElement;
 const isIphone = !root.dataset.preview && /iPhone/.test(navigator.userAgent);
@@ -11,6 +10,8 @@ const detailTitle = document.querySelector("#detail-title");
 const detailNote = document.querySelector("#detail-note");
 const projectLinks = Array.from(document.querySelectorAll(".project-list a"));
 const brand = document.querySelector(".brand");
+// Each work opens on its complete cover, including after reloading a deep link.
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 function fitBrandToHeader() {
   const header = document.querySelector(".site-header");
@@ -41,19 +42,17 @@ function showRoute(moveFocus = false) {
   root.classList.toggle("is-work", Boolean(project));
   sizePageViewport();
   projects.fit();
-  const title = resume ? "简历" : heading?.lastElementChild?.textContent || project?.textContent;
-  document.title = title ? title + " · " + homeTitle : homeTitle;
   if (root.dataset.preview) {
     const hash = project?.hash || (resume ? "#resume" : "#home");
     window.parent.postMessage({ type: "portfolio-preview-route", hash }, location.protocol === "file:" ? "*" : location.origin);
   }
 
   if (!detailView.hidden) {
-    detailTitle.textContent = title;
+    detailTitle.textContent = resume ? "简历" : project.textContent;
     detailNote.textContent = resume ? "简历内容待补充。" : "作品内容待补充。";
   }
+  if (moveFocus || heading) window.scrollTo(0, 0);
   if (moveFocus) {
-    window.scrollTo(0, 0);
     const target = heading || (detail ? detailTitle : brand);
     target.focus({ preventScroll: true });
   }

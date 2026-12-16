@@ -8,6 +8,7 @@ const projects = (() => {
   let active;
   let fontDeadline;
   let sections;
+  let disconnectIndex;
 
   for (const cover of document.querySelectorAll(".project-cover[data-route]")) {
     const next = cover.nextElementSibling;
@@ -21,7 +22,7 @@ const projects = (() => {
   function prepareFonts(block) {
     if (!document.fonts?.load) return Promise.resolve(false);
     if (fonts.has(block)) return fonts.get(block);
-    const labels = Array.from(block.querySelectorAll("h1, h2"), heading => heading.textContent).join(" ");
+    const labels = Array.from(block.querySelectorAll("h1, h2, .part-links button"), heading => heading.textContent).join(" ");
     const jobs = [document.fonts.load('330 16px "Work MiSans"', block.textContent)];
     if (labels) jobs.push(document.fonts.load('450 20px "Work MiSans"', labels));
     const ready = Promise.all(jobs).then(results => results.every(faces => faces.length), () => false);
@@ -33,7 +34,7 @@ const projects = (() => {
   function preparePhoto(view, lowPriority = false) {
     const { cover } = view;
     const header = document.documentElement.classList.contains("is-phone") ? document.querySelector(".site-header").offsetHeight : 0;
-    const height = cover.clientHeight || ((isIphone && !view.body ? Math.max(innerHeight, screen.height) : innerHeight) - header);
+    const height = cover.clientHeight || ((isIphone ? Math.max(innerHeight, screen.height) : innerHeight) - header);
     const portrait = cover.dataset.portrait && (cover.clientWidth || innerWidth) <= height * 0.75;
     const src = portrait ? cover.dataset.portrait : cover.dataset.full;
     if (!src) return;
@@ -120,9 +121,110 @@ const projects = (() => {
     for (const section of body.children) sections.observe(section);
   }
 
+  // One shared document scroll keeps a wheel or swipe over either column working.
+  function trackParts(body) {
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const parts = Array.from(body.querySelectorAll(".part-links"), links => {
+      const items = Array.from(links.querySelectorAll("button"), button => {
+        const topic = document.getElementById(button.getAttribute("aria-controls"));
+        return { button, topic, rule: topic.previousElementSibling };
+      });
+      return { links, menu: links.parentElement, marker: links.querySelector(".part-marker"), items };
+    });
+    let animation = 0;
+    let lastY;
+
+    function select(part, item, animate) {
+      const { links, menu, marker } = part;
+      part.current?.button.removeAttribute("aria-current");
+      part.current = item;
+      item.button.setAttribute("aria-current", "location");
+
+      // The right padding of each button reserves space for the one moving dot.
+      const label = item.button.getBoundingClientRect();
+      const origin = links.getBoundingClientRect();
+      const x = label.right - origin.left - 20;
+      const y = label.top - origin.top + (label.height - 20) / 2;
+      links.classList.toggle("can-slide", animate);
+      marker.style.transform = `translate3d(${x}px, ${y}px, 0) scale(var(--marker-scale, 1))`;
+
+      if (menu.scrollWidth <= menu.clientWidth) return;
+      const frame = menu.getBoundingClientRect();
+      const left = frame.left + parseFloat(getComputedStyle(menu).paddingLeft);
+      const right = frame.right - parseFloat(getComputedStyle(menu).paddingRight);
+      const offset = Math.min(0, label.left - left) || Math.max(0, label.right - right);
+      if (offset) menu.scrollBy({ left: offset, behavior: animate && !reducedMotion.matches ? "smooth" : "auto" });
+    }
+
+    function followScroll(event) {
+      // A click selects its destination directly, bypassing intervening rules.
+      if (animation || (event?.type === "scroll" && scrollY === lastY)) return;
+      const scrollingUp = event?.type === "scroll" && scrollY < lastY;
+      lastY = scrollY;
+      const threshold = (window.visualViewport?.height || innerHeight) / 3;
+      for (const part of parts) {
+        let current = part.items[0];
+        for (const item of part.items) {
+          if (item.rule && item.rule.getBoundingClientRect().top <= threshold) current = item;
+        }
+        // On a tall screen the next divider can already be above one third
+        // after a jump. Scrolling back must never advance to that next topic.
+        if (scrollingUp && part.items.indexOf(current) > part.items.indexOf(part.current)) continue;
+        if (current !== part.current) select(part, current, Boolean(part.current));
+      }
+    }
+
+    function goTo(part, item) {
+      cancelAnimationFrame(animation);
+      select(part, item, true);
+      const start = scrollY;
+      const inset = parseFloat(getComputedStyle(item.topic).scrollMarginTop);
+      const distance = item.topic.getBoundingClientRect().top - inset;
+      const duration = Math.min(600, 260 + Math.abs(distance) * 0.16);
+      const began = performance.now();
+      let previous = start;
+      function step(now) {
+        animation = 0;
+        // Yield immediately if a wheel, touch, keyboard or scrollbar takes over.
+        if (Math.abs(scrollY - previous) > 1) {
+          followScroll();
+          return;
+        }
+        const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - began) / duration));
+        window.scrollTo(0, start + distance * (1 - Math.pow(1 - t, 3)));
+        previous = scrollY;
+        if (t < 1) animation = requestAnimationFrame(step);
+        else lastY = previous;
+      }
+      animation = requestAnimationFrame(step);
+    }
+
+    const events = new AbortController();
+    const resize = new ResizeObserver(() => {
+      for (const part of parts) select(part, part.current, false);
+    });
+    followScroll();
+    for (const part of parts) {
+      resize.observe(part.menu);
+      for (const item of part.items) {
+        resize.observe(item.button);
+        item.button.addEventListener("click", () => goTo(part, item), { signal: events.signal });
+      }
+    }
+    window.addEventListener("scroll", followScroll, { passive: true, signal: events.signal });
+    window.addEventListener("resize", followScroll, { signal: events.signal });
+    return () => {
+      events.abort();
+      resize.disconnect();
+      cancelAnimationFrame(animation);
+    };
+  }
+
   const sizeObserver = new ResizeObserver(fit);
   function show(route) {
     clearTimeout(fontDeadline);
+    disconnectIndex?.();
+    disconnectIndex = null;
     sections?.disconnect();
     sizeObserver.disconnect();
     if (active) {
@@ -135,7 +237,10 @@ const projects = (() => {
     const { cover, content, body } = active;
     if (active.photo && !active.photo.isConnected) active.photo = null;
     cover.hidden = false;
-    if (body) body.hidden = false;
+    if (body) {
+      body.hidden = false;
+      disconnectIndex = trackParts(body);
+    }
     // One decision per visit. Slow fonts can help the next visit without
     // replacing the type halfway through a paragraph on this one.
     content.dataset.type = "pending";
@@ -144,11 +249,12 @@ const projects = (() => {
       clearTimeout(fontDeadline);
       content.dataset.type = ready ? "ready" : "fallback";
       fit();
+      // Let the cover get its fonts first, then warm the next visible chapter.
+      watchBody(body);
     };
     fontDeadline = setTimeout(() => reveal(false), 300);
     prepareFonts(content).then(reveal);
     sizeObserver.observe(content);
-    watchBody(body);
     return content.querySelector("h1");
   }
 
