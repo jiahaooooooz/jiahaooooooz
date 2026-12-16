@@ -111,6 +111,22 @@
   top: var(--media-top);
   touch-action: auto;
 }
+/* iPhone Safari can clip a sticky layer at the top of the floating toolbar.
+   Keep the photo in the document like the homepage and reserve its full
+   screen height before the paper. Cancel only the first screen of scrolling. */
+@supports (animation-timeline: scroll(root)) and (animation-range: 0px 1px) {
+  :root.is-iphone.is-long-work main { padding-top: var(--work-screen); }
+  :root.is-iphone.is-long-work .project-cover {
+    position: absolute;
+    animation: hold-cover auto linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0px var(--work-screen);
+  }
+  @keyframes hold-cover {
+    from { transform: none; }
+    to { transform: translateY(var(--work-screen)); }
+  }
+}
 .project-body {
   position: relative;
   z-index: 1;

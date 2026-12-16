@@ -5,6 +5,7 @@ const artworkFrame = canvas.parentElement;
 const homeView = document.querySelector("#home-view");
 const root = document.documentElement;
 const isIphone = !root.dataset.preview && /iPhone/.test(navigator.userAgent);
+root.classList.toggle("is-iphone", isIphone);
 const detailView = document.querySelector("#detail-view");
 const detailTitle = document.querySelector("#detail-title");
 const detailNote = document.querySelector("#detail-note");
