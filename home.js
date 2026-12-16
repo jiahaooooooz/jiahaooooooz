@@ -327,22 +327,37 @@ function connectCanvas(art) {
   });
 }
 
+let iphoneCoverLayout;
 function sizePageViewport() {
   const isWork = root.classList.contains("is-work");
+  const longWork = root.classList.contains("is-long-work");
+  if (!longWork) iphoneCoverLayout = null;
   if (isWork) {
     const viewport = window.visualViewport;
-    const visibleHeight = Math.round(viewport ? viewport.height * viewport.scale : window.innerHeight);
+    const visibleHeight = Math.round(viewport?.height * viewport?.scale || innerHeight);
+    if (isIphone && longWork) {
+      // Never chase the toolbar down. If the page opened with collapsed bars,
+      // keep the smaller height once they expand so the last line stays visible.
+      const size = [innerWidth, screen.width, screen.height].join("/");
+      if (iphoneCoverLayout?.size === size && visibleHeight >= iphoneCoverLayout.height) return;
+      iphoneCoverLayout = { size, height: visibleHeight };
+    }
     root.style.setProperty("--work-viewport", visibleHeight + "px");
   }
   if (!isIphone) return;
   // Safari can paint the cover beneath its toolbar; keep the text above it.
   const fullHeight = Math.max(window.innerHeight, window.screen.height);
-  const singleScreen = !homeView.hidden || (isWork && !root.classList.contains("is-long-work"));
+  const singleScreen = !homeView.hidden || (isWork && !longWork);
   const pageHeight = singleScreen ? fullHeight + "px" : "";
   root.style.height = pageHeight;
   document.body.style.height = pageHeight;
   homeView.style.height = homeView.hidden ? "" : pageHeight;
   root.style.setProperty("--work-screen", fullHeight + "px");
+  if (longWork) {
+    const content = document.querySelector(".project-cover:not([hidden]) .project-content");
+    content.style.removeProperty("padding-bottom");
+    content.style.paddingBottom = getComputedStyle(content).paddingBottom;
+  }
   lockIphoneScroll();
 }
 

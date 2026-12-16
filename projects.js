@@ -117,12 +117,14 @@ const projects = (() => {
         sections.unobserve(entry.target);
         prepareSection(entry.target);
       }
-    }, { rootMargin: "800px 0px" });
+    }, { root: isIphone ? body : null, rootMargin: "800px 0px" });
     for (const section of body.children) sections.observe(section);
   }
 
-  // One shared document scroll keeps a wheel or swipe over either column working.
+  // All gestures, index tracking and chapter jumps use the same scroll area.
   function trackParts(body) {
+    const scroller = isIphone ? body : window;
+    const position = () => isIphone ? body.scrollTop : window.scrollY;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const parts = Array.from(body.querySelectorAll(".part-links"), links => {
       const items = Array.from(links.querySelectorAll("button"), button => {
@@ -133,6 +135,7 @@ const projects = (() => {
     });
     let animation = 0;
     let lastY;
+    let returningToCover = false;
 
     function select(part, item, animate) {
       const { links, menu, marker } = part;
@@ -158,9 +161,11 @@ const projects = (() => {
 
     function followScroll(event) {
       // A click selects its destination directly, bypassing intervening rules.
-      if (animation || (event?.type === "scroll" && scrollY === lastY)) return;
-      const scrollingUp = event?.type === "scroll" && scrollY < lastY;
-      lastY = scrollY;
+      const y = position();
+      if (animation || (event?.type === "scroll" && y === lastY)) return;
+      const scrollingUp = event?.type === "scroll" && y < lastY;
+      if (event?.type === "scroll") returningToCover = scrollingUp;
+      lastY = y;
       const threshold = (window.visualViewport?.height || innerHeight) / 3;
       for (const part of parts) {
         let current = part.items[0];
@@ -177,7 +182,7 @@ const projects = (() => {
     function goTo(part, item) {
       cancelAnimationFrame(animation);
       select(part, item, true);
-      const start = scrollY;
+      const start = position();
       const inset = parseFloat(getComputedStyle(item.topic).scrollMarginTop);
       const distance = item.topic.getBoundingClientRect().top - inset;
       const duration = Math.min(600, 260 + Math.abs(distance) * 0.16);
@@ -186,13 +191,13 @@ const projects = (() => {
       function step(now) {
         animation = 0;
         // Yield immediately if a wheel, touch, keyboard or scrollbar takes over.
-        if (Math.abs(scrollY - previous) > 1) {
+        if (Math.abs(position() - previous) > 1) {
           followScroll();
           return;
         }
         const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - began) / duration));
-        window.scrollTo(0, start + distance * (1 - Math.pow(1 - t, 3)));
-        previous = scrollY;
+        scroller.scrollTo(0, start + distance * (1 - Math.pow(1 - t, 3)));
+        previous = position();
         if (t < 1) animation = requestAnimationFrame(step);
         else lastY = previous;
       }
@@ -200,6 +205,16 @@ const projects = (() => {
     }
 
     const events = new AbortController();
+    if (isIphone) {
+      // A downward swipe can finish with a sliver of white paper visible only
+      // through the toolbar. Finish that last bit after the gesture ends.
+      body.addEventListener("scrollend", () => {
+        if (!returningToCover || animation || body.scrollTop <= 0) return;
+        if (body.scrollTop <= body.clientHeight - innerHeight) {
+          body.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        }
+      }, { signal: events.signal });
+    }
     const resize = new ResizeObserver(() => {
       for (const part of parts) select(part, part.current, false);
     });
@@ -211,7 +226,7 @@ const projects = (() => {
         item.button.addEventListener("click", () => goTo(part, item), { signal: events.signal });
       }
     }
-    window.addEventListener("scroll", followScroll, { passive: true, signal: events.signal });
+    scroller.addEventListener("scroll", followScroll, { passive: true, signal: events.signal });
     window.addEventListener("resize", followScroll, { signal: events.signal });
     return () => {
       events.abort();
@@ -239,6 +254,7 @@ const projects = (() => {
     cover.hidden = false;
     if (body) {
       body.hidden = false;
+      if (isIphone) body.scrollTop = 0;
       disconnectIndex = trackParts(body);
     }
     // One decision per visit. Slow fonts can help the next visit without

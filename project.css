@@ -100,8 +100,7 @@
 }
 .project-content.is-compact { gap: 8px; line-height: 1.25; }
 
-/* The cover keeps its full opening height in the flow. Only the white
-   page travels, in the document's normal scroll (including on iPhone). */
+/* Keep the cover in the flow while the white page travels above it. */
 .is-long-work main {
   position: relative;
   padding-top: var(--media-top);
@@ -110,22 +109,6 @@
   position: sticky;
   top: var(--media-top);
   touch-action: auto;
-}
-/* iPhone Safari can clip a sticky layer at the top of the floating toolbar.
-   Keep the photo in the document like the homepage and reserve its full
-   screen height before the paper. Cancel only the first screen of scrolling. */
-@supports (animation-timeline: scroll(root)) and (animation-range: 0px 1px) {
-  :root.is-iphone.is-long-work main { padding-top: var(--work-screen); }
-  :root.is-iphone.is-long-work .project-cover {
-    position: absolute;
-    animation: hold-cover auto linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0px var(--work-screen);
-  }
-  @keyframes hold-cover {
-    from { transform: none; }
-    to { transform: translateY(var(--work-screen)); }
-  }
 }
 .project-body {
   position: relative;
@@ -144,6 +127,36 @@
   margin-bottom: calc(-1 * var(--header-height));
   background: white;
   pointer-events: none;
+}
+/* On iPhone the full photograph must stay in the document, including the
+   strip behind Safari's toolbar. Scroll only the paper above the photograph. */
+:root.is-iphone.is-long-work main { padding-top: 0; }
+:root.is-iphone.is-long-work .project-cover { position: absolute; }
+.is-iphone.is-long-work .project-content {
+  height: calc(min(100svh, var(--work-viewport)) - var(--media-top));
+}
+.is-iphone .project-body {
+  height: var(--work-screen);
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  background: transparent;
+}
+.is-iphone .project-body::-webkit-scrollbar { display: none; }
+.is-iphone .project-body::before {
+  position: static;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+}
+.is-iphone .project-body > * { background-color: white; }
+/* Leave the final lines above the browser controls at the scroll limit. */
+.is-iphone .project-body::after {
+  content: "";
+  display: block;
+  height: calc(var(--work-screen) - var(--work-viewport));
+  background: white;
 }
 .project-body :is(h1, h2, h3, h4, p, dl, dd) { margin: 0; }
 .project-body :is(img, video) { display: block; max-width: 100%; height: auto; }
