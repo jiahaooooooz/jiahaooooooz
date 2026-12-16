@@ -77,11 +77,19 @@
   }
 
   window.PortfolioArtwork = function PortfolioArtwork(canvas, afterPaint) {
+    const artworkFrame = canvas.parentElement;
+    const menu = artworkFrame.parentElement.querySelector(".project-list");
+    const viewport = window.visualViewport;
+    const crop = { x: 0, y: 0, width: 0, height: 0 };
     const ctx = canvas.getContext("2d", { alpha: false });
     const backing = document.createElement("canvas");
     const background = backing.getContext("2d", { alpha: false });
     const defaultDotColor = "#1A1A1A";
-    let dotColor = defaultDotColor;
+    const hoverDotColors = ["#01AE4E", "#FD5A41", "#007CFF", "#FEE214"];
+    // The palette belongs to the particles, independently of the active button.
+    const dotColors = new Map();
+    let showDotColors = false;
+    const view = { left: 0, top: 0, right: 0, bottom: 0 };
     const camera = { x: 0, y: 0, zoom: 1 };
     // The zero-index copy of each strand uses its measured endpoints. Other
     // copies start beyond the source portrait and continue the world on pan.
@@ -106,8 +114,8 @@
     // below the top of the first title, in CSS pixels at the initial zoom.
     const menuStrands = [
       { slope: -0.07, offsetY: 25 },
-      { slope: -0.34, offsetY: 38, pass: { first: 9, every: 31, sign: 1 } },
-      { slope: -3.9, offsetY: 122, pass: { first: 21, every: 43, sign: -1 } }
+      { slope: -0.34, offsetY: 38, pass: { first: 9, every: 19, sign: 1 } },
+      { slope: -3.9, offsetY: 122, pass: { first: 21, every: 28, sign: -1 } }
     ].map(({ slope, offsetY, pass }, i) => {
       const ux = 1 / Math.hypot(1, slope), uy = slope * ux;
       const index = strandData.length + i;
@@ -127,7 +135,7 @@
     let frame = 0, previousTime = null, destroyed = false;
 
     function positionMenuStrands(rect) {
-      const first = canvas.parentElement.querySelector(".project-title")?.getBoundingClientRect();
+      const first = menu.querySelector(".project-title")?.getBoundingClientRect();
       if (!first) return;
       const x = first.left - rect.left - width / 2;
       for (const strand of menuStrands) {
@@ -147,7 +155,7 @@
     }
 
     function seedHomeRuns(rect) {
-      const titles = Array.from(canvas.parentElement?.querySelectorAll(".project-title") || [], title => {
+      const titles = Array.from(menu.querySelectorAll(".project-title"), title => {
         const box = title.getBoundingClientRect(), glyphs = new Path2D();
         for (const path of title.querySelectorAll("path")) {
           const m = path.getScreenCTM();
@@ -162,6 +170,11 @@
         const x = width / 2 + family.nx * family.normal * fit;
         const y = height / 2 + family.ny * family.normal * fit;
         const span = chord(x, y, family.ux, family.uy, radius, radius, width - radius, height - radius);
+        // Project the left-hand clearing onto each strand's normal at startup.
+        // A path through its center gets more space than one grazing its rim.
+        const offset = (x - width * 0.205) * family.nx + (y - height * 0.56) * family.ny;
+        const extent = Math.hypot(width * 0.112 * family.nx, height * 0.13 * family.ny);
+        family.clearingOverlap = Math.max(0, 1 - (offset / extent) ** 2);
         return { family, x, y, span };
       }).filter(track => track.span);
 
@@ -187,7 +200,10 @@
           for (let t = span[0]; t <= span[1]; t += 1.5) {
             if (ctx.isPointInPath(title.glyphs, x + ux * t, y + uy * t)) hits.push(t);
           }
-          if (hits.length) crossings.push({ track, title, at: hits[Math.floor(hits.length / 2)], n: hits.length });
+          if (hits.length) {
+            track.family.clearingOverlap = 0;
+            crossings.push({ track, title, at: hits[Math.floor(hits.length / 2)], n: hits.length });
+          }
         }
       }
       ctx.restore();
@@ -222,7 +238,8 @@
           const f = track.family;
           if (homeRuns.has(f.index)) continue;
           const t = clamp((x - track.x) * f.ux + (y - track.y) * f.uy, track.span[0], track.span[1]);
-          const distance = Math.hypot(track.x + t * f.ux - x, track.y + t * f.uy - y);
+          // Prefer a nearby alternate strand for the eight repeating cluster runs.
+          const distance = Math.hypot(track.x + t * f.ux - x, track.y + t * f.uy - y) + 4 * f.clearingOverlap;
           if (distance < nearest) { best = track; nearest = distance; at = t; }
         }
         if (best) place(best, at, sign);
@@ -360,6 +377,7 @@
         const line = {
           id, family, index, ux, uy, nx, ny, restingNormal, distance, x, y, span,
           centerT: camera.x * ux + camera.y * uy, phase: edit ? edit.pose.phase : 0,
+          skipRate: index === 0 ? 0.3 * (family.clearingOverlap || 0) : 0,
           seed: (noise(seed ^ 0x5bd1e995, index) * 4294967296) | 0,
           sign: noise(seed ^ 0x2c1b3c6d, index) < 0.5 ? -1 : 1
         };
@@ -418,30 +436,74 @@
       path.closePath();
     }
 
+    function addDisk(path, x, y) {
+      if (dotRadius > 16384) return addLargeDisk(path, x, y, dotRadius);
+      path.moveTo(x + dotRadius, y);
+      path.arc(x, y, dotRadius, 0, Math.PI * 2);
+    }
+
+    function paintHoverDots(path, dots) {
+      const groups = hoverDotColors.map(() => []);
+      const incoming = [], outside = [];
+      for (const dot of dots) {
+        // Don't count the canvas margin or the area behind Safari's toolbar.
+        if (dot.x < view.left || dot.x >= view.right || dot.y < view.top || dot.y >= view.bottom) {
+          outside.push(dot);
+        } else {
+          const color = dotColors.get(dot.id);
+          if (color === undefined) incoming.push(dot);
+          else groups[color].push(dot);
+        }
+      }
+
+      // Balance new dots in the visible area first. Once assigned, a color
+      // stays with the particle even if it leaves the view and comes back.
+      incoming.push(...outside);
+      for (const dot of incoming) {
+        let color = dotColors.get(dot.id);
+        if (color === undefined) {
+          const min = Math.min(...groups.map(group => group.length));
+          const choices = groups.flatMap((group, i) => group.length === min ? [i] : []);
+          color = choices[Math.floor(Math.random() * choices.length)];
+          dotColors.set(dot.id, color);
+        }
+        groups[color].push(dot);
+      }
+
+      groups.forEach((group, color) => {
+        const layer = new Path2D();
+        for (const dot of group) {
+          addDisk(layer, dot.x, dot.y);
+        }
+        ctx.fillStyle = hoverDotColors[color];
+        ctx.fill(layer);
+        path.addPath(layer); // All four colors still share one lettering mask.
+      });
+    }
+
     function paintDots() {
       const path = new Path2D();
       if (dotRadius * pixelRatio < 0.0125) return path;
+      const dots = showDotColors ? [] : null;
       const budget = clamp(camera.zoom * 70 + width * height / 1800000, 0.7, 12);
       const densityExtent = (Math.hypot(width, height) / 2 + Math.SQRT2 * (dotRadius + 2)) / scale;
       for (const line of visible) {
         const { family, span, seed, centerT } = line;
         const extent = (span[1] - span[0]) / (2 * scale);
-        function addDot(along) {
+        function addDot(along, index, stream) {
           if (!Number.isFinite(along) || along < span[0] || along > span[1]) return;
           const x = line.x + line.ux * along, y = line.y + line.uy * along;
-          if (dotRadius > 16384) {
-            addLargeDisk(path, x, y, dotRadius);
-          } else {
-            path.moveTo(x + dotRadius, y);
-            path.arc(x, y, dotRadius, 0, Math.PI * 2);
-          }
+          if (dots) dots.push({ id: line.id + stream + index, x, y });
+          else addDisk(path, x, y);
         }
         if (family.streamOffset !== undefined) {
           const motion = family.streamOffset + travel * line.sign + line.phase;
           const midpoint = centerT + (span[0] + span[1]) / (2 * scale) - motion;
           visitLattice(midpoint, extent + family.spacing / 2, family.spacing, budget, seed, index => {
+            // Thin whole trips by stable particle ID so nothing vanishes mid-flight.
+            if (line.skipRate && noise(seed ^ 0x2c1b3c6d, index) < line.skipRate) return;
             const position = (index + 0.08 + 0.84 * noise(seed ^ 0x52e30e61, index)) * family.spacing;
-            addDot((position - centerT + motion) * scale);
+            addDot((position - centerT + motion) * scale, index, "/stream/");
           }, densityExtent + family.spacing / 2);
         }
         const run = line.index === 0 && homeRuns.get(family.index);
@@ -449,19 +511,23 @@
           const origin = run.origin + travel * run.sign + line.phase;
           const middle = centerT + (span[0] + span[1]) / (2 * scale) - origin;
           visitLattice(middle, extent, run.pitch, budget, seed, index => {
-            addDot((index * run.pitch - centerT + origin) * scale);
+            addDot((index * run.pitch - centerT + origin) * scale, index, "/run/");
           });
         }
       }
-      ctx.fillStyle = dotColor;
-      ctx.fill(path);
+      if (dots) {
+        paintHoverDots(path, dots);
+      } else {
+        ctx.fillStyle = defaultDotColor;
+        ctx.fill(path);
+      }
       return path;
     }
 
     function render(time, dt) {
       travel += dt * (mobile.matches ? 12 : 28) / fit;
       if (dirty || movingLines) rebuild(time);
-      ctx.drawImage(backing, 0, 0, width, height);
+      ctx.drawImage(backing, crop.x, crop.y, crop.width, crop.height);
       const dots = paintDots();
       afterPaint?.(dots);
     }
@@ -482,12 +548,28 @@
     }
 
     function resize() {
-      const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 3,
-        Math.sqrt(9600000 / Math.max(1, rect.width * rect.height)));
+      const rect = artworkFrame.getBoundingClientRect();
+      view.left = (viewport?.offsetLeft || 0) - rect.left;
+      view.top = (viewport?.offsetTop || 0) - rect.top;
+      view.right = Math.min(rect.width, view.left + (viewport?.width || window.innerWidth));
+      view.bottom = Math.min(rect.height, view.top + (viewport?.height || window.innerHeight));
+      view.left = Math.max(0, view.left);
+      view.top = Math.max(0, view.top);
+      // Browser pinch zoom magnifies the layout without changing the DPR.
+      // Keep the scene in full-frame coordinates and rasterize just the visible
+      // slice, with a small margin for viewport movement between frames.
+      const zoom = viewport?.scale || 1;
+      const w = zoom > 1 ? Math.min(rect.width, Math.ceil(viewport.width) + 32) : rect.width;
+      const h = zoom > 1 ? Math.min(rect.height, Math.ceil(viewport.height) + 32) : rect.height;
+      const x = zoom > 1 ? clamp(Math.floor(viewport.offsetLeft - rect.left) - 16, 0, rect.width - w) : 0;
+      const y = zoom > 1 ? clamp(Math.floor(viewport.offsetTop - rect.top) - 16, 0, rect.height - h) : 0;
+      const ratio = Math.min((window.devicePixelRatio || 1) * zoom,
+        Math.sqrt(9600000 / Math.max(1, w * h)));
       const radius = dotRadiusAt(camera.zoom);
-      if (rect.width === width && rect.height === height && ratio === pixelRatio && radius === dotRadius) return;
       const layoutChanged = width !== rect.width || height !== rect.height;
+      if (!layoutChanged && ratio === pixelRatio && radius === dotRadius &&
+        x === crop.x && y === crop.y && w === crop.width && h === crop.height) return;
+      Object.assign(crop, { x, y, width: w, height: h });
       width = rect.width;
       height = rect.height;
       pixelRatio = ratio;
@@ -495,10 +577,17 @@
         fit = Math.max(width / artWidth, height / artHeight);
         scale = fit * camera.zoom;
         dotRadius = radius;
-        canvas.width = backing.width = Math.max(1, Math.round(width * ratio));
-        canvas.height = backing.height = Math.max(1, Math.round(height * ratio));
+        canvas.style.left = x + "px";
+        canvas.style.top = y + "px";
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        const pixelsWide = Math.max(1, Math.round(w * ratio));
+        const pixelsHigh = Math.max(1, Math.round(h * ratio));
+        const sx = pixelsWide / w, sy = pixelsHigh / h;
+        if (canvas.width !== pixelsWide || backing.width !== pixelsWide) canvas.width = backing.width = pixelsWide;
+        if (canvas.height !== pixelsHigh || backing.height !== pixelsHigh) canvas.height = backing.height = pixelsHigh;
         for (const context of [ctx, background]) {
-          context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+          context.setTransform(sx, 0, 0, sy, -x * sx, -y * sy);
         }
         if (layoutChanged) {
           if (!homeRuns.size) seedHomeRuns(rect);
@@ -634,13 +723,15 @@
     }
 
     const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
+    observer.observe(artworkFrame);
     window.addEventListener("resize", resize);
+    viewport?.addEventListener("resize", resize);
+    viewport?.addEventListener("scroll", resize);
     document.addEventListener("visibilitychange", updatePlayback);
     resize();
     return {
       zoomBy, panBy,
-      setButtonHovered(hovered) { dotColor = hovered ? "#FF0010" : defaultDotColor; },
+      setButtonHovered(hovered) { showDotColors = hovered; },
       blow(x, y) { addGust(x, y, 0, 0, true); },
       sweep(x, y, dx, dy) { addGust(x, y, dx, dy, false); },
       destroy() {
@@ -648,6 +739,8 @@
         updatePlayback();
         observer.disconnect();
         window.removeEventListener("resize", resize);
+        viewport?.removeEventListener("resize", resize);
+        viewport?.removeEventListener("scroll", resize);
         document.removeEventListener("visibilitychange", updatePlayback);
       }
     };

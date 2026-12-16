@@ -32,7 +32,7 @@ const projects = (() => {
   // Choose the exact same crop when warming a hidden cover and when displaying it.
   function preparePhoto(view, lowPriority = false) {
     const { cover } = view;
-    const header = document.querySelector(".site-header").offsetHeight;
+    const header = document.documentElement.classList.contains("is-phone") ? document.querySelector(".site-header").offsetHeight : 0;
     const height = cover.clientHeight || ((isIphone && !view.body ? Math.max(innerHeight, screen.height) : innerHeight) - header);
     const portrait = cover.dataset.portrait && (cover.clientWidth || innerWidth) <= height * 0.75;
     const src = portrait ? cover.dataset.portrait : cover.dataset.full;

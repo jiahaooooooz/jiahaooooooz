@@ -21,19 +21,32 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="home.css?v=98a15fda">
+  <link rel="stylesheet" href="home.css?v=0ade79f8">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=c0d45d9e">
-  <link rel="stylesheet" href="project.css?v=f441dcd5">
-  <script defer src="projects.js?v=46533468"></script>
-  <script defer src="home.js?v=ec2fcc2b"></script>
-  <script defer src="canvas-art.js?v=aebf1fbb"></script>
-  <script defer src="contrast-ink.js?v=16e2071f"></script>
+  <link rel="stylesheet" href="project.css?v=584e149f">
+  <script defer src="projects.js?v=76917f07"></script>
+  <script defer src="home.js?v=6f5d1043"></script>
+  <script defer src="canvas-art.js?v=d32a3af5"></script>
+  <script defer src="contrast-ink.js?v=7f45a436"></script>
 </head>
 <body>
+  <!-- Map dark and light backdrop pixels to white and #1A1A1A (26 / 255). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="nav-contrast" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0"/>
+        <feComponentTransfer>
+          <feFuncR type="discrete" tableValues="1 0.101961"/>
+          <feFuncG type="discrete" tableValues="1 0.101961"/>
+          <feFuncB type="discrete" tableValues="1 0.101961"/>
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
   <header class="site-header">
     <a class="nav-link brand" href="#home" aria-label="Jiahaoz 主页">
       <span class="brand-window" aria-hidden="true">
-        <img class="normal" src="assets/wordmark.svg" alt="">
+        <span class="brand-stem"><img class="normal" src="assets/wordmark.svg" alt=""></span>
         <span class="brand-z">
           <img class="normal" src="assets/wordmark-mobile.svg" alt="">
         </span>
@@ -51,7 +64,9 @@
 
   <main>
     <section class="stage" id="home-view" aria-label="作品集主页">
-      <canvas id="artwork" tabindex="0" aria-label="浅灰色细线与运动圆点的互动画布" aria-describedby="canvas-help"></canvas>
+      <div class="artwork-frame">
+        <canvas id="artwork" tabindex="0" aria-label="浅灰色细线与运动圆点的互动画布" aria-describedby="canvas-help"></canvas>
+      </div>
       <p class="sr-only" id="canvas-help">按住鼠标左键或中键拖动画布。手机可用单指拖动，触控板和手机也可用双指滑动平移。滚轮或双指捏合可放大画布，也可缩回首屏大小。鼠标扫过时，直线会顺着移动方向拨开，再滑动约一秒，减速停在新的位置和角度。点击或轻点会将线拨得更开。键盘可用方向键平移、加减号缩放、空格键拨线。</p>
       <nav class="project-list" aria-label="作品目录">
         <a href="#work/tencent"><span class="sr-only">腾讯</span><svg class="project-title" aria-hidden="true" focusable="false" width="40" height="20" viewBox="0 0 40 20" fill="currentColor"><path d="M19.06 11.04L18.46 12.66C17.62 12.26 16.74 11.66 15.94 10.98L15.68 13.32H18.12C18.12 13.32 17.92 16.56 17.86 17.18C17.72 18.7 16.88 19.26 15.28 19.22H13.18L12.96 17.8L14.7 17.82C15.84 17.82 16.1 17.46 16.16 16.76C16.22 16.4 16.3 15.3 16.34 14.76H8.88L9.3 11.98L10.98 12.02L10.74 13.32H13.98L14.22 11.56H9.48C8.98 11.98 8.44 12.38 7.84 12.8L6.98 11.24C8.38 10.4 9.38 9.6 10.14 8.56H7.54V7.04H11C11.16 6.68 11.32 6.28 11.46 5.84H8.02V4.32H9.94C9.44 3.72 8.62 2.84 8.14 2.36L9.2 1.4C9.7 1.94 10.68 2.96 11.18 3.52L10.22 4.32H11.84C12.04 3.34 12.22 2.06 12.3 1.14L14 1.18C13.94 2.12 13.78 3.32 13.58 4.32H15.5L14.7 3.6C15.36 3 16.2 2.02 16.7 1.42L17.84 2.34C17.4 2.86 16.64 3.7 16.06 4.32H18.24V5.84H13.2C13.08 6.26 12.96 6.66 12.8 7.04H18.78V8.56H15.62C16.48 9.56 17.72 10.46 19.06 11.04ZM2.06 9.54V2H6.98V17.2C6.98 18.64 6.5 19.14 5.04 19.14H3.82L3.48 17.52H4.5C5.3 17.52 5.42 17.34 5.42 16.58V13.02H3.6C3.46 16.34 3.04 17.44 2.36 19.48L0.98 18.24C1.72 16.5 2.06 14.98 2.06 9.54ZM5.42 6.74V3.74H3.64V6.74H5.42ZM3.64 11.38H5.42V8.36H3.64V10.5V11.38ZM10.9 10.16H15.04C14.5 9.62 14.04 9.08 13.68 8.56H12.06C11.72 9.14 11.34 9.66 10.9 10.16ZM7.68 15.68H15.06V17.16H7.68V15.68ZM25.3 4.74L23.7 6C23 5.04 21.76 3.38 21.06 2.48L22.58 1.3C23.28 2.18 24.58 3.78 25.3 4.74ZM37.06 13.26L38.62 13.82C38.52 14.74 38.32 16.12 38.18 16.78C37.86 18.24 37.3 19.04 36.32 19.04C35.46 19.04 34.78 18.4 34.36 17.26C33.92 16.04 33.68 14.1 33.68 10.6V4.04H30.2V9.1H32.94V11.06H30.2V19.24H28.22V11.06H25.36V9.1H28.22V4.04H25.84V2.1H35.64V10.28C35.64 12.68 35.68 13.78 35.8 14.74C35.9 15.86 36.06 16.44 36.32 16.44C36.56 16.44 36.68 16.2 36.86 15.22C36.92 14.8 37.02 13.9 37.06 13.26ZM24.14 7.36V15.66L26.14 14.16L26.66 16.1L22.74 18.82L21.68 17.26C22.12 16.82 22.22 16.56 22.2 16.1V9.3H20.46V7.36H24.14Z"/></svg></a>
@@ -80,7 +95,7 @@
           </section>
           <section aria-labelledby="insta360-overview">
             <h2 id="insta360-overview">概括</h2>
-            <p>影石Insta360创新是全球领先的全景影像品牌。实习期间负责影Insta360视频会议产品多摄模式设置流程的交互与视觉设计，优化多设备联动体验。完成旗舰相机 X5 的 4 个核心功能图标设计，以及手持云台相机 Luna  Ultra 智能跟踪界面设计与组件适配。累计交付 25+ 项设计需求，参与 3 款配件的功能与界面改版，协助完成 7 款产品的体验走查与可用性测试。</p>
+            <p>影石Insta360创新是全球领先的全景影像品牌。实习期间负责影石Insta360视频会议产品多摄模式设置流程的交互与视觉设计，优化多设备联动体验。完成旗舰相机 X5 的 4 个核心功能图标设计，以及手持云台相机 Luna  Ultra 智能跟踪界面设计与组件适配。累计交付 25+ 项设计需求，参与 3 款配件的功能与界面改版，协助完成 7 款产品的体验走查与可用性测试。</p>
           </section>
         </div>
       </div>

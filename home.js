@@ -1,6 +1,7 @@
 "use strict";
 
 const canvas = document.querySelector("#artwork");
+const artworkFrame = canvas.parentElement;
 const homeTitle = document.title;
 const homeView = document.querySelector("#home-view");
 const root = document.documentElement;
@@ -14,10 +15,10 @@ const brand = document.querySelector(".brand");
 function fitBrandToHeader() {
   const header = document.querySelector(".site-header");
   const work = document.querySelector(".work");
-  const fullWidth = parseFloat(getComputedStyle(brand).getPropertyValue("--full-width"));
   function update() {
     // Measure against the expanded logo even during a transition so the
     // space freed by the departing o's cannot immediately reopen the logo.
+    const fullWidth = parseFloat(getComputedStyle(brand).getPropertyValue("--full-width"));
     const gap = work.getBoundingClientRect().left - brand.getBoundingClientRect().left - fullWidth;
     brand.classList.toggle("is-short", gap < 200);
   }
@@ -135,7 +136,7 @@ function connectCanvas(art) {
   let lastWheelTime = -Infinity;
 
   function position(event) {
-    const bounds = canvas.getBoundingClientRect();
+    const bounds = artworkFrame.getBoundingClientRect();
     return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
   }
 
@@ -188,7 +189,7 @@ function connectCanvas(art) {
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
     if (safariScale !== null || contacts.size) return;
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? artworkFrame.clientHeight : 1;
     const pinchZoom = event.ctrlKey || event.metaKey;
     if (!pinchZoom && modeForWheel(event) === "pan") {
       art.panBy(-event.deltaX * unit, -event.deltaY * unit);
@@ -281,8 +282,9 @@ function connectCanvas(art) {
     event.preventDefault();
     if (safariScale !== null && !contacts.size && event.scale > 0) {
       const p = position(event);
-      const inside = p.x >= 0 && p.x <= canvas.clientWidth && p.y >= 0 && p.y <= canvas.clientHeight;
-      const anchor = inside ? p : lastHover || { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
+      const { clientWidth, clientHeight } = artworkFrame;
+      const inside = p.x >= 0 && p.x <= clientWidth && p.y >= 0 && p.y <= clientHeight;
+      const anchor = inside ? p : lastHover || { x: clientWidth / 2, y: clientHeight / 2 };
       art.zoomBy(event.scale / safariScale, anchor.x, anchor.y);
     }
     safariScale = event.scale;
@@ -306,8 +308,8 @@ function connectCanvas(art) {
   });
 
   canvas.addEventListener("keydown", event => {
-    const x = canvas.clientWidth / 2;
-    const y = canvas.clientHeight / 2;
+    const x = artworkFrame.clientWidth / 2;
+    const y = artworkFrame.clientHeight / 2;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     switch (event.key) {
       case "ArrowLeft": art.panBy(80, 0); break;
@@ -353,11 +355,31 @@ window.addEventListener("resize", sizePageViewport);
 window.visualViewport?.addEventListener("resize", sizePageViewport);
 window.addEventListener("scroll", lockIphoneScroll, { passive: true });
 window.visualViewport?.addEventListener("scroll", lockIphoneScroll);
-fitBrandToHeader();
-projects.connect(projectLinks);
-showRoute();
-window.addEventListener("hashchange", () => showRoute(true));
+
+// In WebKit, even DOMContentLoaded can fire before a stylesheet arrives.
+// Wait for the font rules before measuring the logo or starting the font timer.
+function waitForStyles() {
+  const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).filter(link => !link.sheet);
+  if (!links.length) return Promise.resolve();
+  return new Promise(resolve => {
+    function check() {
+      if (links.every(link => link.sheet)) resolve();
+    }
+    for (const link of links) link.addEventListener("load", check, { once: true });
+    // A failed stylesheet should never prevent navigation.
+    window.addEventListener("load", resolve, { once: true });
+  });
+}
+
 // A direct link to a work can render before the canvas scripts finish.
-document.addEventListener("DOMContentLoaded", () => {
-  connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(canvas)));
+const pageReady = waitForStyles().then(() => {
+  fitBrandToHeader();
+  projects.connect(projectLinks);
+  showRoute();
+  window.addEventListener("hashchange", () => showRoute(true));
+});
+
+document.addEventListener("DOMContentLoaded", async () => {
+  await pageReady;
+  connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(artworkFrame)));
 }, { once: true });

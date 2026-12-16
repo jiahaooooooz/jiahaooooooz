@@ -8,11 +8,12 @@
 :root.is-work:not(.is-long-work)::-webkit-scrollbar { display: none; }
 .is-work :is(.project-cover, .detail) {
   position: absolute;
-  inset: var(--header-height) 0 auto;
-  height: calc(var(--work-screen, var(--work-viewport)) - var(--header-height));
+  inset: var(--media-top) 0 auto;
+  height: calc(var(--work-screen, var(--work-viewport)) - var(--media-top));
   touch-action: pinch-zoom;
 }
 .is-work .detail {
+  --media-top: var(--header-height);
   padding-inline: var(--left-margin) var(--right-margin);
 }
 #insta360-view {
@@ -31,8 +32,8 @@
   letter-spacing: -0.03em;
 }
 .project-content {
-  height: calc(var(--work-viewport) - var(--header-height));
-  padding: var(--margin) var(--right-margin)
+  height: calc(var(--work-viewport) - var(--media-top));
+  padding: calc(var(--header-height) + var(--margin) - var(--media-top)) var(--right-margin)
     max(var(--margin), env(safe-area-inset-bottom, 0px)) var(--left-margin);
   display: flex;
   flex-direction: column;
@@ -74,16 +75,10 @@
 .project-cover h1 { flex-wrap: wrap; gap: var(--margin); font-size: 20px; outline: none; }
 .project-cover h1 span { max-width: 100%; overflow-wrap: anywhere; }
 .project-cover h1 span:first-child { min-inline-size: 0.6em; }
-.project-cover h2 { gap: 2px; font-size: 20px; }
-.project-cover h2::before {
-  content: "";
-  width: 20px;
-  height: 20px;
-  background: url("assets/insta360/section-dot.svg") center / contain no-repeat;
-}
+.project-cover h2 { font-size: 20px; }
 
 .project-intro {
-  width: min(100%, 392px);
+  width: min(100%, 400px);
   display: grid;
   gap: var(--margin);
 }
@@ -109,7 +104,7 @@
 
 /* Only projects with a body after the cover participate in document scrolling. */
 .is-long-work .project-cover {
-  height: calc(var(--work-viewport) - var(--header-height));
+  height: calc(var(--work-viewport) - var(--media-top));
   touch-action: auto;
 }
 .project-body {

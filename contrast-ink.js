@@ -1,142 +1,210 @@
 (() => {
   "use strict";
 
-  window.PortfolioContrastInk = function PortfolioContrastInk(artwork) {
-    const items = Array.from(document.querySelectorAll(".site-header a, .project-list a"), link => {
+  // Only copy the three small areas behind the fixed links. The CSS threshold
+  // operates on those pixels without reading back the full canvas or photo.
+  function navigationInk(artwork, forcedColors) {
+    if (document.documentElement.classList.contains("is-phone")) return;
+    const source = artwork.querySelector("#artwork");
+    const home = artwork.closest(".stage");
+    const previews = new WeakMap();
+    const links = Array.from(document.querySelectorAll(".site-header .nav-link"), link => {
       const layer = document.createElement("canvas");
-      layer.className = "contrast-ink";
+      layer.className = "nav-ink";
       layer.setAttribute("aria-hidden", "true");
-      const images = Array.from(link.querySelectorAll("img.normal"));
-      const title = link.querySelector(".project-title");
-      const titlePath = title && new Path2D(title.querySelector("path").getAttribute("d"));
       link.append(layer);
-      return { link, layer, images, title, titlePath, mask: document.createElement("canvas") };
+      return { link, layer, ctx: layer.getContext("2d"), mask: document.createElement("canvas"),
+        images: Array.from(link.querySelectorAll(".normal")) };
     });
+    let dirty = true, scheduled = 0, sourceBox;
 
-    const contrastMode = window.matchMedia("(forced-colors: active)");
+    function measure() {
+      dirty = false;
+      const ratio = (devicePixelRatio || 1) * (window.visualViewport?.scale || 1);
+      sourceBox = source.getBoundingClientRect();
+      for (const item of links) {
+        const { link, images, layer, mask, ctx } = item;
+        const box = link.getBoundingClientRect();
+        const x = Math.floor(box.left) - 1, y = Math.floor(box.top) - 1;
+        const w = Math.ceil(box.right) + 1 - x, h = Math.ceil(box.bottom) + 1 - y;
+        Object.assign(item, { x, y, w, h, ready: images.every(img => img.naturalWidth) });
+        Object.assign(layer.style, { left: x - box.left + "px", top: y - box.top + "px",
+          width: w + "px", height: h + "px" });
+        layer.width = mask.width = Math.ceil(w * ratio);
+        layer.height = mask.height = Math.ceil(h * ratio);
+        ctx.scale(layer.width / w, layer.height / h);
+        const stencil = mask.getContext("2d");
+        stencil.scale(mask.width / w, mask.height / h);
+        stencil.translate(-x, -y);
+        if (!item.ready) continue;
+        for (const img of images) {
+          const r = img.getBoundingClientRect();
+          stencil.save();
+          if (img.parentElement !== link) {
+            // The wordmark clips its stem and its final z separately as it contracts.
+            const clip = img.parentElement.getBoundingClientRect();
+            stencil.beginPath();
+            stencil.rect(clip.left, clip.top, clip.width, clip.height);
+            stencil.clip();
+          }
+          stencil.drawImage(img, r.left, r.top, r.width, r.height);
+          stencil.restore();
+        }
+      }
+    }
+
+    function previewFor(cover) {
+      if (!previews.has(cover)) {
+        const url = getComputedStyle(cover).backgroundImage.match(/^url\(["']?(.*?)["']?\)$/);
+        const preview = url && new Image();
+        if (preview) {
+          preview.onload = schedule;
+          preview.src = url[1];
+        }
+        previews.set(cover, preview);
+      }
+      return previews.get(cover);
+    }
+
+    function drawCover(ctx, img, box) {
+      if (!img?.naturalWidth) return;
+      const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+      const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+      ctx.drawImage(img, box.left + (box.width - w) / 2, box.top + (box.height - h) / 2, w, h);
+    }
+
+    function paint() {
+      if (dirty) measure();
+      const cover = home.hidden && document.querySelector(".project-cover:not([hidden])");
+      const box = cover && cover.getBoundingClientRect();
+      const photo = cover && cover.querySelector(".cover-photo.is-ready");
+      const opacity = photo ? Number(getComputedStyle(photo).opacity) : 0;
+      const preview = cover && opacity < 1 && previewFor(cover);
+      const tint = cover && getComputedStyle(cover, "::before").backgroundColor;
+      const show = !forcedColors.matches && (home.hidden ? cover && box.bottom > 0 : sourceBox.width > 0);
+      for (const { link, ctx, mask, ready, x, y, w, h } of links) {
+        const active = Boolean(show && ready);
+        link.classList.toggle("has-ink", active);
+        if (!active) continue;
+        ctx.save();
+        ctx.translate(-x, -y);
+        ctx.fillStyle = "white";
+        ctx.fillRect(x, y, w, h);
+        if (cover) {
+          ctx.fillStyle = getComputedStyle(cover).backgroundColor;
+          ctx.fillRect(box.left, box.top, box.width, box.height);
+          drawCover(ctx, preview, box);
+          ctx.globalAlpha = opacity;
+          drawCover(ctx, photo, box);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = tint;
+          ctx.fillRect(box.left, box.top, box.width, box.height);
+        } else {
+          const sx = source.width / sourceBox.width, sy = source.height / sourceBox.height;
+          ctx.drawImage(source, (x - sourceBox.left) * sx, (y - sourceBox.top) * sy,
+            w * sx, h * sy, x, y, w, h);
+        }
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.drawImage(mask, x, y, w, h);
+        ctx.restore();
+      }
+      if (photo && opacity < 1 && photo.getAnimations().length) schedule();
+    }
+
+    function schedule() {
+      if (scheduled) return;
+      scheduled = requestAnimationFrame(() => { scheduled = 0; paint(); });
+    }
+    function invalidate() { dirty = true; schedule(); }
+    const observer = new ResizeObserver(invalidate);
+    observer.observe(source);
+    for (const { link, images } of links) {
+      observer.observe(link);
+      for (const img of images) img.addEventListener("load", invalidate);
+    }
+    for (const cover of document.querySelectorAll(".project-cover")) {
+      observer.observe(cover);
+      new MutationObserver(schedule).observe(cover, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"]
+      });
+    }
+    window.addEventListener("hashchange", invalidate);
+    window.addEventListener("resize", invalidate);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.visualViewport?.addEventListener("resize", invalidate);
+    window.visualViewport?.addEventListener("scroll", invalidate);
+    forcedColors.addEventListener("change", invalidate);
+    schedule();
+    return paint;
+  }
+
+  // Directory lettering changes only where a moving dot overlaps the SVG.
+  window.PortfolioContrastInk = function PortfolioContrastInk(artwork) {
+    const menu = artwork.parentElement.querySelector(".project-list");
+    const titles = Array.from(menu.querySelectorAll(".project-title"));
+    const layer = document.createElement("canvas");
+    layer.className = "contrast-ink";
+    layer.setAttribute("aria-hidden", "true");
+    menu.append(layer);
+    const ctx = layer.getContext("2d");
+    const forcedColors = window.matchMedia("(forced-colors: active)");
+    const paintNavigation = navigationInk(artwork, forcedColors);
     let needsLayout = true;
-    let ratio = 1;
-    let sourceBox;
-    let dots;
+    let ratio, lettering;
 
-    function makeMask(item) {
-      const { link, images, mask, title, titlePath, left, top } = item;
-      const ctx = mask.getContext("2d");
-      ctx.setTransform(ratio, 0, 0, ratio, -left * ratio, -top * ratio);
-      if (title) {
-        const box = title.getBoundingClientRect();
-        ctx.translate(box.left, box.top);
-        ctx.fill(titlePath);
+    function layout(resolution) {
+      needsLayout = false;
+      ratio = resolution;
+      const source = artwork.getBoundingClientRect();
+      const box = menu.getBoundingClientRect();
+      if (!source.width || !source.height || !box.height) {
+        lettering = null;
         return;
       }
 
-      // The brand window reveals the long prefix up to the travelling z.
-      // Clip each original image to its own part so no white backing leaks
-      // into the moving artwork. Other navigation marks have a single image.
-      const suffix = link.querySelector(".brand-z")?.getBoundingClientRect();
-      images.forEach((image, i) => {
-        const box = image.getBoundingClientRect();
-        ctx.save();
-        if (suffix) {
-          const start = i === 0 ? box.left : suffix.left;
-          const end = i === 0 ? suffix.left : suffix.right;
-          ctx.beginPath();
-          ctx.rect(start, box.top, Math.max(0, end - start), box.height);
-          ctx.clip();
-        }
-        ctx.drawImage(image, box.left, box.top, box.width, box.height);
-        ctx.restore();
-      });
-    }
-
-    function layout() {
-      needsLayout = false;
-      sourceBox = artwork.getBoundingClientRect();
-      ratio = window.devicePixelRatio || 1;
-      // Fractional display scales have a common CSS/device pixel grid, e.g.
-      // four CSS pixels equal exactly five device pixels on a 1.25× display.
-      let grid = 1;
-      for (let step = 1; step <= 32; step++) {
-        if (Math.abs(Math.round(step * ratio) - step * ratio) < 0.00001) {
-          grid = step;
-          break;
+      // Use artwork coordinates for both the letters and the dot path.
+      lettering = new Path2D();
+      let right = box.left;
+      for (const title of titles) {
+        right = Math.max(right, title.getBoundingClientRect().right);
+        for (const path of title.querySelectorAll("path")) {
+          const m = path.getScreenCTM();
+          if (m) lettering.addPath(new Path2D(path.getAttribute("d")),
+            new DOMMatrix([m.a, m.b, m.c, m.d, m.e - source.left, m.f - source.top]));
         }
       }
-      for (const item of items) {
-        const { link, layer, mask, images } = item;
-        const box = link.getBoundingClientRect();
-        item.active = box.width > 0 && sourceBox.width > 0 && sourceBox.height > 0 &&
-          !contrastMode.matches && images.every(img => img.complete && img.naturalWidth);
-        if (!item.active) {
-          link.classList.remove("ink-ready");
-          continue;
-        }
-        // Replaced elements may be snapped to whole CSS pixels when painted.
-        // An integral CSS destination prevents the browser from stretching a
-        // fractional-width ink layer across neighboring backdrop pixels.
-        item.left = Math.floor((box.left - 2) / grid) * grid;
-        item.top = Math.floor((box.top - 2) / grid) * grid;
-        const cssWidth = Math.ceil((box.right + 2) / grid) * grid - item.left;
-        const cssHeight = Math.ceil((box.bottom + 2) / grid) * grid - item.top;
-        const width = Math.round((item.left + cssWidth) * ratio) - Math.round(item.left * ratio);
-        const height = Math.round((item.top + cssHeight) * ratio) - Math.round(item.top * ratio);
-        layer.width = mask.width = width;
-        layer.height = mask.height = height;
-        layer.style.left = (item.left - box.left) + "px";
-        layer.style.top = (item.top - box.top) + "px";
-        layer.style.width = cssWidth + "px";
-        layer.style.height = cssHeight + "px";
-        makeMask(item);
-      }
-    }
-
-    function drawInk() {
-      if (needsLayout || ratio !== (window.devicePixelRatio || 1)) layout();
-      if (!sourceBox.width || !sourceBox.height) return;
-      const sourceX = Math.round(sourceBox.left * ratio), sourceY = Math.round(sourceBox.top * ratio);
-      const sx = (Math.round(sourceBox.right * ratio) - sourceX) / sourceBox.width;
-      const sy = (Math.round(sourceBox.bottom * ratio) - sourceY) / sourceBox.height;
-      for (const item of items) {
-        if (!item.active) continue;
-        const { link, layer, mask, left, top } = item;
-        const ctx = layer.getContext("2d");
-        ctx.globalCompositeOperation = "copy";
-        ctx.drawImage(mask, 0, 0);
-        ctx.globalCompositeOperation = "source-in";
-        ctx.fillStyle = link.classList.contains("is-hovered") ? "#808080" : "#000";
-        ctx.fillRect(0, 0, layer.width, layer.height);
-        if (dots) {
-          // Use the same particle geometry as the artwork, clipped to these glyphs.
-          ctx.save();
-          ctx.globalCompositeOperation = "source-atop";
-          ctx.fillStyle = "#fff";
-          ctx.setTransform(sx, 0, 0, sy, sourceX - Math.round(left * ratio), sourceY - Math.round(top * ratio));
-          ctx.beginPath();
-          ctx.rect(0, 0, sourceBox.width, sourceBox.height);
-          ctx.clip();
-          ctx.fill(dots);
-          ctx.restore();
-        }
-        link.classList.add("ink-ready");
-      }
+      const width = Math.ceil(right - box.left) + 2;
+      const height = Math.ceil(box.height) + 2;
+      layer.style.width = width + "px";
+      layer.style.height = height + "px";
+      layer.width = Math.ceil(width * ratio);
+      layer.height = Math.ceil(height * ratio);
+      ctx.scale(layer.width / width, layer.height / height);
+      ctx.translate(source.left - box.left + 1, source.top - box.top + 1);
+      ctx.fillStyle = "#fff";
     }
 
     function invalidate() { needsLayout = true; }
     const observer = new ResizeObserver(invalidate);
-    observer.observe(artwork);
-    for (const { link, images } of items) {
-      observer.observe(link);
-      for (const image of images) image.addEventListener("load", invalidate);
-    }
-    contrastMode.addEventListener("change", invalidate);
+    for (const element of [artwork, menu, ...titles]) observer.observe(element);
     window.addEventListener("resize", invalidate);
-    window.addEventListener("hashchange", () => {
-      invalidate();
-      requestAnimationFrame(drawInk);
-    });
-    return particlePath => {
-      dots = particlePath;
-      drawInk();
+    window.addEventListener("hashchange", invalidate);
+
+    return dots => {
+      paintNavigation?.();
+      // Pinch zoom changes the visual viewport scale without changing the DPR.
+      const resolution = (window.devicePixelRatio || 1) * (window.visualViewport?.scale || 1);
+      if (needsLayout || resolution !== ratio) layout(resolution);
+      if (!lettering) return;
+      ctx.save();
+      ctx.resetTransform();
+      ctx.clearRect(0, 0, layer.width, layer.height);
+      ctx.restore();
+      if (forcedColors.matches) return;
+      ctx.save();
+      ctx.clip(dots);
+      ctx.fill(lettering);
+      ctx.restore();
     };
   };
 })();
