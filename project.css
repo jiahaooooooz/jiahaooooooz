@@ -254,7 +254,7 @@
 }
 .topic-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
 .topic-block :is(h3, h4) { font: inherit; }
-.topic-block h3 { color: #808080; }
+.topic-block h3 { color: #A3A3A3; }
 .topic-block .justified { text-align: justify; }
 .connect-photos, .connect-problems {
   display: grid;

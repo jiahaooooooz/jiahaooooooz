@@ -342,7 +342,7 @@
       }
       background.fillStyle = "white";
       background.fillRect(0, 0, width, height);
-      background.strokeStyle = "rgba(26, 26, 26, 0.3)";
+      background.strokeStyle = "rgba(26, 26, 26, 0.2)";
       background.lineWidth = 0.5;
       const visited = new Set();
 
