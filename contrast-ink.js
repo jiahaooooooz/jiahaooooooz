@@ -5,9 +5,9 @@
   // operates on those pixels without reading back the full canvas or photo.
   function navigationInk(artwork, forcedColors) {
     if (document.documentElement.classList.contains("is-phone")) return;
-    const source = artwork.querySelector("#artwork");
     const home = artwork.closest(".stage");
     const previews = new WeakMap();
+    const surfaces = new WeakMap();
     const links = Array.from(document.querySelectorAll(".site-header .nav-link"), link => {
       const layer = document.createElement("canvas");
       layer.className = "nav-ink";
@@ -16,12 +16,13 @@
       return { link, layer, ctx: layer.getContext("2d"), mask: document.createElement("canvas"),
         images: Array.from(link.querySelectorAll(".normal")) };
     });
-    let dirty = true, scheduled = 0, sourceBox;
+    let dirty = true, scheduled = 0, artworkBox;
+    let dotLayers = [];
 
     function measure() {
       dirty = false;
       const ratio = (devicePixelRatio || 1) * (window.visualViewport?.scale || 1);
-      sourceBox = source.getBoundingClientRect();
+      artworkBox = artwork.getBoundingClientRect();
       for (const item of links) {
         const { link, images, layer, mask, ctx } = item;
         const box = link.getBoundingClientRect();
@@ -73,6 +74,26 @@
       ctx.drawImage(img, box.left + (box.width - w) / 2, box.top + (box.height - h) / 2, w, h);
     }
 
+    // Most of the chapter is white. Sample just the photos and dark labels
+    // that actually pass under a link, respecting the crop of each photo.
+    function drawSurface(ctx, { frame, image, rect }) {
+      const { left, top, width, height } = rect;
+      if (image) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, top, width, height);
+        ctx.clip();
+        drawCover(ctx, image, image.getBoundingClientRect());
+        ctx.restore();
+      } else {
+        const style = getComputedStyle(frame);
+        ctx.fillStyle = style.backgroundColor;
+        ctx.beginPath();
+        ctx.roundRect(left, top, width, height, parseFloat(style.borderTopLeftRadius));
+        ctx.fill();
+      }
+    }
+
     function paint() {
       if (dirty) measure();
       const cover = home.hidden && document.querySelector(".project-cover:not([hidden])");
@@ -80,11 +101,15 @@
       const body = cover && cover.nextElementSibling;
       const paperTop = body && body.matches(".project-body:not([hidden])")
         ? body.getBoundingClientRect().top : Infinity;
+      const panels = paperTop <= 0 && surfaces.get(body);
+      if (panels) {
+        for (const panel of panels) panel.rect = panel.frame.getBoundingClientRect();
+      }
       const photo = cover && cover.querySelector(".cover-photo.is-ready");
       const opacity = photo ? Number(getComputedStyle(photo).opacity) : 0;
       const preview = cover && opacity < 1 && previewFor(cover);
       const tint = cover && getComputedStyle(cover, "::before").backgroundColor;
-      const show = !forcedColors.matches && (home.hidden ? cover && box.bottom > 0 : sourceBox.width > 0);
+      const show = !forcedColors.matches && (home.hidden ? cover && box.bottom > 0 : artworkBox.width > 0);
       for (const { link, ctx, mask, ready, x, y, w, h } of links) {
         const active = Boolean(show && ready);
         link.classList.toggle("has-ink", active);
@@ -107,10 +132,22 @@
             ctx.fillStyle = "white";
             ctx.fillRect(x, paperTop, w, y + h - paperTop);
           }
+        } else if (panels) {
+          for (const panel of panels) {
+            const r = panel.rect;
+            if (r.bottom <= y || r.top >= y + h || r.right <= x || r.left >= x + w) continue;
+            drawSurface(ctx, panel);
+          }
         } else if (!cover) {
-          const sx = source.width / sourceBox.width, sy = source.height / sourceBox.height;
-          ctx.drawImage(source, (x - sourceBox.left) * sx, (y - sourceBox.top) * sy,
-            w * sx, h * sy, x, y, w, h);
+          // Only dots affect home navigation. Even overlapping lines stay out
+          // of the contrast calculation, including at antialiased dot edges.
+          ctx.save();
+          ctx.translate(artworkBox.left, artworkBox.top);
+          for (const layer of dotLayers) {
+            ctx.fillStyle = layer.color;
+            ctx.fill(layer.path);
+          }
+          ctx.restore();
         }
         ctx.globalCompositeOperation = "destination-in";
         ctx.drawImage(mask, x, y, w, h);
@@ -125,10 +162,17 @@
     }
     function invalidate() { dirty = true; schedule(); }
     const observer = new ResizeObserver(invalidate);
-    observer.observe(source);
+    observer.observe(artwork);
     for (const { link, images } of links) {
       observer.observe(link);
       for (const img of images) img.addEventListener("load", invalidate);
+    }
+    for (const body of document.querySelectorAll(".project-body")) {
+      surfaces.set(body, Array.from(body.querySelectorAll(".connect-photos img, .strategy"), element => {
+        const image = element instanceof HTMLImageElement ? element : null;
+        image?.addEventListener("load", schedule);
+        return { frame: image ? image.parentElement : element, image };
+      }));
     }
     for (const cover of document.querySelectorAll(".project-cover")) {
       observer.observe(cover);
@@ -143,7 +187,10 @@
     window.visualViewport?.addEventListener("scroll", invalidate);
     forcedColors.addEventListener("change", invalidate);
     schedule();
-    return paint;
+    return layers => {
+      dotLayers = layers;
+      paint();
+    };
   }
 
   // Directory lettering changes only where a moving dot overlaps the SVG.
@@ -198,8 +245,8 @@
     window.addEventListener("resize", invalidate);
     window.addEventListener("hashchange", invalidate);
 
-    return dots => {
-      paintNavigation?.();
+    return (dots, layers) => {
+      paintNavigation?.(layers);
       // Pinch zoom changes the visual viewport scale without changing the DPR.
       const resolution = (window.devicePixelRatio || 1) * (window.visualViewport?.scale || 1);
       if (needsLayout || resolution !== ratio) layout(resolution);

@@ -111,52 +111,58 @@ const projects = (() => {
       Array.from(body.children).forEach(prepareSection);
       return;
     }
+    // Scope the preload margin to the work's own viewport. An implicit
+    // top-level root clips the margin at the edge of the preview iframe.
     sections = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting || body.hidden) continue;
         sections.unobserve(entry.target);
         prepareSection(entry.target);
       }
-    }, { root: isIphone ? body : null, rootMargin: "800px 0px" });
+    }, { root: isIphone ? body : document, rootMargin: "800px 0px" });
     for (const section of body.children) sections.observe(section);
   }
 
   // All gestures, index tracking and chapter jumps use the same scroll area.
   function trackParts(body) {
+    const phone = document.documentElement.classList.contains("is-phone");
     const scroller = isIphone ? body : window;
     const position = () => isIphone ? body.scrollTop : window.scrollY;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const parts = Array.from(body.querySelectorAll(".part-links"), links => {
       const items = Array.from(links.querySelectorAll("button"), button => {
+        // The same chapter DOM is reused after returning to the cover.
+        button.removeAttribute("aria-current");
         const topic = document.getElementById(button.getAttribute("aria-controls"));
         return { button, topic, rule: topic.previousElementSibling };
       });
-      return { links, menu: links.parentElement, marker: links.querySelector(".part-marker"), items };
+      return { links, marker: links.querySelector(".part-marker"), items };
     });
     let animation = 0;
     let lastY;
     let returningToCover = false;
 
+    function positionMarker(part, animate) {
+      const { links, marker, current } = part;
+      const label = current.button.getBoundingClientRect();
+      const origin = links.getBoundingClientRect();
+      const x = label.right - origin.left - marker.width;
+      const y = label.top - origin.top + (label.height - marker.height) / 2;
+      // Reserving space on the active row also fires ResizeObserver. Don't
+      // cancel a slide when the destination hasn't actually moved.
+      const target = `translate3d(${x}px, ${y}px, 0)`;
+      if (target === part.target) return;
+      part.target = target;
+      links.classList.toggle("can-slide", animate);
+      marker.style.transform = target;
+    }
+
     function select(part, item, animate) {
-      const { links, menu, marker } = part;
       part.current?.button.removeAttribute("aria-current");
       part.current = item;
       item.button.setAttribute("aria-current", "location");
-
-      // The right padding of each button reserves space for the one moving dot.
-      const label = item.button.getBoundingClientRect();
-      const origin = links.getBoundingClientRect();
-      const x = label.right - origin.left - 20;
-      const y = label.top - origin.top + (label.height - 20) / 2;
-      links.classList.toggle("can-slide", animate);
-      marker.style.transform = `translate3d(${x}px, ${y}px, 0) scale(var(--marker-scale, 1))`;
-
-      if (menu.scrollWidth <= menu.clientWidth) return;
-      const frame = menu.getBoundingClientRect();
-      const left = frame.left + parseFloat(getComputedStyle(menu).paddingLeft);
-      const right = frame.right - parseFloat(getComputedStyle(menu).paddingRight);
-      const offset = Math.min(0, label.left - left) || Math.max(0, label.right - right);
-      if (offset) menu.scrollBy({ left: offset, behavior: animate && !reducedMotion.matches ? "smooth" : "auto" });
+      if (phone) part.links.classList.toggle("can-slide", animate);
+      else positionMarker(part, animate);
     }
 
     function followScroll(event) {
@@ -215,14 +221,14 @@ const projects = (() => {
         }
       }, { signal: events.signal });
     }
-    const resize = new ResizeObserver(() => {
-      for (const part of parts) select(part, part.current, false);
+    const resize = phone ? null : new ResizeObserver(() => {
+      for (const part of parts) positionMarker(part, false);
     });
     followScroll();
     for (const part of parts) {
-      resize.observe(part.menu);
+      resize?.observe(part.links);
       for (const item of part.items) {
-        resize.observe(item.button);
+        resize?.observe(item.button);
         item.button.addEventListener("click", () => goTo(part, item), { signal: events.signal });
       }
     }
@@ -230,7 +236,7 @@ const projects = (() => {
     window.addEventListener("resize", followScroll, { signal: events.signal });
     return () => {
       events.abort();
-      resize.disconnect();
+      resize?.disconnect();
       cancelAnimationFrame(animation);
     };
   }

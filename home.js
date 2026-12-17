@@ -17,9 +17,17 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 function fitBrandToHeader() {
   const header = document.querySelector(".site-header");
   const work = document.querySelector(".work");
+  const desktop = !root.classList.contains("is-phone");
   function update() {
-    // Measure against the expanded logo even during a transition so the
-    // space freed by the departing o's cannot immediately reopen the logo.
+    if (desktop) {
+      // The desktop index stays in place when the content stacks.
+      const narrow = innerWidth * 3 < screen.width;
+      root.classList.toggle("is-narrow-desktop", narrow);
+      brand.classList.toggle("is-short", narrow);
+      return;
+    }
+    // On phones measure the expanded logo so the transition cannot
+    // reopen it as the extra o's disappear.
     const fullWidth = parseFloat(getComputedStyle(brand).getPropertyValue("--full-width"));
     const gap = work.getBoundingClientRect().left - brand.getBoundingClientRect().left - fullWidth;
     brand.classList.toggle("is-short", gap < 200);
@@ -29,6 +37,7 @@ function fitBrandToHeader() {
   const observer = new ResizeObserver(update);
   observer.observe(header);
   observer.observe(work.parentElement);
+  if (desktop) screen.addEventListener?.("change", update);
 }
 
 function showRoute(moveFocus = false) {

@@ -442,7 +442,7 @@
       path.arc(x, y, dotRadius, 0, Math.PI * 2);
     }
 
-    function paintHoverDots(path, dots) {
+    function hoverDotLayers(path, dots) {
       const groups = hoverDotColors.map(() => []);
       const incoming = [], outside = [];
       for (const dot of dots) {
@@ -470,20 +470,19 @@
         groups[color].push(dot);
       }
 
-      groups.forEach((group, color) => {
+      return groups.map((group, color) => {
         const layer = new Path2D();
         for (const dot of group) {
           addDisk(layer, dot.x, dot.y);
         }
-        ctx.fillStyle = hoverDotColors[color];
-        ctx.fill(layer);
         path.addPath(layer); // All four colors still share one lettering mask.
+        return { path: layer, color: hoverDotColors[color] };
       });
     }
 
     function paintDots() {
       const path = new Path2D();
-      if (dotRadius * pixelRatio < 0.0125) return path;
+      if (dotRadius * pixelRatio < 0.0125) return { path, layers: [] };
       const dots = showDotColors ? [] : null;
       const budget = clamp(camera.zoom * 70 + width * height / 1800000, 0.7, 12);
       const densityExtent = (Math.hypot(width, height) / 2 + Math.SQRT2 * (dotRadius + 2)) / scale;
@@ -515,21 +514,20 @@
           });
         }
       }
-      if (dots) {
-        paintHoverDots(path, dots);
-      } else {
-        ctx.fillStyle = defaultDotColor;
-        ctx.fill(path);
+      const layers = dots ? hoverDotLayers(path, dots) : [{ path, color: defaultDotColor }];
+      for (const layer of layers) {
+        ctx.fillStyle = layer.color;
+        ctx.fill(layer.path);
       }
-      return path;
+      return { path, layers };
     }
 
     function render(time, dt) {
       travel += dt * (mobile.matches ? 12 : 28) / fit;
       if (dirty || movingLines) rebuild(time);
       ctx.drawImage(backing, crop.x, crop.y, crop.width, crop.height);
-      const dots = paintDots();
-      afterPaint?.(dots);
+      const { path, layers } = paintDots();
+      afterPaint?.(path, layers);
     }
 
     function animate(ms) {
