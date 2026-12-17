@@ -10,6 +10,13 @@ const projects = (() => {
   let sections;
   let disconnectIndex;
 
+  // Copy only the placeholder blocks, before lazy loading and contrast sampling.
+  // Each chapter owns its headings and anchors.
+  for (const topic of document.querySelectorAll(".part-topic[data-copy-from]")) {
+    const source = document.getElementById(topic.dataset.copyFrom);
+    topic.append(...Array.from(source.children, block => block.cloneNode(true)));
+  }
+
   for (const cover of document.querySelectorAll(".project-cover[data-route]")) {
     const next = cover.nextElementSibling;
     views.set(cover.dataset.route, {
@@ -120,7 +127,12 @@ const projects = (() => {
         prepareSection(entry.target);
       }
     }, { root: isIphone ? body : document, rootMargin: "800px 0px" });
-    for (const section of body.children) sections.observe(section);
+    for (const section of body.children) {
+      // The placeholder reuses the same images. Warm its new headings before
+      // a direct jump, while keeping independent chapters lazy.
+      if (section.querySelector("[data-copy-from]")) prepareSection(section);
+      else sections.observe(section);
+    }
   }
 
   // All gestures, index tracking and chapter jumps use the same scroll area.
@@ -129,6 +141,7 @@ const projects = (() => {
     const scroller = isIphone ? body : window;
     const position = () => isIphone ? body.scrollTop : window.scrollY;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const marker = body.querySelector(".part-marker");
     const parts = Array.from(body.querySelectorAll(".part-links"), links => {
       const items = Array.from(links.querySelectorAll("button"), button => {
         // The same chapter DOM is reused after returning to the cover.
@@ -136,36 +149,50 @@ const projects = (() => {
         const topic = document.getElementById(button.getAttribute("aria-controls"));
         return { button, topic, rule: topic.previousElementSibling };
       });
-      return { links, marker: links.querySelector(".part-marker"), items };
+      return { links, index: links.closest(".part-index"), section: links.closest(".project-part"), items };
     });
+    let activeItem;
+    let slide;
     let animation = 0;
     let lastY;
     let returningToCover = false;
 
-    function positionMarker(part, animate) {
-      const { links, marker, current } = part;
-      const label = current.button.getBoundingClientRect();
-      const origin = links.getBoundingClientRect();
-      const x = label.right - origin.left - marker.width;
-      const y = label.top - origin.top + (label.height - marker.height) / 2;
-      // Reserving space on the active row also fires ResizeObserver. Don't
-      // cancel a slide when the destination hasn't actually moved.
-      const target = `translate3d(${x}px, ${y}px, 0)`;
-      if (target === part.target) return;
-      part.target = target;
-      links.classList.toggle("can-slide", animate);
-      marker.style.transform = target;
+    function readingPart() {
+      // The instant the last row reaches the pinned index's lower edge,
+      // CSS releases that index and the next one takes the marker.
+      return parts.find(({ section, index }) => {
+        const edge = parseFloat(getComputedStyle(index).top) + index.offsetHeight;
+        return section.getBoundingClientRect().bottom > edge;
+      }) || parts.at(-1);
     }
 
     function select(part, item, animate) {
-      part.current?.button.removeAttribute("aria-current");
-      part.current = item;
+      const previous = phone ? part.current : activeItem;
+      if (previous === item) return;
+      const from = !phone && previous && animate && !reducedMotion.matches &&
+        !body.classList.contains("preview-seek") ? marker.getBoundingClientRect() : null;
+      previous?.button.removeAttribute("aria-current");
       item.button.setAttribute("aria-current", "location");
-      if (phone) part.links.classList.toggle("can-slide", animate);
-      else positionMarker(part, animate);
+      if (phone) {
+        part.current = item;
+        part.links.classList.toggle("can-slide", Boolean(previous) && animate);
+        return;
+      }
+
+      // Reparent the same dot. Animate from its actual on-screen position,
+      // so scrolling, reversing or clicking mid-slide keeps it on the new rail.
+      activeItem = item;
+      slide?.cancel();
+      item.button.append(marker);
+      if (!from) return;
+      const to = marker.getBoundingClientRect();
+      slide = marker.animate([
+        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` },
+        { transform: "none" }
+      ], { duration: part.items.includes(previous) ? 340 : 420, easing: "cubic-bezier(0.22, 0.68, 0.22, 1)" });
     }
 
-    function followScroll(event) {
+    function followScroll(event, clickedPart) {
       // A click selects its destination directly, bypassing intervening rules.
       const y = position();
       if (animation || (event?.type === "scroll" && y === lastY)) return;
@@ -173,15 +200,18 @@ const projects = (() => {
       if (event?.type === "scroll") returningToCover = scrollingUp;
       lastY = y;
       const threshold = (window.visualViewport?.height || innerHeight) / 3;
+      const activePart = phone ? null : readingPart();
       for (const part of parts) {
+        if (part === clickedPart || (activePart && part !== activePart)) continue;
         let current = part.items[0];
         for (const item of part.items) {
           if (item.rule && item.rule.getBoundingClientRect().top <= threshold) current = item;
         }
         // On a tall screen the next divider can already be above one third
         // after a jump. Scrolling back must never advance to that next topic.
-        if (scrollingUp && part.items.indexOf(current) > part.items.indexOf(part.current)) continue;
-        if (current !== part.current) select(part, current, Boolean(part.current));
+        const previous = part.items.indexOf(phone ? part.current : activeItem);
+        if (scrollingUp && previous >= 0 && part.items.indexOf(current) > previous) continue;
+        select(part, current, event?.type !== "resize");
       }
     }
 
@@ -205,7 +235,9 @@ const projects = (() => {
         scroller.scrollTo(0, start + distance * (1 - Math.pow(1 - t, 3)));
         previous = position();
         if (t < 1) animation = requestAnimationFrame(step);
-        else lastY = previous;
+        // Keep the clicked label selected, but synchronize any other index
+        // crossed during the jump before the reader can scroll back.
+        else followScroll(null, part);
       }
       animation = requestAnimationFrame(step);
     }
@@ -221,14 +253,12 @@ const projects = (() => {
         }
       }, { signal: events.signal });
     }
-    const resize = phone ? null : new ResizeObserver(() => {
-      for (const part of parts) positionMarker(part, false);
-    });
+    const resize = phone ? null : new ResizeObserver(() => followScroll());
     followScroll();
     for (const part of parts) {
-      resize?.observe(part.links);
+      resize?.observe(part.section);
+      resize?.observe(part.index);
       for (const item of part.items) {
-        resize?.observe(item.button);
         item.button.addEventListener("click", () => goTo(part, item), { signal: events.signal });
       }
     }
@@ -237,6 +267,7 @@ const projects = (() => {
     return () => {
       events.abort();
       resize?.disconnect();
+      slide?.cancel();
       cancelAnimationFrame(animation);
     };
   }

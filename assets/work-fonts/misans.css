@@ -102,6 +102,16 @@
 
 @font-face {
   font-family: "Work MiSans";
+  src: local("MiSansVF"), url("demibold-cs.ed58b14505caca5a.7.woff2") format("woff2");
+  font-weight: 450;
+  font-variation-settings: "wght" 450;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+4e27,U+4e4f,U+4e54,U+4e95,U+4ec7,U+4f0d,U+4f0f,U+4f2a,U+4f69,U+4fa6,U+500d,U+50a8,U+5141,U+517c,U+518c,U+51ac,U+51c0,U+51e4,U+51ed,U+51ef,U+51f6,U+5238,U+5242,U+5269,U+529d,U+52b1,U+52c3,U+52e4,U+53d4,U+5413,U+5439,U+5448,U+5761,U+5821,U+58a8,U+58c1,U+58ee,U+5949,U+594f,U+5974,U+5a92,U+5b99,U+5baa,U+5bbe,U+5c38,U+5c3a,U+5c4a,U+5ca9,U+5cf0,U+5d07,U+5de1,U+5e15,U+5e45,U+5e7b,U+5e9f,U+5f6d,U+5fa1,U+5fe7,U+604b,U+6084,U+6089,U+60dc,U+60e0,U+60e8,U+6124,U+6148,U+6167,U+6212,U+622a,U+624e,U+6251,U+626b,U+6270,U+62a2,U+62ac,U+62d4,U+62d6,U+62df,U+633a,U+63a9,U+63d2,U+641c,U+6444,U+6492,U+649e,U+654f,U+65cb,U+65d7,U+660f,U+6628,U+6668,U+66f9,U+6735,U+676f,U+679d,U+67f3,U+6851,U+6881,U+6b23,U+6b96,U+6bbf,U+6c0f,U+6c57,U+6c61,U+6ce5,U+6d01,U+6d6e,U+6db2,U+6e21,U+6ed1,U+6eda,U+6f02,U+6f2b,U+7126,U+71c3,U+722c,U+7518,U+756a,U+75af,U+7686,U+76fe,U+7709,U+77a7,U+77db,U+77ff,U+788d-788e,U+78e8,U+79df,U+79e6,U+7a0d,U+7bad,U+7bb1,U+7c89,U+7c97,U+7cca,U+7ed5,U+7ee9-7eea,U+7efc,U+7f72,U+8010,U+8083,U+80a9,U+80c1,U+814a,U+8170,U+8212,U+8247,U+8258,U+8361,U+8377,U+83f2,U+8482,U+8584,U+86cb,U+8bca,U+8be6,U+8c6a,U+8d21,U+8d2f,U+8d34,U+8d4f,U+8d8b,U+8dc3,U+8e2a,U+8f86,U+8f88,U+8f9b,U+8f9e,U+8fd4,U+8fdf,U+8fea,U+9012,U+903c,U+90aa,U+90ce,U+9178,U+9501,U+952e,U+95f2,U+9605,U+9686,U+970d,U+9887,U+9891,U+9897,U+989c,U+98d8,U+9910,U+996e,U+9a71,U+9a76,U+9a7e,U+9a82,U+9a91,U+9a97,U+9e21,U+9ece,U+9f84;
+}
+
+@font-face {
+  font-family: "Work MiSans";
   src: local("MiSansVF"), url("demibold-cs.6ac14e3b704c950f.10.woff2") format("woff2");
   font-weight: 330;
   font-variation-settings: "wght" 330;

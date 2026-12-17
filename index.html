@@ -22,10 +22,16 @@
           document.head.append(link);
         }
       }
-      const mode = window.parent !== window ? new URLSearchParams(location.search).get("preview") : null;
+      const params = new URLSearchParams(location.search);
+      const mode = window.parent !== window ? params.get("preview") : null;
       if (mode === "mobile" || mode === "desktop") {
         page.dataset.preview = mode;
         page.classList.toggle("is-phone", mode === "mobile");
+        if (params.has("parts")) {
+          const replay = document.createElement("script");
+          replay.src = "preview-parts.js?v=df598078";
+          document.head.append(replay);
+        }
       } else if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
         page.classList.add("is-phone");
         if (navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent)) {
@@ -35,9 +41,9 @@
     }
   </script>
   <link rel="stylesheet" href="home.css?v=0ade79f8">
-  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=9f7b1a6d">
-  <link rel="stylesheet" href="project.css?v=b4a9a0a2">
-  <script defer src="projects.js?v=4ffc1074"></script>
+  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=ddf86019">
+  <link rel="stylesheet" href="project.css?v=da91a7af">
+  <script defer src="projects.js?v=3f76efbd"></script>
   <script defer src="home.js?v=df18ee06"></script>
   <script defer src="canvas-art.js?v=3c45d741"></script>
   <script defer src="contrast-ink.js?v=af39c334"></script>
@@ -123,13 +129,13 @@
     <div class="project-body" hidden>
       <section class="project-part" aria-labelledby="connect-goals">
         <nav class="part-index" aria-labelledby="connect-goals">
-          <h2 id="connect-goals">改版目标</h2>
+          <h2 id="connect-goals">多摄模式设置链路升级目标</h2>
           <div class="part-menu">
             <div class="part-links">
               <button type="button" id="background-link" aria-controls="connect-background" aria-current="location"><span class="desktop-only">需求背景</span><span class="phone-only">目标背景</span></button>
-              <button type="button" id="challenges-link" aria-controls="connect-challenges">设计挑战与任务拆解</button>
-              <button type="button" id="requirements-link" aria-controls="connect-requirements">改版诉求</button>
-              <button type="button" id="strategy-link" aria-controls="connect-strategy">目标定义</button>
+              <button type="button" id="challenges-link" aria-controls="connect-challenges"><span>设计挑战与任务拆解</span></button>
+              <button type="button" id="requirements-link" aria-controls="connect-requirements"><span>改版诉求</span></button>
+              <button type="button" id="strategy-link" aria-controls="connect-strategy"><span>目标定义</span></button>
               <img class="part-marker" width="20" height="20" data-src="assets/story/marker.svg" alt="">
             </div>
           </div>
@@ -207,6 +213,29 @@
               </div>
             </div>
           </section>
+        </div>
+      </section>
+
+      <section class="project-part" aria-labelledby="connect-solutions">
+        <nav class="part-index" aria-labelledby="connect-solutions">
+          <h2 id="connect-solutions">解决方案</h2>
+          <div class="part-menu">
+            <div class="part-links">
+              <button type="button" id="architecture-link" aria-controls="connect-architecture"><span>统一多端架构信息</span></button>
+              <button type="button" id="visibility-link" aria-controls="connect-visibility"><span>增强配置状态可视性</span></button>
+              <button type="button" id="sync-link" aria-controls="connect-sync"><span>权衡多设备设置状态同步与异步</span></button>
+            </div>
+          </div>
+        </nav>
+        <!-- Temporary copy from part one. The final two blocks share one index entry. -->
+        <div class="part-content">
+          <section id="connect-architecture" class="part-topic" aria-labelledby="architecture-link" data-copy-from="connect-background"></section>
+          <hr>
+          <section id="connect-visibility" class="part-topic" aria-labelledby="visibility-link" data-copy-from="connect-challenges"></section>
+          <hr>
+          <section id="connect-sync" class="part-topic" aria-labelledby="sync-link" data-copy-from="connect-requirements"></section>
+          <hr>
+          <section class="part-topic" aria-labelledby="sync-link" data-copy-from="connect-strategy"></section>
         </div>
       </section>
     </div>
