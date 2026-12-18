@@ -28,9 +28,9 @@
         page.dataset.preview = mode;
         page.classList.toggle("is-phone", mode === "mobile");
         if (params.has("parts")) {
-          const replay = document.createElement("script");
-          replay.src = "preview-parts.js?v=df598078";
-          document.head.append(replay);
+          const preview = document.createElement("script");
+          preview.src = "preview-parts.js?v=a5ba1008";
+          document.head.append(preview);
         }
       } else if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
         page.classList.add("is-phone");
@@ -41,11 +41,11 @@
     }
   </script>
   <link rel="stylesheet" href="home.css?v=0ade79f8">
-  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=ddf86019">
-  <link rel="stylesheet" href="project.css?v=b16e6a7b">
-  <script defer src="projects.js?v=05c44601"></script>
+  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=b5db0e71">
+  <link rel="stylesheet" href="project.css?v=affe48fd">
+  <script defer src="projects.js?v=b352d689"></script>
   <script defer src="home.js?v=df18ee06"></script>
-  <script defer src="canvas-art.js?v=3c45d741"></script>
+  <script defer src="canvas-art.js?v=c7165ade"></script>
   <script defer src="contrast-ink.js?v=af39c334"></script>
 </head>
 <body>
@@ -225,6 +225,16 @@
               <button type="button" id="visibility-link" aria-controls="connect-visibility"><span>增强配置状态可视性</span></button>
               <button type="button" id="sync-link" aria-controls="connect-sync"><span>权衡多设备设置状态同步与异步</span></button>
             </div>
+            <!-- Desktop-only labels without matching content in the current design. -->
+            <template class="upcoming-topics">
+              <div class="part-links" title="正文待补充">
+                <button type="button" disabled><span>设计稿件</span></button>
+                <button type="button" disabled><span>功能图标设计</span></button>
+                <button type="button" disabled><span>01产品搭建</span></button>
+                <button type="button" disabled><span>小标题</span></button>
+                <button type="button" disabled><span>小标题</span></button>
+              </div>
+            </template>
           </div>
         </nav>
         <!-- Temporary copy from part one. The final two blocks share one index entry. -->

@@ -113,7 +113,7 @@
 .project-body {
   --part-top: calc(var(--header-height) + var(--margin));
   /* 400px in the 1920px design, 300px for the longest label + dot at 1440px. */
-  --part-columns: max(107px, 100vw * 400 / 1920) minmax(0, 1fr);
+  --index-width: max(107px, 100vw * 400 / 1920);
   position: relative;
   z-index: 1;
   display: flow-root;
@@ -155,35 +155,34 @@
 :root:not(.is-phone) .project-body .phone-only { display: none; }
 .project-part {
   --section-gap: 128px;
-  --part-end: 176px;
+  --rule-gap: var(--section-gap);
   --reading-top: var(--part-top);
   display: grid;
   /* Reserve at least four characters, the 8px gap and the 20px marker. */
-  grid-template-columns: var(--part-columns);
+  grid-template-columns: var(--index-width) minmax(0, 1fr);
   align-items: start;
   gap: var(--margin);
   padding: var(--part-top) var(--right-margin) 0 var(--left-margin);
 }
-/* Keep the previous rail flush with the last row. The next chapter adds
-   its own 68px top inset to the 444px frame gap. */
-:root:not(.is-phone) .project-part + .project-part {
-  margin-top: 444px;
-}
-/* Let the departing index pass under the logo without covering the images
-   that scroll behind the transparent links in the reading column. */
-:root:not(.is-phone) .project-part:not(:last-child)::before {
+/* The chapter rule aligns with the other dividers in the reading column. */
+.project-part + .project-part { position: relative; }
+.project-part + .project-part::after {
   content: "";
-  grid-area: 1 / 1;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  height: var(--header-height);
-  margin-top: calc(-1 * var(--header-height));
-  background: white;
+  position: absolute;
+  inset: calc(-1 * var(--rule-gap) - 0.5px) var(--right-margin) auto
+    calc(var(--left-margin) + var(--index-width) + var(--margin));
+  height: 1px;
+  background: url("assets/story/line.svg") center / 100% 1px no-repeat;
+  /* Rasterize the hairline before the preview scales the whole iframe. */
+  transform: translateZ(0);
   pointer-events: none;
 }
+/* The 68px header offset is reserved once, above the first chapter. */
+:root:not(.is-phone) .project-part + .project-part {
+  margin-top: calc(2 * var(--rule-gap));
+  padding-top: 0;
+}
 .part-index {
-  grid-area: 1 / 1;
   position: sticky;
   z-index: 1;
   top: var(--part-top);
@@ -206,13 +205,54 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.part-menu { margin-top: 32px; }
 .part-links {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.03em;
   position: relative;
+}
+/* The track spans the entire work, starting below the cover. Its sticky
+   navigation stays in place even while the chapter rule scrolls past. */
+.work-index-track {
+  position: absolute;
+  inset: var(--part-top) auto 0 var(--left-margin);
+  width: var(--index-width);
+}
+.work-index-track .part-index {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--margin);
+  height: min(996px, var(--work-viewport) - var(--part-top) - var(--margin));
+}
+.work-index-track .part-menu {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.work-headings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+  overflow: hidden;
+  overflow: clip;
+}
+.work-headings h2 {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  transform: translateY(-100%);
+}
+.work-headings h2.is-current {
+  visibility: visible;
+  transform: translateY(0);
+}
+.work-headings h2.is-current ~ h2 { transform: translateY(100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .work-headings.can-slide h2 {
+    transition: transform 300ms cubic-bezier(0.22, 0.68, 0.22, 1), visibility 300ms;
+  }
 }
 .part-links button {
   position: relative;
@@ -233,24 +273,30 @@
   touch-action: manipulation;
 }
 :root:not(.is-phone) .part-links button[aria-current] { padding-right: 28px; }
-@media (hover: hover) {
-  .part-links button:hover { color: var(--hover-color); }
+.part-links button:disabled {
+  cursor: default;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
 }
-.part-links button:is(:active, :focus-visible) { color: var(--hover-color); }
+@media (hover: hover) {
+  .part-links button:enabled:hover { color: var(--hover-color); }
+}
+.part-links button:enabled:is(:active, :focus-visible) { color: var(--hover-color); }
 .part-links .part-marker {
   position: absolute;
-  inset: 0 0 auto auto;
+  inset: 0 0 0 auto;
+  margin-block: auto;
   height: 20px;
   pointer-events: none;
 }
-.preview-seek .part-links button { transition: none !important; }
+.preview-seek :is(.part-links button, .work-headings h2) { transition: none !important; }
 .part-content, .part-topic-group {
   display: flex;
   flex-direction: column;
   gap: var(--section-gap);
   min-width: 0;
 }
-.part-content { container-type: inline-size; }
+.part-content { grid-column: 2; container-type: inline-size; }
 /* Only a wide desktop can opt into rows. Each group must fit in full. */
 :root:not(.is-phone, .is-narrow-desktop) .part-content { container-name: desktop-content; }
 .is-narrow-desktop .part-content .desktop-only { display: none; }
@@ -276,7 +322,11 @@
 }
 .part-content > :is(.part-topic, .part-topic-group) { scroll-margin-top: var(--reading-top); }
 .project-part:last-child .part-content > :last-child {
-  padding-bottom: var(--part-end);
+  padding-bottom: var(--section-gap);
+}
+/* The desktop frame has 68px left below the content's 128px end inset. */
+:root:not(.is-phone) .project-part:last-child {
+  padding-bottom: var(--part-top);
 }
 /* Only an explicit jump to the final item needs enough room to pin its top. */
 .part-content > .is-jump-target {
@@ -284,7 +334,7 @@
 }
 .topic-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
 .topic-block :is(h3, h4) { font: inherit; }
-.topic-block h3 { color: #A3A3A3; line-height: 1; }
+.topic-block h3 { color: #A3A3A3; font-weight: var(--heading-weight, 600); }
 .topic-block .justified { text-align: justify; }
 .connect-photos, .connect-problems {
   display: grid;
@@ -357,16 +407,17 @@
 /* The phone index is a single line directly beneath the fixed navigation. */
 .is-phone .project-part {
   --section-gap: 64px;
-  --part-end: 128px;
-  --index-line: 16px;
+  --rule-gap: var(--section-gap);
+  --index-line: 24px;
   --index-height: calc(var(--index-line) + var(--margin));
   --reading-top: calc(var(--header-height) + var(--index-height));
   display: block;
   padding-top: 0;
 }
 .is-phone .project-part:first-child { padding-top: var(--header-height); }
-/* Keep the current heading pinned through the gap until the next pushes it out. */
-.is-phone .project-part:not(:last-child) .part-content { padding-bottom: 256px; }
+/* Keep the current heading pinned through both sides of the inset rule. */
+.is-phone .project-part:not(:last-child) .part-content { padding-bottom: calc(2 * var(--rule-gap)); }
+.is-phone .project-part + .project-part::after { left: var(--left-margin); }
 .is-phone .part-index {
   top: var(--header-height);
   display: flex;
@@ -375,16 +426,16 @@
   height: var(--index-height);
   padding-bottom: var(--margin);
   background: white;
-  font-size: var(--index-line);
+  font-size: 16px;
+  line-height: var(--index-line);
 }
 @media (max-width: 374px) {
-  /* Keep the two labels on one 16px line on smaller phones. */
+  /* Keep both labels on one line on smaller phones. */
   .is-phone .part-index { gap: 8px; letter-spacing: -0.05em; }
 }
 .is-phone .part-menu {
   flex: 1 0 4em;
   min-width: 0;
-  margin: 0;
   overflow: hidden;
   overflow: clip;
 }
@@ -393,6 +444,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: end;
+  letter-spacing: inherit;
 }
 /* Earlier labels park above the clip, later ones below. Reversing a scroll
    reverses the transition, even if the previous one is still running. */

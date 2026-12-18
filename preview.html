@@ -18,30 +18,12 @@
     }
     header {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 4px 16px;
+      justify-content: center;
       padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
         8px max(16px, env(safe-area-inset-left));
       background: #fff;
       border-bottom: 1px solid #ddd;
     }
-    h1 { margin: 0; font-size: 16px; font-weight: 600; }
-    [hidden] { display: none !important; }
-    .heading { display: flex; gap: 16px; align-items: center; }
-    button {
-      border: 1px solid #ddd;
-      border-radius: 7px;
-      padding: 8px 12px;
-      font: inherit;
-      color: inherit;
-      background: white;
-      cursor: pointer;
-    }
-    button:hover { background: #f3f3f3; }
-    button:active { background: #e8e8e8; }
-    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .modes {
       display: flex;
       padding: 3px;
@@ -58,14 +40,6 @@
     .modes span { display: block; padding: 9px 14px; border-radius: 6px; }
     .modes input:checked + span { background: #1a1a1a; color: #fff; }
     .modes input:focus-visible + span { outline: 2px solid #005fcc; outline-offset: 2px; }
-    output { color: #555; font-size: 12px; font-variant-numeric: tabular-nums; }
-    @media (max-width: 700px) {
-      .heading, .controls { width: 100%; justify-content: space-between; }
-      .controls { gap: 6px; }
-      .modes span { padding: 8px; }
-      #replay:not([hidden]) ~ output { display: none; }
-      button { padding: 7px 9px; }
-    }
     main {
       min-width: 0;
       min-height: 0;
@@ -86,17 +60,9 @@
 </head>
 <body>
   <header>
-    <div class="heading">
-      <h1>作品集预览</h1>
-      <button id="chapters" type="button">章节过渡</button>
-    </div>
-    <div class="controls">
-      <div class="modes" id="devices" role="radiogroup" aria-label="预览设备">
-        <label><input type="radio" name="device" value="mobile" checked><span>手机</span></label>
-        <label><input type="radio" name="device" value="desktop"><span>电脑</span></label>
-      </div>
-      <button type="button" id="replay" hidden>重播</button>
-      <output id="dimensions" aria-label="预览尺寸"></output>
+    <div class="modes" id="devices" role="radiogroup" aria-label="预览设备">
+      <label><input type="radio" name="device" value="mobile" checked><span>手机</span></label>
+      <label><input type="radio" name="device" value="desktop"><span>电脑</span></label>
     </div>
   </header>
   <main>
@@ -110,16 +76,10 @@
     const stage = document.querySelector('main');
     const box = document.querySelector('#frame-box');
     const frame = document.querySelector('#site');
-    const dimensions = document.querySelector('#dimensions');
     const deviceModes = document.querySelector('#devices');
-    const chapters = document.querySelector('#chapters');
-    const replay = document.querySelector('#replay');
     let device;
-    let route = '#home';
-    let showingParts = false;
-    let regularMode = 'mobile';
-    let chapterMode = 'desktop';
-    let ready = false;
+    let route;
+    let chapter;
 
     function fitFrame() {
       const { width, height } = device;
@@ -130,51 +90,31 @@
     }
 
     function showDevice(mode) {
-      ready = false;
       device = devices[mode];
+      deviceModes.querySelector('input[value="' + mode + '"]').checked = true;
       frame.width = device.width;
       frame.height = device.height;
       frame.title = device.title;
-      dimensions.textContent = device.width + ' × ' + device.height;
       fitFrame();
-      frame.src = 'index.html?preview=' + mode + (showingParts ? '&parts#work/insta360' : route);
-    }
-
-    function play() {
-      if (ready) {
-        const origin = location.protocol === 'file:' ? '*' : location.origin;
-        frame.contentWindow.postMessage({ type: 'portfolio-preview-play' }, origin);
-      } else showDevice(chapterMode);
+      frame.src = 'index.html?preview=' + mode + (chapter ? '&parts=' + chapter : '') + route;
     }
 
     function showPreview() {
-      showingParts = location.hash === '#parts';
-      replay.hidden = !showingParts;
-      chapters.textContent = showingParts ? '返回预览' : '章节过渡';
-      document.querySelector('h1').textContent = showingParts ? '影石 · 章节过渡' : '作品集预览';
-      const mode = showingParts ? chapterMode : regularMode;
-      deviceModes.querySelector('input[value="' + mode + '"]').checked = true;
-      showDevice(mode);
+      // Keep existing chapter bookmarks usable without a second toolbar.
+      const first = ['#chapters', '#compare', '#parts'].includes(location.hash);
+      chapter = first ? 'first' : location.hash === '#mobile-break' ? 'break' : '';
+      route = chapter ? '#work/insta360' : '#home';
+      showDevice(first ? 'desktop' : 'mobile');
     }
 
     window.addEventListener('message', event => {
-      if (event.source !== frame.contentWindow) return;
-      if (event.data?.type === 'portfolio-preview-ready') ready = true;
-      if (event.data?.type !== 'portfolio-preview-route') return;
+      if (event.source !== frame.contentWindow || event.data?.type !== 'portfolio-preview-route') return;
       const hash = event.data.hash;
-      if (showingParts) {
-        if (hash !== '#work/insta360') ready = false;
-        return;
-      }
-      if (typeof hash === 'string' && /^#[\w/-]*$/.test(hash)) route = hash;
+      if (typeof hash !== 'string' || !/^#[\w/-]*$/.test(hash)) return;
+      if (hash !== route) chapter = '';
+      route = hash;
     });
-    chapters.addEventListener('click', () => { location.hash = showingParts ? '' : 'parts'; });
-    replay.addEventListener('click', play);
-    deviceModes.addEventListener('change', event => {
-      if (showingParts) chapterMode = event.target.value;
-      else regularMode = event.target.value;
-      showDevice(event.target.value);
-    });
+    deviceModes.addEventListener('change', event => showDevice(event.target.value));
     window.addEventListener('hashchange', showPreview);
     showPreview();
     new ResizeObserver(fitFrame).observe(stage);

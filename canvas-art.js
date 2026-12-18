@@ -7,7 +7,7 @@
   const mobile = window.matchMedia("(max-width: 767px)");
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
   function dotRadiusAt(zoom) {
-    const fraction = clamp((window.innerWidth - 440) / (1920 - 440), 0, 1);
+    const fraction = clamp((window.innerWidth - 440) / (1080 - 440), 0, 1);
     const diameter = 4 + (20 - 4) * fraction;
     return diameter * zoom / 2;
   }

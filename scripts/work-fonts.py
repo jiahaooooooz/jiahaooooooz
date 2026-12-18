@@ -27,6 +27,7 @@ class ProjectText(HTMLParser):
         super().__init__()
         self.stack = []
         self.titles, self.body = set(), set()
+        self.template_titles = set()
         self.covers = {}
 
     def handle_starttag(self, tag, attrs):
@@ -47,9 +48,12 @@ class ProjectText(HTMLParser):
 
     def handle_data(self, text):
         if self.stack and not {"style", "script", "svg"}.intersection(self.stack):
-            heading = bool({"h1", "h2", "button"}.intersection(self.stack))
+            heading = bool({"h1", "h2", "h3", "button"}.intersection(self.stack))
             points = {ord(c) for c in text if c not in "\r\n\t"}
-            (self.titles if heading else self.body).update(points)
+            if heading and "template" in self.stack:
+                self.template_titles.update(points)
+            else:
+                (self.titles if heading else self.body).update(points)
             if self.stack[0] == "article":
                 titles, body = self.covers[self.route]
                 (titles if heading else body).update(points)
@@ -83,6 +87,8 @@ def main():
     preloads = {route: [] for route in text.covers}
     cover_titles = set().union(*(titles for titles, _ in text.covers.values()))
     cover_body = set().union(*(body for _, body in text.covers.values()))
+    page_titles = text.titles.copy()
+    text.titles.update(text.template_titles)
     # The variable files already needed at 450 can also render Regular at 330.
     # Only request static Regular files for the rest of the body characters.
     groups = list(shards())
@@ -98,7 +104,8 @@ def main():
                 text.titles.difference_update(points)
                 # A later chapter heading must not promote regular cover text
                 # to a larger variable download on the first screen.
-                if points & cover_body and not points & cover_titles:
+                # Optional desktop labels must not change body downloads on phones.
+                if (points & cover_body and not points & cover_titles) or not points & page_titles:
                     shard_weights = (450,)
             if 330 in shard_weights:
                 text.body.difference_update(points)

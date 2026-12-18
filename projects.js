@@ -8,7 +8,7 @@ const projects = (() => {
   let active;
   let fontDeadline;
   let sections;
-  let disconnectIndex;
+  let navigation;
 
   // Copy only the placeholder blocks, before lazy loading and contrast sampling.
   // Each chapter owns its headings and anchors.
@@ -29,7 +29,7 @@ const projects = (() => {
   function prepareFonts(block) {
     if (!document.fonts?.load) return Promise.resolve(false);
     if (fonts.has(block)) return fonts.get(block);
-    const labels = Array.from(block.querySelectorAll("h1, h2, .part-links button"), heading => heading.textContent).join(" ");
+    const labels = Array.from(block.querySelectorAll("h1, h2, h3, .part-links button"), heading => heading.textContent).join(" ");
     const jobs = [document.fonts.load('330 16px "Work MiSans"', block.textContent)];
     if (labels) jobs.push(document.fonts.load('450 20px "Work MiSans"', labels));
     const ready = Promise.all(jobs).then(results => results.every(faces => faces.length), () => false);
@@ -135,6 +135,57 @@ const projects = (() => {
     }
   }
 
+  // Keep one source of headings, links and IDs for the desktop and phone menus.
+  function combineIndexes(parts) {
+    const track = document.createElement("div");
+    const nav = document.createElement("nav");
+    const headings = document.createElement("div");
+    const menu = document.createElement("div");
+    track.className = "work-index-track";
+    nav.className = "part-index";
+    nav.setAttribute("aria-label", "作品目录");
+    headings.className = "work-headings";
+    menu.className = "part-menu";
+    nav.append(headings, menu);
+    track.append(nav);
+    for (const part of parts) {
+      part.index.hidden = true;
+      headings.append(part.heading);
+      menu.append(part.links);
+      const upcoming = part.index.querySelector("template.upcoming-topics");
+      if (upcoming) menu.append(upcoming.content.cloneNode(true));
+    }
+    // The first section supplies the font. The whole work positions the track.
+    parts[0].section.prepend(track);
+    let current;
+    return {
+      select(part, button, animate) {
+        if (current !== part) {
+          headings.classList.toggle("can-slide", Boolean(current) && animate);
+          current?.heading.classList.remove("is-current");
+          part.heading.classList.add("is-current");
+          current = part;
+        }
+        // On very short windows only the list needs to scroll.
+        if (menu.scrollHeight > menu.clientHeight) {
+          const row = button.getBoundingClientRect();
+          const frame = menu.getBoundingClientRect();
+          if (row.top < frame.top) menu.scrollTop += row.top - frame.top;
+          else if (row.bottom > frame.bottom) menu.scrollTop += row.bottom - frame.bottom;
+        }
+      },
+      remove() {
+        for (const part of parts) {
+          part.heading.classList.remove("is-current");
+          part.index.prepend(part.heading);
+          part.index.querySelector(".part-menu").prepend(part.links);
+          part.index.hidden = false;
+        }
+        track.remove();
+      }
+    };
+  }
+
   // All gestures, index tracking and chapter jumps use the same scroll area.
   function trackParts(body) {
     const phone = document.documentElement.classList.contains("is-phone");
@@ -149,27 +200,33 @@ const projects = (() => {
         const topic = document.getElementById(button.getAttribute("aria-controls"));
         return { button, topic, rule: topic.previousElementSibling };
       });
-      return { links, index: links.closest(".part-index"), section: links.closest(".project-part"), items };
+      const index = links.closest(".part-index");
+      return { links, index, heading: index.querySelector("h2"), section: links.closest(".project-part"), items };
     });
     const lastTopic = parts.at(-1)?.items.at(-1)?.topic;
+    const combined = !phone && parts.length ? combineIndexes(parts) : null;
     let activeItem;
     let slide;
     let animation = 0;
     let lastY;
+    let atJumpTarget = false;
     let returningToCover = false;
 
-    function readingPart() {
-      // The instant the last row reaches the pinned index's lower edge,
-      // CSS releases that index and the next one takes the marker.
-      return parts.find(({ section, index }) => {
-        const edge = parseFloat(getComputedStyle(index).top) + index.offsetHeight;
-        return section.getBoundingClientRect().bottom > edge;
-      }) || parts.at(-1);
+    function readingPart(threshold) {
+      // Treat the chapter rule just like every other rule in the right column.
+      return parts.findLast(({ section }, i) => {
+        if (i === 0) return true;
+        const gap = parseFloat(getComputedStyle(section).getPropertyValue("--rule-gap"));
+        return section.getBoundingClientRect().top - gap <= threshold;
+      });
     }
 
     function select(part, item, animate) {
       const previous = phone ? part.current : activeItem;
-      if (previous === item) return;
+      if (previous === item) {
+        if (!animate) combined?.select(part, item.button, false);
+        return;
+      }
       const from = !phone && previous && animate && !reducedMotion.matches &&
         !body.classList.contains("preview-seek") ? marker.getBoundingClientRect() : null;
       previous?.button.removeAttribute("aria-current");
@@ -184,6 +241,7 @@ const projects = (() => {
       // so scrolling, reversing or clicking mid-slide keeps it on the new rail.
       activeItem = item;
       slide?.cancel();
+      combined?.select(part, item.button, animate);
       item.button.append(marker);
       if (!from) return;
       const to = marker.getBoundingClientRect();
@@ -205,8 +263,9 @@ const projects = (() => {
       const scrollingUp = event?.type === "scroll" && y < lastY;
       if (event?.type === "scroll") returningToCover = scrollingUp;
       lastY = y;
+      atJumpTarget = Boolean(clickedPart);
       const threshold = (window.visualViewport?.height || innerHeight) / 3;
-      const activePart = phone ? null : readingPart();
+      const activePart = phone ? null : readingPart(threshold);
       for (const part of parts) {
         if (part === clickedPart || (activePart && part !== activePart)) continue;
         let current = part.items[0];
@@ -260,31 +319,36 @@ const projects = (() => {
         }
       }, { signal: events.signal });
     }
-    const resize = phone ? null : new ResizeObserver(() => followScroll());
+    // Releasing the extra space for the last topic can resize a chapter
+    // just after a jump. Keep the clicked row until the reader scrolls again.
+    const resize = phone ? null : new ResizeObserver(() => {
+      if (!atJumpTarget) followScroll();
+    });
     followScroll();
     for (const part of parts) {
       resize?.observe(part.section);
-      resize?.observe(part.index);
       for (const item of part.items) {
         item.button.addEventListener("click", () => goTo(part, item), { signal: events.signal });
       }
     }
     scroller.addEventListener("scroll", followScroll, { passive: true, signal: events.signal });
     window.addEventListener("resize", followScroll, { signal: events.signal });
-    return () => {
+    function disconnect() {
       events.abort();
       resize?.disconnect();
       lastTopic?.classList.remove("is-jump-target");
       slide?.cancel();
+      combined?.remove();
       cancelAnimationFrame(animation);
-    };
+    }
+    return { disconnect };
   }
 
   const sizeObserver = new ResizeObserver(fit);
   function show(route) {
     clearTimeout(fontDeadline);
-    disconnectIndex?.();
-    disconnectIndex = null;
+    navigation?.disconnect();
+    navigation = null;
     sections?.disconnect();
     sizeObserver.disconnect();
     if (active) {
@@ -300,7 +364,7 @@ const projects = (() => {
     if (body) {
       body.hidden = false;
       if (isIphone) body.scrollTop = 0;
-      disconnectIndex = trackParts(body);
+      navigation = trackParts(body);
     }
     // One decision per visit. Slow fonts can help the next visit without
     // replacing the type halfway through a paragraph on this one.
