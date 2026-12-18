@@ -264,7 +264,11 @@ const projects = (() => {
       if (event?.type === "scroll") returningToCover = scrollingUp;
       lastY = y;
       atJumpTarget = Boolean(clickedPart);
-      const threshold = (window.visualViewport?.height || innerHeight) / 3;
+      const viewportHeight = window.visualViewport?.height || innerHeight;
+      // On tall desktops the last divider may never reach the one-third mark.
+      // At the end of the work, include all remaining visible topics.
+      const atEnd = !phone && !clickedPart && body.getBoundingClientRect().bottom <= viewportHeight + 1;
+      const threshold = atEnd ? viewportHeight : viewportHeight / 3;
       const activePart = phone ? null : readingPart(threshold);
       for (const part of parts) {
         if (part === clickedPart || (activePart && part !== activePart)) continue;

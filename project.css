@@ -226,7 +226,7 @@
   flex-direction: column;
   justify-content: space-between;
   gap: var(--margin);
-  height: min(996px, var(--work-viewport) - var(--part-top) - var(--margin));
+  height: calc(var(--work-viewport) - var(--part-top) - var(--margin));
 }
 .work-index-track .part-menu {
   overflow-y: auto;
