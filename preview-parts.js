@@ -18,7 +18,8 @@ window.addEventListener("load", async () => {
     scrollBy(0, second.getBoundingClientRect().top - gap - innerHeight / 2);
   } else {
     const topic = chapters[0].querySelector(".part-topic");
-    scrollBy(0, topic.getBoundingClientRect().top - parseFloat(getComputedStyle(topic).scrollMarginTop));
+    const start = params.get("parts") === "text" ? topic.querySelector(".topic-block + .topic-block") : topic;
+    scrollBy(0, start.getBoundingClientRect().top - parseFloat(getComputedStyle(topic).scrollMarginTop));
   }
   requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove("preview-seek")));
 }, { once: true });

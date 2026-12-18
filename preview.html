@@ -100,11 +100,13 @@
     }
 
     function showPreview() {
-      // Keep existing chapter bookmarks usable without a second toolbar.
-      const first = ['#chapters', '#compare', '#parts'].includes(location.hash);
-      chapter = first ? 'first' : location.hash === '#mobile-break' ? 'break' : '';
+      const desktopBreak = ['#desktop-break', '#compare'].includes(location.hash);
+      const first = ['#chapters', '#parts'].includes(location.hash);
+      if (desktopBreak || location.hash === '#mobile-break') chapter = 'break';
+      else if (location.hash === '#mobile-text') chapter = 'text';
+      else chapter = first ? 'first' : '';
       route = chapter ? '#work/insta360' : '#home';
-      showDevice(first ? 'desktop' : 'mobile');
+      showDevice(first || desktopBreak ? 'desktop' : 'mobile');
     }
 
     window.addEventListener('message', event => {
