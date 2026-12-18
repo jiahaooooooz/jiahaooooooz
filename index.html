@@ -42,8 +42,8 @@
   </script>
   <link rel="stylesheet" href="home.css?v=0ade79f8">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=ddf86019">
-  <link rel="stylesheet" href="project.css?v=da91a7af">
-  <script defer src="projects.js?v=3f76efbd"></script>
+  <link rel="stylesheet" href="project.css?v=b16e6a7b">
+  <script defer src="projects.js?v=05c44601"></script>
   <script defer src="home.js?v=df18ee06"></script>
   <script defer src="canvas-art.js?v=3c45d741"></script>
   <script defer src="contrast-ink.js?v=af39c334"></script>
@@ -129,7 +129,7 @@
     <div class="project-body" hidden>
       <section class="project-part" aria-labelledby="connect-goals">
         <nav class="part-index" aria-labelledby="connect-goals">
-          <h2 id="connect-goals">多摄模式设置链路升级目标</h2>
+          <h2 id="connect-goals"><span class="part-number">2.1</span> <span>多摄模式设置链路升级目标</span></h2>
           <div class="part-menu">
             <div class="part-links">
               <button type="button" id="background-link" aria-controls="connect-background" aria-current="location"><span class="desktop-only">需求背景</span><span class="phone-only">目标背景</span></button>
@@ -218,7 +218,7 @@
 
       <section class="project-part" aria-labelledby="connect-solutions">
         <nav class="part-index" aria-labelledby="connect-solutions">
-          <h2 id="connect-solutions">解决方案</h2>
+          <h2 id="connect-solutions"><span class="part-number">2.2</span> <span>解决方案</span></h2>
           <div class="part-menu">
             <div class="part-links">
               <button type="button" id="architecture-link" aria-controls="connect-architecture"><span>统一多端架构信息</span></button>
@@ -233,9 +233,11 @@
           <hr>
           <section id="connect-visibility" class="part-topic" aria-labelledby="visibility-link" data-copy-from="connect-challenges"></section>
           <hr>
-          <section id="connect-sync" class="part-topic" aria-labelledby="sync-link" data-copy-from="connect-requirements"></section>
-          <hr>
-          <section class="part-topic" aria-labelledby="sync-link" data-copy-from="connect-strategy"></section>
+          <section id="connect-sync" class="part-topic-group" aria-labelledby="sync-link">
+            <div class="part-topic" data-copy-from="connect-requirements"></div>
+            <hr>
+            <div class="part-topic" data-copy-from="connect-strategy"></div>
+          </section>
         </div>
       </section>
     </div>

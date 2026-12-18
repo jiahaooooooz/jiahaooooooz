@@ -151,6 +151,7 @@ const projects = (() => {
       });
       return { links, index: links.closest(".part-index"), section: links.closest(".project-part"), items };
     });
+    const lastTopic = parts.at(-1)?.items.at(-1)?.topic;
     let activeItem;
     let slide;
     let animation = 0;
@@ -196,6 +197,11 @@ const projects = (() => {
       // A click selects its destination directly, bypassing intervening rules.
       const y = position();
       if (animation || (event?.type === "scroll" && y === lastY)) return;
+      // Drop the temporary scroll room once it is below the viewport again.
+      if (lastTopic?.classList.contains("is-jump-target") &&
+          lastTopic.lastElementChild.getBoundingClientRect().bottom >= innerHeight) {
+        lastTopic.classList.remove("is-jump-target");
+      }
       const scrollingUp = event?.type === "scroll" && y < lastY;
       if (event?.type === "scroll") returningToCover = scrollingUp;
       lastY = y;
@@ -217,6 +223,7 @@ const projects = (() => {
 
     function goTo(part, item) {
       cancelAnimationFrame(animation);
+      if (item.topic === lastTopic) lastTopic.classList.add("is-jump-target");
       select(part, item, true);
       const start = position();
       const inset = parseFloat(getComputedStyle(item.topic).scrollMarginTop);
@@ -267,6 +274,7 @@ const projects = (() => {
     return () => {
       events.abort();
       resize?.disconnect();
+      lastTopic?.classList.remove("is-jump-target");
       slide?.cancel();
       cancelAnimationFrame(animation);
     };

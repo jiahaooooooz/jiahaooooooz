@@ -155,6 +155,7 @@
 :root:not(.is-phone) .project-body .phone-only { display: none; }
 .project-part {
   --section-gap: 128px;
+  --part-end: 176px;
   --reading-top: var(--part-top);
   display: grid;
   /* Reserve at least four characters, the 8px gap and the 20px marker. */
@@ -163,11 +164,10 @@
   gap: var(--margin);
   padding: var(--part-top) var(--right-margin) 0 var(--left-margin);
 }
-/* The sticky rail ends at the final visible row. Keep all the whitespace
-   between chapters outside both sticky containers. */
+/* Keep the previous rail flush with the last row. The next chapter adds
+   its own 68px top inset to the 444px frame gap. */
 :root:not(.is-phone) .project-part + .project-part {
-  margin-top: 256px;
-  padding-top: 0;
+  margin-top: 444px;
 }
 /* Let the departing index pass under the logo without covering the images
    that scroll behind the transparent links in the reading column. */
@@ -193,8 +193,14 @@
   line-height: 1;
   letter-spacing: -0.03em;
 }
-.part-index h2 { font: inherit; }
-.part-index h2, .part-links button > span {
+.part-index h2 {
+  display: flex;
+  gap: var(--margin);
+  min-width: 0;
+  font: inherit;
+}
+.part-number { flex: none; }
+.part-index h2 > span:last-child, .part-links button > span {
   display: block;
   overflow: hidden;
   white-space: nowrap;
@@ -238,24 +244,24 @@
   pointer-events: none;
 }
 .preview-seek .part-links button { transition: none !important; }
-.part-content {
+.part-content, .part-topic-group {
   display: flex;
   flex-direction: column;
   gap: var(--section-gap);
   min-width: 0;
-  container-type: inline-size;
 }
+.part-content { container-type: inline-size; }
 /* Only a wide desktop can opt into rows. Each group must fit in full. */
 :root:not(.is-phone, .is-narrow-desktop) .part-content { container-name: desktop-content; }
 .is-narrow-desktop .part-content .desktop-only { display: none; }
-.part-content > hr {
+.part-content hr {
   position: relative;
   margin: 0;
   height: 0;
   border: 0;
   overflow: visible;
 }
-.part-content > hr::before {
+.part-content hr::before {
   content: "";
   position: absolute;
   inset: -0.5px 0 auto;
@@ -267,17 +273,18 @@
   flex-direction: column;
   gap: 32px;
   overflow-wrap: anywhere;
-  scroll-margin-top: var(--reading-top);
 }
-.is-phone .part-topic:last-child,
-.project-part:last-child .part-topic:last-child { padding-bottom: 128px; }
-/* Give even the last, short topic enough travel to align with the first. */
-.project-part:last-child .part-topic:last-child {
+.part-content > :is(.part-topic, .part-topic-group) { scroll-margin-top: var(--reading-top); }
+.project-part:last-child .part-content > :last-child {
+  padding-bottom: var(--part-end);
+}
+/* Only an explicit jump to the final item needs enough room to pin its top. */
+.part-content > .is-jump-target {
   min-height: calc(var(--work-viewport) - var(--reading-top));
 }
 .topic-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
 .topic-block :is(h3, h4) { font: inherit; }
-.topic-block h3 { color: #A3A3A3; }
+.topic-block h3 { color: #A3A3A3; line-height: 1; }
 .topic-block .justified { text-align: justify; }
 .connect-photos, .connect-problems {
   display: grid;
@@ -350,13 +357,16 @@
 /* The phone index is a single line directly beneath the fixed navigation. */
 .is-phone .project-part {
   --section-gap: 64px;
-  --index-line: 24px;
+  --part-end: 128px;
+  --index-line: 16px;
   --index-height: calc(var(--index-line) + var(--margin));
   --reading-top: calc(var(--header-height) + var(--index-height));
   display: block;
   padding-top: 0;
 }
 .is-phone .project-part:first-child { padding-top: var(--header-height); }
+/* Keep the current heading pinned through the gap until the next pushes it out. */
+.is-phone .project-part:not(:last-child) .part-content { padding-bottom: 256px; }
 .is-phone .part-index {
   top: var(--header-height);
   display: flex;
@@ -365,18 +375,14 @@
   height: var(--index-height);
   padding-bottom: var(--margin);
   background: white;
-  font-size: 16px;
-  line-height: var(--index-line);
-}
-.is-phone .part-index h2 {
-  flex: none;
-  max-width: calc(100% - var(--margin) - 4em);
+  font-size: var(--index-line);
 }
 @media (max-width: 374px) {
   /* Keep the two labels on one 16px line on smaller phones. */
   .is-phone .part-index { gap: 8px; letter-spacing: -0.05em; }
 }
 .is-phone .part-menu {
+  flex: 1 0 4em;
   min-width: 0;
   margin: 0;
   overflow: hidden;
