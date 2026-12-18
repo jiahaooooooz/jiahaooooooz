@@ -397,19 +397,8 @@
   padding-top: 0;
 }
 .is-phone .project-part:first-child { padding-top: var(--header-height); }
-/* Keep the current heading pinned through both sides of the inset rule. */
+/* Include the 256px chapter gap in the outgoing chapter so its heading stays pinned. */
 .is-phone .project-part:not(:last-child) .part-content { padding-bottom: calc(2 * var(--rule-gap)); }
-.is-phone .project-part + .project-part { position: relative; }
-.is-phone .project-part + .project-part::after {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--rule-gap) - 0.5px) var(--right-margin) auto var(--left-margin);
-  height: 1px;
-  background: url("assets/story/line.svg") center / 100% 1px no-repeat;
-  /* Rasterize the hairline before the preview scales the whole iframe. */
-  transform: translateZ(0);
-  pointer-events: none;
-}
 .is-phone .part-index {
   top: var(--header-height);
   display: flex;
