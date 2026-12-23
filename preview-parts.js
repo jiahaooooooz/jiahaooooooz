@@ -4,10 +4,9 @@ window.addEventListener("load", async () => {
   const chapters = Array.from(body.querySelectorAll(".project-part"));
   const params = new URLSearchParams(location.search);
 
-  // Wait for the two font decisions so the preview starts at the same
-  // paragraph even when opening from a cold local file cache.
+  // The later chapters load on approach. Only the first sets the initial offset.
   const deadline = performance.now() + 1800;
-  while (chapters.slice(0, 2).some(part => !part.dataset.type) && performance.now() < deadline) {
+  while (!chapters[0].dataset.type && performance.now() < deadline) {
     await new Promise(requestAnimationFrame);
   }
   if (body.hidden) return;

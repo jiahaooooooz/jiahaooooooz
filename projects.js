@@ -10,13 +10,6 @@ const projects = (() => {
   let sections;
   let navigation;
 
-  // Copy only the placeholder blocks, before lazy loading and contrast sampling.
-  // Each chapter owns its headings and anchors.
-  for (const topic of document.querySelectorAll(".part-topic[data-copy-from]")) {
-    const source = document.getElementById(topic.dataset.copyFrom);
-    topic.append(...Array.from(source.children, block => block.cloneNode(true)));
-  }
-
   for (const cover of document.querySelectorAll(".project-cover[data-route]")) {
     const next = cover.nextElementSibling;
     views.set(cover.dataset.route, {
@@ -92,18 +85,20 @@ const projects = (() => {
     }
   }
 
-  function prepareSection(section) {
-    // A chapter may use picture sources, a video poster and/or a video source.
-    for (const media of section.querySelectorAll("[data-srcset], [data-poster], [data-src]")) {
+  const lazySource = "[data-srcset], [data-poster], [data-src]";
+  function prepareMedia(element) {
+    // Load the sources of a picture or video together with its visible element.
+    for (const media of [element, ...element.querySelectorAll(lazySource)]) {
       for (const key of ["srcset", "poster", "src"]) {
         if (!media.dataset[key]) continue;
         media.setAttribute(key, media.dataset[key]);
         delete media.dataset[key];
       }
     }
-    for (const video of section.querySelectorAll("video")) {
-      if (!video.currentSrc && video.querySelector("source[src]")) video.load();
-    }
+    if (element.matches("video") && !element.currentSrc && element.querySelector("source[src]")) element.load();
+  }
+
+  function prepareSection(section) {
     if (section.dataset.type === "ready") return;
     prepareFonts(section).then(ready => {
       const rect = section.getBoundingClientRect();
@@ -113,26 +108,51 @@ const projects = (() => {
   }
 
   function watchBody(body) {
-    if (!body) return;
+    if (!body) return null;
+    const media = new Set(Array.from(body.querySelectorAll(lazySource), el => el.closest("picture, video") || el));
     if (!window.IntersectionObserver) {
       Array.from(body.children).forEach(prepareSection);
-      return;
+      media.forEach(prepareMedia);
+      return null;
+    }
+    const nearby = new Set();
+    function load(element) {
+      observer.unobserve(element);
+      nearby.delete(element);
+      media.delete(element);
+      prepareMedia(element);
+    }
+    function resume() {
+      if (!navigation?.jumping) nearby.forEach(load);
     }
     // Scope the preload margin to the work's own viewport. An implicit
     // top-level root clips the margin at the edge of the preview iframe.
-    sections = new IntersectionObserver(entries => {
+    const observer = new IntersectionObserver(entries => {
+      if (body.hidden) return;
       for (const entry of entries) {
-        if (!entry.isIntersecting || body.hidden) continue;
-        sections.unobserve(entry.target);
-        prepareSection(entry.target);
+        const target = entry.target;
+        if (target.parentElement === body) {
+          if (entry.isIntersecting) {
+            observer.unobserve(target);
+            prepareSection(target);
+          }
+        } else if (media.has(target)) {
+          if (entry.isIntersecting) nearby.add(target);
+          else nearby.delete(target);
+        }
       }
+      resume();
     }, { root: isIphone ? body : document, rootMargin: "800px 0px" });
-    for (const section of body.children) {
-      // The placeholder reuses the same images. Warm its new headings before
-      // a direct jump, while keeping independent chapters lazy.
-      if (section.querySelector("[data-copy-from]")) prepareSection(section);
-      else sections.observe(section);
+    for (const section of body.children) observer.observe(section);
+    for (const element of media) observer.observe(element);
+    // Skip heavy artwork in chapters traversed only during a menu jump.
+    function warmTopic(topic) {
+      const limit = topic.getBoundingClientRect().top + innerHeight + 300;
+      for (const element of media) {
+        if (topic.contains(element) && element.getBoundingClientRect().top < limit) load(element);
+      }
     }
+    return { disconnect: () => observer.disconnect(), warmTopic, resume };
   }
 
   // Keep one source of headings, links and IDs for the desktop and phone menus.
@@ -152,8 +172,6 @@ const projects = (() => {
       part.index.hidden = true;
       headings.append(part.heading);
       menu.append(part.links);
-      const upcoming = part.index.querySelector("template.upcoming-topics");
-      if (upcoming) menu.append(upcoming.content.cloneNode(true));
     }
     // The first section supplies the font. The whole work positions the track.
     parts[0].section.prepend(track);
@@ -287,6 +305,8 @@ const projects = (() => {
     function goTo(part, item) {
       cancelAnimationFrame(animation);
       if (item.topic === lastTopic) lastTopic.classList.add("is-jump-target");
+      prepareSection(part.section);
+      sections?.warmTopic(item.topic);
       select(part, item, true);
       const start = position();
       const inset = parseFloat(getComputedStyle(item.topic).scrollMarginTop);
@@ -298,16 +318,22 @@ const projects = (() => {
         animation = 0;
         // Yield immediately if a wheel, touch, keyboard or scrollbar takes over.
         if (Math.abs(position() - previous) > 1) {
+          sections?.resume();
           followScroll();
           return;
         }
         const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - began) / duration));
-        scroller.scrollTo(0, start + distance * (1 - Math.pow(1 - t, 3)));
+        // Fonts in a preceding chapter can finish loading during a long jump.
+        const destination = position() + item.topic.getBoundingClientRect().top - inset;
+        scroller.scrollTo(0, start + (destination - start) * (1 - Math.pow(1 - t, 3)));
         previous = position();
         if (t < 1) animation = requestAnimationFrame(step);
         // Keep the clicked label selected, but synchronize any other index
         // crossed during the jump before the reader can scroll back.
-        else followScroll(null, part);
+        else {
+          sections?.resume();
+          followScroll(null, part);
+        }
       }
       animation = requestAnimationFrame(step);
     }
@@ -345,7 +371,7 @@ const projects = (() => {
       combined?.remove();
       cancelAnimationFrame(animation);
     }
-    return { disconnect };
+    return { disconnect, get jumping() { return Boolean(animation); } };
   }
 
   const sizeObserver = new ResizeObserver(fit);
@@ -354,6 +380,7 @@ const projects = (() => {
     navigation?.disconnect();
     navigation = null;
     sections?.disconnect();
+    sections = null;
     sizeObserver.disconnect();
     if (active) {
       active.cover.hidden = true;
@@ -379,7 +406,7 @@ const projects = (() => {
       content.dataset.type = ready ? "ready" : "fallback";
       fit();
       // Let the cover get its fonts first, then warm the next visible chapter.
-      watchBody(body);
+      sections = watchBody(body);
     };
     fontDeadline = setTimeout(() => reveal(false), 300);
     prepareFonts(content).then(reveal);

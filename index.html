@@ -29,7 +29,7 @@
         page.classList.toggle("is-phone", mode === "mobile");
         if (params.has("parts")) {
           const preview = document.createElement("script");
-          preview.src = "preview-parts.js?v=69b4473f";
+          preview.src = "preview-parts.js?v=3352825f";
           document.head.append(preview);
         }
       } else if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
@@ -41,12 +41,13 @@
     }
   </script>
   <link rel="stylesheet" href="home.css?v=0ade79f8">
-  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=b5db0e71">
-  <link rel="stylesheet" href="project.css?v=5d0fc73b">
-  <script defer src="projects.js?v=cfa9e7c9"></script>
+  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=9fe8f902">
+  <link rel="stylesheet" href="project.css?v=be34fa99">
+  <link rel="stylesheet" href="insta360.css?v=61444e69">
+  <script defer src="projects.js?v=bd7e7000"></script>
   <script defer src="home.js?v=df18ee06"></script>
   <script defer src="canvas-art.js?v=c7165ade"></script>
-  <script defer src="contrast-ink.js?v=af39c334"></script>
+  <script defer src="contrast-ink.js?v=5360ff5d"></script>
 </head>
 <body>
   <!-- White at or below 70% luma, #1A1A1A above it. -->
@@ -120,7 +121,7 @@
           </section>
           <section aria-labelledby="insta360-overview">
             <h2 id="insta360-overview">概括</h2>
-            <p>影石Insta360创新是全球领先的全景影像品牌。实习期间负责影石Insta360视频会议产品多摄模式设置流程的交互与视觉设计，优化多设备联动体验。完成旗舰相机 X5 的 4 个核心功能图标设计，以及手持云台相机 Luna  Ultra 智能跟踪界面设计与组件适配。累计交付 25+ 项设计需求，参与 3 款配件的功能与界面改版，协助完成 7 款产品的体验走查与可用性测试。</p>
+            <p>影石Insta360创新是全球领先的全景影像品牌。实习期间负责影石Insta360视频会议产品多摄模式设置流程的交互与视觉设计，优化多设备联动体验。完成旗舰相机 X5 的 4 个核心功能图标设计，以及手持云台相机 Luna Ultra 智能跟踪界面设计与组件适配。累计交付 25+ 项设计需求，参与 3 款配件的功能与界面改版，协助完成 7 款产品的体验走查与可用性测试。</p>
           </section>
         </div>
       </div>
@@ -144,7 +145,7 @@
           <section id="connect-background" class="part-topic" aria-labelledby="background-link">
             <div class="topic-block">
               <h3>产品介绍</h3>
-              <p class="justified">Connect 是影石Insta360视频会议产品线首款面向企业的全功能视频会议一体机，适用于中小型会议室。内置钉钉、腾讯、飞书会议软件系统，无需连接个人电脑，即可一键入会。</p>
+              <p>Connect 是影石Insta360视频会议产品线首款面向企业的全功能视频会议一体机，适用于中小型会议室。内置钉钉、腾讯、飞书会议软件系统，无需连接个人电脑，即可一键入会。</p>
               <div class="connect-photos">
                 <div><img width="1440" height="1600" data-src="assets/insta360/connect-room.jpg" decoding="async" fetchpriority="low" alt="会议室内的 Connect 同时展示远程参会人和共享图表"></div>
                 <div><img width="1600" height="900" data-src="assets/insta360/connect-panel.png" decoding="async" fetchpriority="low" alt="通过触控平板操作屏幕下方的 Connect 会议一体机"></div>
@@ -153,8 +154,8 @@
             <div class="topic-block">
               <h3>Connect 产品化版本二期需求</h3>
               <div>
-                <p>在大型会议室/培训室/展示型空间中，单一内置摄像头存在明显局限：<br>覆盖范围有限，难以捕捉多区域发言人特写；会议中发言人切换频繁，人工切换成本高；专业客户（政企/培训/展会）对画面专业度要求高。</p>
-                <p>因此，产品希望通过 Connect + 多 Link 摄像头的方式：<br>构建多机位协同能力；支持智能调度、自动/手动混合控制；推动 Link 设备进入企业会议核心场景。</p>
+                <p>在大型会议室 / 培训室 / 展示型空间中，单一内置摄像头存在明显局限：覆盖范围有限，难以捕捉多区域发言人特写；会议中发言人切换频繁，人工切换成本高；专业客户（政企 / 培训 / 展会）对画面专业度要求高。</p>
+                <p>因此，产品希望通过 Connect + 多 Link 摄像头的方式：构建多机位协同能力；支持智能调度、自动/手动混合控制；推动 Link 设备进入企业会议核心场景。</p>
               </div>
             </div>
           </section>
@@ -162,11 +163,11 @@
           <section id="connect-challenges" class="part-topic" aria-labelledby="challenges-link">
             <div class="topic-block">
               <h3>交互设计角度面临的核心挑战</h3>
-              <p>复杂性增加、设置场景割裂、实时性与安全感冲突、专业能力 VS 易用性</p>
+              <p>复杂性增加｜设置场景割裂｜实时性与安全感冲突｜专业能力 VS 易用性</p>
             </div>
             <div class="topic-block">
               <h3>设计任务拆解</h3>
-              <p>多摄模式管理、布局配置、控制与跟踪、异常与兜底体验</p>
+              <p>多摄模式管理｜布局配置｜控制与跟踪｜异常与兜底体验</p>
             </div>
           </section>
           <hr>
@@ -177,11 +178,11 @@
               <dl class="connect-steps">
                 <div>
                   <dt>操作前</dt>
-                  <dd class="strategy"><img width="20" height="20" data-src="assets/story/eye.svg" alt="">配置可预期</dd>
+                  <dd class="strategy"><img width="20" height="20" data-src="assets/story/eye.svg?v=6b8c6556" alt="">配置可预期</dd>
                 </div>
                 <div>
                   <dt>操作中</dt>
-                  <dd class="strategy"><img width="20" height="20" data-src="assets/story/check.svg" alt="">行为可控、多摄设置可理解</dd>
+                  <dd class="strategy"><img width="20" height="20" data-src="assets/story/check.svg?v=907fe82e" alt="">行为可控、多摄设置可理解</dd>
                 </div>
                 <div>
                   <dt>操作后</dt>
@@ -197,18 +198,18 @@
               <div class="connect-problems">
                 <div>
                   <h4>核心问题一</h4>
-                  <p class="justified">会议一体机涉及屏幕、遥控与平板三个主要交互端，端与端间的交互方式、信息组织逻辑不同，如何保证用户在不同端上管理、配置与调节多摄模式不迷失？</p>
-                  <p class="strategy"><img width="20" height="20" data-src="assets/story/organize.svg" alt="">统一多端架构信息</p>
+                  <p>会议一体机涉及屏幕、遥控与平板三个主要交互端，端与端间的交互方式、信息组织逻辑不同，如何保证用户在不同端上管理、配置与调节多摄模式不迷失？</p>
+                  <p class="strategy"><img width="20" height="20" data-src="assets/story/organize.svg?v=e360ccf5" alt="">统一多端架构信息</p>
                 </div>
                 <div>
                   <h4>核心问题二（遥控）</h4>
-                  <p class="justified">遥控交互不便于多摄模式操作，如何消除用户操作不确定性以及保证布局、切换结果可预期？</p>
-                  <p class="strategy"><img width="20" height="20" data-src="assets/story/eye.svg" alt="">增强配置状态可视性, 弥补硬件反馈缺失</p>
+                  <p>遥控交互不便于多摄模式操作，如何消除用户操作不确定性以及保证布局、切换结果可预期？</p>
+                  <p class="strategy"><img width="20" height="20" data-src="assets/story/eye.svg?v=6b8c6556" alt="">增强配置状态可视性, 弥补硬件反馈缺失</p>
                 </div>
                 <div>
                   <h4>核心问题三（平板）</h4>
-                  <p class="justified">由于技术限制，在摄像头切换路径上平板即时操作并不等于立即出流，如何减少用户对视频流响应的疑虑？</p>
-                  <p class="strategy"><img width="20" height="20" data-src="assets/story/balance.svg" alt="">权衡多设备的设置状态同步与异步</p>
+                  <p>由于技术限制，在摄像头切换路径上平板即时操作并不等于立即出流，如何减少用户对视频流响应的疑虑？</p>
+                  <p class="strategy"><img width="20" height="20" data-src="assets/story/balance.svg?v=d0295e4e" alt="">权衡多设备的设置状态同步与异步</p>
                 </div>
               </div>
             </div>
@@ -222,29 +223,307 @@
           <div class="part-menu">
             <div class="part-links">
               <button type="button" id="architecture-link" aria-controls="connect-architecture"><span>统一多端架构信息</span></button>
-              <button type="button" id="visibility-link" aria-controls="connect-visibility"><span>增强配置状态可视性</span></button>
+              <button type="button" id="visibility-link" aria-controls="connect-visibility"><span>增强遥控配置状态可视性</span></button>
               <button type="button" id="sync-link" aria-controls="connect-sync"><span>权衡多设备设置状态同步与异步</span></button>
             </div>
-            <!-- Desktop-only labels without matching content in the current design. -->
-            <template class="upcoming-topics">
-              <div class="part-links" title="正文待补充">
-                <button type="button" disabled><span>设计稿件</span></button>
-                <button type="button" disabled><span>功能图标设计</span></button>
-                <button type="button" disabled><span>01产品搭建</span></button>
-              </div>
-            </template>
           </div>
         </nav>
-        <!-- Temporary copy from part one. The final two blocks share one index entry. -->
         <div class="part-content">
-          <section id="connect-architecture" class="part-topic" aria-labelledby="architecture-link" data-copy-from="connect-background"></section>
+          <section id="connect-architecture" class="part-topic" aria-labelledby="architecture-link">
+            <div class="topic-block">
+              <h3>设置链路梳理</h3>
+              <p>开会前引导至设置页配置多摄模式（快速调节 / 功能启用 / 模式切换）。</p>
+              <div class="setup-flow before-meeting" role="group" aria-label="会前设置链路">
+                <span class="flow-source">遥控器进入设置</span>
+                <div class="flow-options"><span>进行调节</span><span>麦克风开关</span><span>扬声器调节</span><span>画面调节</span></div>
+                <span class="flow-platform">平台切换</span>
+                <div class="flow-modes">
+                  <span class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/switch.svg" alt="">模式切换<small>l</small></span>
+                  <span class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/settings.svg" alt="">布局与画面配置<small>M</small></span>
+                  <span class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/adjustment.svg" alt="">画面调节<small>S</small></span>
+                </div>
+                <span class="flow-switch">切换内置会议平台</span>
+              </div>
+              <p>开会中由于视频出流限制，不考虑多摄模式手动控制（快速调节/功能启用）。</p>
+              <div class="setup-flow in-meeting" role="group" aria-label="会中控制链路">
+                <span class="flow-source">使用遥控器</span>
+                <div class="flow-options"><span>进行控制</span><span>麦克风开关</span><span>扬声器调节</span><span>会议纪要</span><span>白板</span></div>
+                <div class="flow-modes">
+                  <span class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/gallery.svg" alt="">智能画廊模式切换<small>画廊布局</small></span>
+                  <span class="flow-switch">切换内置会议平台</span>
+                </div>
+              </div>
+            </div>
+            <div class="topic-block">
+              <h3 id="settings-levels">设置信息层级分析</h3>
+              <p>多摄模式设置项较为繁琐。基于对操作路径、层级结构的梳理，重点关注各个层级的信息密度，以此新增多摄模式的操作功能。多摄模式属高频切换项，但用户会议设置一般沿用已设置状态，属于中低频项。</p>
+              <table class="story-table settings-table" aria-labelledby="settings-levels">
+                <thead>
+                  <tr><th scope="col">设置层级</th><th scope="col">信息总量</th><th scope="col">最少步骤</th><th scope="col">信息密度</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">一级设置</th><td data-label="信息总量">6 个类别</td><td data-label="最少步骤">1 步</td><td data-label="信息密度">低</td></tr>
+                  <tr><th scope="row">二级设置</th><td data-label="信息总量">7-12 项功能</td><td data-label="最少步骤">2-3 步</td><td data-label="信息密度">高</td></tr>
+                  <tr><th scope="row">三级设置</th><td data-label="信息总量">操作<span class="desktop-only">页</span> / 设置<span class="desktop-only">项</span></td><td data-label="最少步骤">根据具体功能</td><td data-label="信息密度">中</td></tr>
+                </tbody>
+              </table>
+              <p>因此，开关与入口并在易于访问的二级信息。三级信息需要涉及画面配置与调节，需新增操作规则与样式。</p>
+              <div class="level-comparison">
+                <div class="level-example">
+                  <h4 lang="en"><img width="20" height="20" data-src="assets/insta360/connect/before.svg" alt="">Before</h4>
+                  <div class="level-diagram">
+                    <div><span>一级</span><span>二级</span></div>
+                    <div><span>三级</span></div>
+                  </div>
+                </div>
+                <img class="level-next" width="20" height="20" data-src="assets/insta360/connect/next.svg" alt="">
+                <div class="level-example">
+                  <h4 lang="en"><img width="20" height="20" data-src="assets/insta360/connect/after.svg" alt="">After</h4>
+                  <div class="level-diagram">
+                    <div><span>一级</span><span>二级</span></div>
+                    <div><span>三级</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="topic-block">
+              <h3>解决方案</h3>
+              <h4>模式切换分段控件处理方式</h4>
+              <p>单 / 多摄模式是选项切换，非分类设置属性，只允许从单 / 多选择其一。该应用场景相较于 Tab 形式，单选框（分段控件）形式较为恰当，且该处理方式也适用于平板端。</p>
+              <div class="screen-grid mode-comparison">
+                <img class="story-shot" width="3840" height="2160" data-src="assets/insta360/connect/remote-settings.jpg" decoding="async" fetchpriority="low" alt="遥控端相机设置中的单摄和多摄模式选项">
+                <figure>
+                  <img width="20" height="20" data-src="assets/insta360/connect/incorrect.svg" alt="不推荐">
+                  <img class="story-shot" width="1672" height="192" data-src="assets/insta360/connect/tabs.png" decoding="async" fetchpriority="low" alt="用页签切换单摄和多摄模式">
+                  <figcaption>Tab 一般展示同层级但不同类别的内容，也起信息收纳的作用。在模式切换的场景下容易引起用户迷失当前应用模式。</figcaption>
+                </figure>
+                <figure>
+                  <img width="20" height="20" data-src="assets/insta360/connect/correct.svg" alt="推荐">
+                  <img class="story-shot" width="1672" height="472" data-src="assets/insta360/connect/segmented-control.png" decoding="async" fetchpriority="low" alt="用分段控件单选当前模式">
+                  <figcaption>分段控件通常用于在多个选项中进行切换。默认情况下会选择一个选项，指示当前状态。因此，单选框在这一场景表意更加清晰。</figcaption>
+                </figure>
+              </div>
+              <h4>遥控端</h4>
+              <div class="screen-grid remote-screens">
+                <figure>
+                  <img class="story-shot" width="3840" height="2160" data-src="assets/insta360/connect/remote-settings.jpg" decoding="async" fetchpriority="low" alt="一级导航与相机设置列表">
+                  <figcaption>
+                    <div><p>一级菜单</p><p>所有设置分类</p></div>
+                    <div>
+                      <p>二级菜单</p>
+                      <p>一级菜单下所有的设置项</p>
+                      <p>未接入其他摄像头，默认可显示多摄模式选项，引导用户付费购买完整配件设备。主机接入多摄像头设备多摄模式可选择，并显示画面布局入口。</p>
+                    </div>
+                  </figcaption>
+                </figure>
+                <figure>
+                  <img class="story-shot" width="3840" height="2160" data-src="assets/insta360/connect/remote-layout.jpg" decoding="async" fetchpriority="low" alt="三级菜单中的多摄画面布局和摄像头切换">
+                  <figcaption>
+                    <div>
+                      <p>三级菜单</p>
+                      <p>二级菜单的具体执行页</p>
+                      <p>优先前置画面布局高频设置项。由于摄像头切换状态与布局显示强绑定，「切换摄像头」操作项可作为单选按钮叠加至显示画面。</p>
+                    </div>
+                  </figcaption>
+                </figure>
+                <figure>
+                  <img class="story-shot" width="3840" height="2160" data-src="assets/insta360/connect/remote-adjustment.jpg" decoding="async" fetchpriority="low" alt="遥控端画面预览及方向和缩放调节键">
+                  <figcaption>
+                    <div>
+                      <p>三级菜单</p>
+                      <p>对三级执行页的补充</p>
+                      <p>由于画面调节（方向 / Zoom）属性与遥控操作限制，需要空间布局放大摄像画面与虚拟键，以降低信息接收负担。</p>
+                    </div>
+                  </figcaption>
+                </figure>
+              </div>
+              <h4>平板端</h4>
+              <p>多摄模式设置链路同遥控端一致，部分功能根据平板操作属性做简化步骤处理。</p>
+              <div class="screen-grid tablet-screens">
+                <figure>
+                  <img class="story-shot" width="2560" height="1600" data-src="assets/insta360/connect/tablet-settings.jpg" decoding="async" fetchpriority="low" alt="平板端的相机设置与模式选择">
+                  <figcaption>模式切换在平板操作下可平铺并列选项，以单选按钮与选项文本标签的组合减少切换步骤。</figcaption>
+                </figure>
+                <img class="story-shot" width="2560" height="1600" data-src="assets/insta360/connect/tablet-layout.jpg" decoding="async" fetchpriority="low" alt="平板端多画面布局配置">
+              </div>
+            </div>
+          </section>
           <hr>
-          <section id="connect-visibility" class="part-topic" aria-labelledby="visibility-link" data-copy-from="connect-challenges"></section>
+          <section id="connect-visibility" class="part-topic" aria-labelledby="visibility-link">
+            <div class="topic-block">
+              <h3>布局与画面配置痛点与策略</h3>
+              <p>无光标、逐行落焦｜层级深、步骤多｜反馈弱、切换生效感知模糊</p>
+              <div class="focus-strategies">
+                <p class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/priority.svg" alt="">前置「切换摄像头」功能，优化落焦逻辑</p>
+                <p class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/menu.svg" alt="">下拉菜单 + 选项状态可视</p>
+                <p class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/touch.svg" alt="">以视频流置换逻辑优化遥控切换摄像头操作</p>
+              </div>
+            </div>
+            <div class="topic-block">
+              <h3>解决方案</h3>
+              <div class="screen-grid">
+                <figure>
+                  <img class="story-shot" width="3840" height="2160" data-src="assets/insta360/connect/remote-focus.jpg" decoding="async" fetchpriority="low" alt="切换摄像头和画面调节的焦点顺序">
+                  <figcaption>切换按钮前置，根据从左到右、从上到下的落焦逻辑排列「切换摄像头」与「画面调节」。</figcaption>
+                </figure>
+                <figure>
+                  <img class="story-shot" width="3840" height="2160" data-src="assets/insta360/connect/remote-menu.jpg" decoding="async" fetchpriority="low" alt="下拉选项展示每路摄像头的画面位置">
+                  <figcaption>切换逻辑以菜单选项形式完成。各选项展示配置状态，明晰视频流与画面位配置情况。</figcaption>
+                </figure>
+                <figure>
+                  <img class="story-shot" width="3840" height="2160" data-src="assets/insta360/connect/remote-switch.jpg" decoding="async" fetchpriority="low" alt="勾选目标摄像头并与其他画面位交换视频流">
+                  <figcaption>目标画面位所配置的摄像头显示「勾选」状态，若需更换其他摄像头，可在目标画面位中打开「切换摄像头」下拉菜单，选择已在其他画面位配置的视频流进行置换。</figcaption>
+                </figure>
+              </div>
+            </div>
+          </section>
           <hr>
-          <section id="connect-sync" class="part-topic-group" aria-labelledby="sync-link">
-            <div class="part-topic" data-copy-from="connect-requirements"></div>
-            <hr>
-            <div class="part-topic" data-copy-from="connect-strategy"></div>
+          <section id="connect-sync" class="part-topic" aria-labelledby="sync-link">
+            <div class="topic-block">
+              <h3>多设备信息同步与异步的风险</h3>
+              <p>多摄模式下平板控制交互矛盾在于“用户的注意力焦点”与“信息的流动方向”不匹配。</p>
+              <div class="sync-scene">
+                <img class="story-shot" width="1024" height="574" data-src="assets/insta360/connect/meeting-room.png" decoding="async" fetchpriority="low" alt="会议室的平板控制端和主机大屏">
+              </div>
+            </div>
+            <div class="topic-block">
+              <h3 id="sync-map">同步与异步操作提效地图</h3>
+              <table class="story-table sync-table" aria-labelledby="sync-map">
+                <thead>
+                  <tr><th scope="col">显示场景</th><th scope="col">存在风险</th><th scope="col">应对策略</th><th scope="col">显示信息</th><th scope="col">交互细节</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">同步显示</th>
+                    <td data-label="存在风险"><div><p>操作延迟</p><p>焦点切换冲突</p><p>视频流限制</p></div></td>
+                    <td data-label="应对策略"><div><p>即时视觉反馈</p></div></td>
+                    <td data-label="显示信息"><div><p>多摄像头布局</p><p>摄像头切换结果</p><p>信息消失时机</p></div></td>
+                    <td data-label="交互细节"><div><p>布局画面位同步、操控坐标系与屏幕（主机）画面对齐，不做镜像处理；</p><p>平板确认操作事件后屏幕（主机）应用结果；</p><p>任何一端触发信息消失，消失同步所有设备端。</p></div></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">异步显示</th>
+                    <td data-label="存在风险"><div><p>平板信息过载</p><p>操作结果不可见</p></div></td>
+                    <td data-label="应对策略"><div><p>双态确认规则</p><p>操作可视化同步</p><p>弹窗</p></div></td>
+                    <td data-label="显示信息"><div><p>切换目标摄像头</p><p>toast / 气泡</p></div></td>
+                    <td data-label="交互细节"><div><p>弹窗在手动控制多摄模式下，仅需要在平板（触发端）显示，保证屏幕（主机）画面不被干扰；</p><p>平板操作目标，屏幕（主机）显示可做状态色匹配。例如，平板拖拽切换摄像头，屏幕（主机）同步描边高亮对应的视频流。</p></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="topic-block">
+              <h3>解决方案</h3>
+              <div class="sync-sequence">
+                <h4>电视显示</h4>
+                <img class="story-shot" width="1600" height="900" data-src="assets/insta360/connect/display-before.jpg" decoding="async" fetchpriority="low" alt="切换前的电视画面">
+                <img class="story-shot" width="1600" height="900" data-src="assets/insta360/connect/display-before.jpg" decoding="async" fetchpriority="low" alt="">
+                <img class="story-shot" width="1600" height="900" data-src="assets/insta360/connect/display-before.jpg" decoding="async" fetchpriority="low" alt="">
+                <img class="story-shot" width="1600" height="900" data-src="assets/insta360/connect/display-before.jpg" decoding="async" fetchpriority="low" alt="">
+                <img class="story-shot" width="1600" height="900" data-src="assets/insta360/connect/display-after.jpg" decoding="async" fetchpriority="low" alt="确认后的电视画面">
+                <h4>平板显示</h4>
+                <img class="story-shot" width="2560" height="1600" data-src="assets/insta360/connect/tablet-overview.jpg" decoding="async" fetchpriority="low" alt="画面布局概览">
+                <img class="story-shot" width="2560" height="1600" data-src="assets/insta360/connect/tablet-select.jpg" decoding="async" fetchpriority="low" alt="选择待切换的摄像头">
+                <img class="story-shot" width="2560" height="1600" data-src="assets/insta360/connect/tablet-drag.jpg" decoding="async" fetchpriority="low" alt="拖动至目标画面位">
+                <img class="story-shot" width="2560" height="1600" data-src="assets/insta360/connect/tablet-drop.jpg" decoding="async" fetchpriority="low" alt="放置并确认">
+                <img class="story-shot" width="2560" height="1600" data-src="assets/insta360/connect/tablet-overview.jpg" decoding="async" fetchpriority="low" alt="返回布局概览">
+                <div class="sync-action">
+                  <h4>异步操作</h4>
+                  <p>以双态确认规则，解决因技术限制导致的画面位切换低效的问题。左边区域的平板操作动作在屏幕（主机）不能同步跟随。因此实现平板拖拽移动切换摄像头，可以通过屏幕（主机）显示的高亮画面（描边状态色）跟随平板拖拽时间常亮，表示两端操作对象已一致，让用户清楚即时的操作对象且不影响纯净的会议视频流显示。</p>
+                </div>
+                <div class="sync-result">
+                  <h4>结果</h4>
+                  <p>仅有确认操作事件触发后屏幕（主机）同步应用结果。</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="project-part" aria-labelledby="connect-delivery">
+        <nav class="part-index" aria-labelledby="connect-delivery">
+          <h2 id="connect-delivery"><span class="part-number">2.3</span> <span>需求交付</span></h2>
+          <div class="part-menu">
+            <div class="part-links">
+              <button type="button" id="handoff-link" aria-controls="connect-handoff"><span>设计稿件</span></button>
+            </div>
+          </div>
+        </nav>
+        <div class="part-content">
+          <section id="connect-handoff" class="part-topic" aria-labelledby="handoff-link">
+            <div class="topic-block">
+              <h3>规范设计文档</h3>
+              <div class="design-board">
+                <img class="story-shot" width="4096" height="1323" data-src="assets/insta360/delivery/connect-handoff.png" decoding="async" fetchpriority="low" alt="遥控、平板多摄模式二期的设计规范与交付页面总览">
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="project-part" aria-labelledby="insta360-more">
+        <nav class="part-index" aria-labelledby="insta360-more">
+          <h2 id="insta360-more"><span class="part-number">2.4</span> <span>其他工作内容</span></h2>
+          <div class="part-menu">
+            <div class="part-links">
+              <button type="button" id="icons-link" aria-controls="camera-icons"><span>功能图标设计</span></button>
+              <button type="button" id="products-link" aria-controls="camera-products"><span>01产品搭建</span></button>
+            </div>
+          </div>
+        </nav>
+        <div class="part-content">
+          <section id="camera-icons" class="part-topic" aria-labelledby="icons-link">
+            <div class="topic-block">
+              <h3>以「影调增强」为例</h3>
+              <p>影石Insta360 X5 「影调增强」功能是类似某种滤镜增效，能够自动优化亮度及色彩以及提供最佳的画质表现。</p>
+              <img class="story-shot tone-comparison" width="1520" height="552" data-src="assets/insta360/camera/tone-comparison.png" decoding="async" fetchpriority="low" alt="同一场景关闭与开启影调增强的亮度和色彩对比">
+            </div>
+            <div class="topic-block">
+              <h3>解决方案</h3>
+              <h4>方案探索</h4>
+              <div class="icon-options" role="img" aria-label="影调增强的九款图标探索，首款以黑色背景突出显示">
+                <div><img data-src="assets/insta360/camera/tone-1.svg" alt=""></div>
+                <div><img data-src="assets/insta360/camera/tone-2.svg" alt=""></div>
+                <div><img data-src="assets/insta360/camera/tone-3.svg" alt=""></div>
+                <div><img data-src="assets/insta360/camera/tone-4.svg" alt=""></div>
+                <div><img data-src="assets/insta360/camera/tone-5.svg" alt=""></div>
+                <div><img data-src="assets/insta360/camera/tone-6.svg" alt=""></div>
+                <div><img data-src="assets/insta360/camera/tone-7.svg" alt=""></div>
+                <div><img data-src="assets/insta360/camera/tone-8.svg" alt=""></div>
+                <div>
+                  <div class="stacked-icon">
+                    <img data-src="assets/insta360/camera/tone-9-back.svg" alt="">
+                    <img data-src="assets/insta360/camera/tone-9-front.svg" alt="">
+                    <img data-src="assets/insta360/camera/tone-9-spark.svg" alt="">
+                    <img data-src="assets/insta360/camera/tone-9-star.svg" alt="">
+                  </div>
+                </div>
+              </div>
+              <h4>设计验证</h4>
+              <p>通过率 60.8%｜Top 3 词频：美化、滤镜、AI</p>
+              <div class="icon-survey">
+                <img width="400" height="1284" data-src="assets/insta360/camera/icon-survey.png" decoding="async" fetchpriority="low" alt="影调增强图标的用户识别测试记录">
+              </div>
+            </div>
+            <div class="topic-block">
+              <h3>其他参与设计图标</h3>
+              <div class="icon-wall">
+                <img width="1417" height="1417" data-src="assets/insta360/camera/camera-icons.png" decoding="async" fetchpriority="low" alt="其他相机功能图标的组合展示">
+              </div>
+            </div>
+          </section>
+          <hr>
+          <section id="camera-products" class="part-topic" aria-labelledby="products-link">
+            <div class="topic-block">
+              <h3>X5 头追配件与 Luna Ultra</h3>
+              <div class="product-boards">
+                <div class="design-board">
+                  <img class="story-shot" width="3919" height="4096" data-src="assets/insta360/camera/x5.png" decoding="async" fetchpriority="low" alt="X5 头追配件的界面流程和交互方案">
+                </div>
+                <div class="design-board">
+                  <img class="story-shot" width="4096" height="2949" data-src="assets/insta360/camera/luna-ultra.png" decoding="async" fetchpriority="low" alt="Luna Ultra 手持云台相机的功能界面与组件适配">
+                </div>
+              </div>
+            </div>
           </section>
         </div>
       </section>

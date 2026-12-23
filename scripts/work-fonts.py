@@ -27,7 +27,6 @@ class ProjectText(HTMLParser):
         super().__init__()
         self.stack = []
         self.titles, self.body = set(), set()
-        self.template_titles = set()
         self.covers = {}
 
     def handle_starttag(self, tag, attrs):
@@ -50,10 +49,7 @@ class ProjectText(HTMLParser):
         if self.stack and not {"style", "script", "svg"}.intersection(self.stack):
             heading = bool({"h1", "h2", "h3", "button"}.intersection(self.stack))
             points = {ord(c) for c in text if c not in "\r\n\t"}
-            if heading and "template" in self.stack:
-                self.template_titles.update(points)
-            else:
-                (self.titles if heading else self.body).update(points)
+            (self.titles if heading else self.body).update(points)
             if self.stack[0] == "article":
                 titles, body = self.covers[self.route]
                 (titles if heading else body).update(points)
@@ -87,8 +83,6 @@ def main():
     preloads = {route: [] for route in text.covers}
     cover_titles = set().union(*(titles for titles, _ in text.covers.values()))
     cover_body = set().union(*(body for _, body in text.covers.values()))
-    page_titles = text.titles.copy()
-    text.titles.update(text.template_titles)
     # The variable files already needed at 450 can also render Regular at 330.
     # Only request static Regular files for the rest of the body characters.
     groups = list(shards())
@@ -104,8 +98,7 @@ def main():
                 text.titles.difference_update(points)
                 # A later chapter heading must not promote regular cover text
                 # to a larger variable download on the first screen.
-                # Optional desktop labels must not change body downloads on phones.
-                if (points & cover_body and not points & cover_titles) or not points & page_titles:
+                if points & cover_body and not points & cover_titles:
                     shard_weights = (450,)
             if 330 in shard_weights:
                 text.body.difference_update(points)
@@ -139,9 +132,9 @@ def main():
   font-display: swap;
   unicode-range: {ranges};
 }}""")
-    # Xiaomi's web shards omit U+FF1F. Keep the full-width character and
-    # let the next CJK font render it instead of fetching an entire OTF.
-    missing = (text.titles | text.body) - {ord("？")}
+    # Xiaomi's web shards omit these two full-width punctuation marks.
+    # Keep both with the system CJK fallback instead of fetching an entire OTF.
+    missing = (text.titles | text.body) - {ord("？"), ord("｜")}
     if missing:
         raise SystemExit("Characters outside the supplied fonts: " + "".join(map(chr, sorted(missing))))
     data = ("\n\n".join(rules) + "\n").encode("utf-8")

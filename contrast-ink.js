@@ -83,7 +83,10 @@
         ctx.beginPath();
         ctx.rect(left, top, width, height);
         ctx.clip();
-        drawCover(ctx, image, image.getBoundingClientRect());
+        const style = getComputedStyle(image);
+        ctx.globalAlpha = Number(style.opacity);
+        if (style.objectFit === "fill" && image.naturalWidth) ctx.drawImage(image, left, top, width, height);
+        else drawCover(ctx, image, frame === image ? rect : image.getBoundingClientRect());
         ctx.restore();
       } else {
         const style = getComputedStyle(frame);
@@ -168,11 +171,29 @@
       for (const img of images) img.addEventListener("load", invalidate);
     }
     for (const body of document.querySelectorAll(".project-body")) {
-      surfaces.set(body, Array.from(body.querySelectorAll(".connect-photos img, .strategy"), element => {
+      // A long case study can contain dozens of screens. Only measure surfaces
+      // near the viewport when the transparent navigation needs repainting.
+      const visible = new Set();
+      const entries = new Map();
+      const inView = window.IntersectionObserver && new IntersectionObserver(changes => {
+        for (const { target, isIntersecting } of changes) {
+          if (isIntersecting) visible.add(entries.get(target));
+          else visible.delete(entries.get(target));
+        }
+        schedule();
+      }, { rootMargin: "160px 0px" });
+      surfaces.set(body, visible);
+      const selector = ".connect-photos img, .strategy, .story-shot, .icon-options > div:first-child, .icon-wall";
+      for (const element of body.querySelectorAll(selector)) {
         const image = element instanceof HTMLImageElement ? element : null;
         image?.addEventListener("load", schedule);
-        return { frame: image ? image.parentElement : element, image };
-      }));
+        const frame = element.matches(".connect-photos img") ? element.parentElement : element;
+        const panel = { frame, image };
+        if (inView) {
+          entries.set(frame, panel);
+          inView.observe(frame);
+        } else visible.add(panel);
+      }
     }
     for (const cover of document.querySelectorAll(".project-cover")) {
       observer.observe(cover);

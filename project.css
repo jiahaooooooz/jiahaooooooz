@@ -91,7 +91,12 @@
 /* Match the 79px label column at 16px, and let longer labels expand it. */
 #insta360-view .project-metrics dt { min-inline-size: calc(79em / 16); }
 .project-metrics dd { margin: 0; }
-.project-intro p { margin: 0; text-align: justify; white-space: pre-wrap; }
+.project-intro p { margin: 0; }
+.project-intro p, .part-content {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 :root.is-phone .project-intro { width: 100%; }
 .project-content.is-split .project-intro {
@@ -151,6 +156,9 @@
 }
 .project-body :is(h1, h2, h3, h4, p, dl, dd) { margin: 0; }
 .project-body :is(img, video) { display: block; max-width: 100%; height: auto; }
+/* A translated alt label must not set the height while the icon is still deferred. */
+.project-body img[width="20"][height="20"] { height: 20px; }
+.project-body img[data-src] { visibility: hidden; }
 .is-phone .project-body .desktop-only,
 :root:not(.is-phone) .project-body .phone-only { display: none; }
 .project-part {
@@ -260,11 +268,6 @@
   touch-action: manipulation;
 }
 :root:not(.is-phone) .part-links button[aria-current] { padding-right: 28px; }
-.part-links button:disabled {
-  cursor: default;
-  opacity: 1;
-  -webkit-text-fill-color: currentColor;
-}
 @media (hover: hover) {
   .part-links button:enabled:hover { color: var(--hover-color); }
 }
@@ -286,8 +289,6 @@
 .part-content { grid-column: 2; container-type: inline-size; }
 /* Only a wide desktop can opt into rows. Each group must fit in full. */
 :root:not(.is-phone, .is-narrow-desktop) .part-content { container-name: desktop-content; }
-/* The mobile 2.2 placeholder still uses the two-paragraph version. */
-:is(.is-phone, .is-narrow-desktop) [data-copy-from="connect-background"] br { display: none; }
 .part-content hr {
   position: relative;
   margin: 0;
@@ -306,7 +307,6 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  overflow-wrap: anywhere;
 }
 .part-content > :is(.part-topic, .part-topic-group) { scroll-margin-top: var(--reading-top); }
 .project-part:last-child { padding-bottom: var(--margin); }
@@ -317,7 +317,6 @@
 .topic-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
 .topic-block :is(h3, h4) { font: inherit; }
 .topic-block h3 { color: #A3A3A3; font-weight: var(--heading-weight, 600); }
-.topic-block .justified { text-align: justify; }
 .connect-photos, .connect-problems {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -376,7 +375,7 @@
     width: 1px;
     background: url("assets/story/vertical.svg") repeat-y;
   }
-  .connect-problems .strategy { justify-self: stretch; margin-top: 32px; }
+  .connect-problems .strategy { justify-self: stretch; }
 }
 /* Keep the full label visible even in a very narrow reading column.
    Reserve 52px for the icon, gap and side padding before fitting the text. */
