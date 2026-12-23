@@ -79,7 +79,7 @@
   display: grid;
   gap: var(--margin);
 }
-.project-intro section { display: grid; gap: 4px; }
+.project-intro section { display: grid; gap: var(--margin); }
 .project-metrics {
   display: grid;
   grid-template-columns: max-content max-content;
