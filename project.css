@@ -66,14 +66,13 @@
   display: flex;
   align-items: center;
   margin: 0;
-  line-height: 1;
   font-weight: var(--heading-weight, 600);
   letter-spacing: -0.03em;
 }
-.project-cover h1 { flex-wrap: wrap; gap: var(--margin); font-size: 20px; outline: none; }
+.project-cover h1 { flex-wrap: wrap; gap: var(--margin); font-size: 20px; line-height: 1; outline: none; }
 .project-cover h1 span { max-width: 100%; overflow-wrap: anywhere; }
 .project-cover h1 span:first-child { min-inline-size: 0.6em; }
-.project-cover h2 { font-size: 20px; }
+.project-cover h2 { font-size: 16px; line-height: 1.5; }
 
 .project-intro {
   width: min(100%, 400px);
