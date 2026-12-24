@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 52px;
+  gap: var(--margin);
   max-width: 100%;
 }
 .flow-options, .flow-switch, .flow-modes small { display: none; color: #a3a3a3; }
@@ -12,25 +12,13 @@
 .flow-modes .strategy { flex: none; width: 131px; }
 .before-meeting .strategy:nth-child(2) { width: 178px; }
 .in-meeting .strategy { width: 193px; }
-.flow-platform::after, .flow-modes .strategy::before {
+.flow-source::after {
   content: "";
-  position: absolute;
-  left: 31px;
-  top: -42px;
-  width: 58px;
-  height: 32px;
-  background: url("assets/insta360/connect/flow-down-left.svg") no-repeat;
-}
-.before-meeting .strategy:first-child::before {
-  background-image: url("assets/insta360/connect/flow-down-platform.svg");
-}
-.before-meeting .strategy + .strategy::before { left: 65px; }
-.before-meeting .strategy:nth-child(2)::before {
-  background-image: url("assets/insta360/connect/flow-down-right.svg");
-}
-.in-meeting .strategy::before {
-  left: 39px;
-  background-image: url("assets/insta360/connect/flow-down-gallery.svg");
+  display: block;
+  margin-top: var(--margin);
+  width: 20px;
+  height: 20px;
+  background: url("assets/insta360/connect/flow-down.svg") no-repeat;
 }
 @container (width < 193px) {
   .flow-modes .strategy { font-size: min(16px, (100cqi - 52px) / 8); }
@@ -45,7 +33,7 @@
   }
   .in-meeting { width: 655px; height: 104px; }
   .setup-flow > * { position: absolute; }
-  .flow-platform::after, .flow-modes .strategy::before { content: none; }
+  .flow-source::after { content: none; }
   .flow-switch, .flow-modes small { display: block; }
   .flow-source { top: 68px; }
   .flow-options { left: 162px; top: 0; }
@@ -60,11 +48,11 @@
   .flow-options > span:last-child { min-width: 0; }
   .flow-modes .strategy small {
     position: absolute;
-    top: -26px;
-    left: calc(50% + 14px);
-    transform: translateX(-50%);
+    inset: -26px 0 auto;
+    text-align: center;
     font: inherit;
   }
+  .in-meeting .strategy small { left: 1px; }
   .flow-options > :not(:last-child)::after, .flow-modes > :not(:last-child)::after,
   .flow-options::before, .flow-platform::before, .flow-modes::before, .before-meeting > .flow-switch::before {
     content: "";
@@ -78,20 +66,20 @@
     top: calc(50% - 0.5px);
     left: calc(100% + 10px);
     height: 1px;
-    background-image: url("assets/insta360/connect/branch-muted.svg");
+    background-image: url("assets/insta360/connect/branch-muted.svg?v=a93cb259");
   }
   .before-meeting .flow-modes > :not(:last-child)::after {
-    background-image: url("assets/insta360/connect/branch.svg");
+    background-image: url("assets/insta360/connect/branch.svg?v=8306e34b");
   }
-  .flow-options::before { top: 11.5px; background-image: url("assets/insta360/connect/branch-controls.svg"); }
-  .before-meeting .flow-options::before { height: 69px; background-image: url("assets/insta360/connect/branch-top.svg"); }
+  .flow-options::before { top: 11.5px; background-image: url("assets/insta360/connect/branch-controls.svg?v=86283ef5"); }
+  .before-meeting .flow-options::before { height: 69px; background-image: url("assets/insta360/connect/branch-top.svg?v=4aa56c88"); }
   .flow-platform::before, .in-meeting .flow-modes::before {
     bottom: 11.5px;
-    background-image: url("assets/insta360/connect/branch-bottom.svg");
+    background-image: url("assets/insta360/connect/branch-bottom.svg?v=2c337673");
   }
   .in-meeting .flow-modes::before { bottom: 23.5px; }
-  .before-meeting .flow-modes::before { top: 23.5px; background-image: url("assets/insta360/connect/branch-mode.svg"); }
-  .before-meeting > .flow-switch::before { bottom: 11.5px; background-image: url("assets/insta360/connect/branch-platform.svg"); }
+  .before-meeting .flow-modes::before { top: 23.5px; background-image: url("assets/insta360/connect/branch-mode.svg?v=13f139e4"); }
+  .before-meeting > .flow-switch::before { bottom: 11.5px; background-image: url("assets/insta360/connect/branch-platform.svg?v=452d52fc"); }
 }
 
 /* Table rules sit on the row edges, without adding to the 24px line box. */
@@ -105,7 +93,7 @@
 }
 .story-table tr { background: url("assets/story/line.svg") repeat-x top; }
 .story-table :is(th, td) { text-align: left; font: inherit; vertical-align: top; padding: 16px 0; }
-.story-table tbody tr + tr { background-image: url("assets/insta360/connect/table-row.svg"); }
+.story-table tbody tr + tr { background-image: url("assets/insta360/connect/table-row.svg?v=9c15483a"); }
 .settings-table tbody tr:first-child { background-image: url("assets/insta360/connect/table-header.svg"); }
 .settings-table td:first-of-type { word-break: keep-all; }
 @container (280px <= width < 384px) {
@@ -232,7 +220,7 @@
   background: url("assets/story/line.svg") repeat-x top;
 }
 .remote-screens figcaption > div:first-child:not(:only-child) {
-  background-image: url("assets/insta360/connect/menu-divider.svg");
+  background-image: url("assets/insta360/connect/menu-divider.svg?v=36fb13d6");
   padding-right: 6px;
 }
 .remote-screens figcaption > div:last-child { grid-column: 2; }
