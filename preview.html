@@ -105,7 +105,7 @@
       if (desktopBreak || location.hash === '#mobile-break') chapter = 'break';
       else if (location.hash === '#mobile-text') chapter = 'text';
       else chapter = first ? 'first' : '';
-      route = chapter ? '#work/insta360' : '#home';
+      route = chapter ? '#work/insta360' : location.hash.startsWith('#work/') ? location.hash : '#home';
       showDevice(first || desktopBreak ? 'desktop' : 'mobile');
     }
 

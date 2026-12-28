@@ -1,0 +1,369 @@
+#match-view { --cover-preview: url("assets/match/preview.webp?v=81f876d3"); }
+#match-body figure { margin: 0; }
+.match-intro, .match-profiles, .match-profiles figure, .match-variable, .match-hypotheses,
+.match-challenge, .match-comparison, .match-dimension, .match-path, .match-phone,
+.match-chart, .match-scale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--margin);
+  align-content: start;
+}
+.match-intro {
+  grid-template-columns: minmax(0, 232px) 20px minmax(0, 232px);
+  align-items: center;
+}
+/* Both gestures and the first product example use the same profile image. */
+.match-swipe { position: relative; }
+.match-swipe::before, .match-swipe::after,
+.match-device:is(.horizontal, .vertical) .story-shot::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.match-swipe::before, .match-device:is(.horizontal, .vertical) .story-shot::before {
+  --tip: 10%;
+  --tail: calc(100% - var(--tip));
+  top: 50%;
+  left: 50%;
+  width: 70.92%;
+  aspect-ratio: 400 / 46.188;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, white, transparent 45% 55%, white);
+  clip-path: polygon(0 50%, var(--tip) 0, var(--tip) 41.34%, var(--tail) 41.34%,
+    var(--tail) 0, 100% 50%, var(--tail) 100%, var(--tail) 58.66%,
+    var(--tip) 58.66%, var(--tip) 100%);
+}
+.match-swipe.vertical::before, .match-device.vertical .story-shot::before {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+.match-swipe::after {
+  top: 57.56%;
+  left: 65.54%;
+  width: 26.6%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  background: url("assets/match/hand.png") center / contain no-repeat;
+}
+.match-swipe.vertical::after { top: 49.88%; }
+.match-profiles { grid-template-columns: repeat(2, minmax(0, 232px)); }
+@container (width < 280px) {
+  .match-profiles { grid-template-columns: minmax(0, 232px); }
+  .match-intro { gap: 8px; }
+}
+@container desktop-content (width >= 776px) {
+  .match-lead { font-size: 20px; letter-spacing: -0.02em; }
+  .match-profiles { grid-template-columns: repeat(4, minmax(0, 232px)); }
+}
+
+/* A comparison always changes layout as a group, without moving the sidebar. */
+.match-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  gap: 32px;
+}
+.match-columns > * { position: relative; }
+.match-columns > * + *::before {
+  content: var(--divider, none);
+  position: absolute;
+  inset: 0 auto 0 -16.5px;
+  width: 1px;
+  background: url("assets/story/vertical.svg") repeat-y;
+}
+.match-outcomes { row-gap: var(--margin); }
+.match-hypotheses { justify-items: start; }
+.match-comparison, .match-matrix, .match-path { container-type: inline-size; }
+@container desktop-content (width >= 704px) {
+  .match-variables, .match-outcomes { --columns: 2; --divider: ""; }
+}
+@container desktop-content (width >= 944px) {
+  .match-comparisons, .match-challenges { --columns: 3; --divider: ""; }
+  .match-challenges { row-gap: var(--margin); }
+  .match-challenge { grid-row: span 4; grid-template-rows: subgrid; }
+}
+/* The text above each set of pills shares a row. Keep size containment off
+   those subgrids and measure the three columns from the reading area. */
+@container desktop-content (944px <= width < 1210px) {
+  .match-challenge .strategy {
+    padding-inline: 12px;
+    font-size: min(16px, (100cqi - 64px - 3 * 24px) / 60);
+    line-height: 24px;
+  }
+}
+@container (width < 382px) {
+  .match-hypotheses .strategy, .match-comparison .strategy, .match-challenge .strategy {
+    padding-inline: 12px;
+    line-height: 24px;
+  }
+  .match-hypotheses .strategy { font-size: min(16px, (100cqi - 52px) / 19.5); }
+  .match-comparison .strategy, .match-challenge .strategy {
+    font-size: min(16px, (100cqi - 24px) / 20);
+  }
+}
+
+/* The same gesture and card diagrams appear in the method and result sections. */
+.match-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 160px));
+  gap: var(--margin);
+  justify-content: space-between;
+  align-items: center;
+}
+.match-phone { text-align: center; }
+.match-device {
+  --panel: #1a1a1a;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 160 / 325.11;
+  border-radius: 12.5% / 6.15%;
+  box-shadow: inset 0 0 0 1px var(--panel);
+}
+.match-device.is-muted { --panel: #a3a3a3; }
+.match-device .story-shot {
+  position: relative;
+  width: 90%;
+  height: 73.821%;
+  border-radius: 8.333% / 5%;
+  background: var(--panel);
+}
+.match-device.stack::before {
+  content: "";
+  position: absolute;
+  top: 8.3%;
+  width: 85%;
+  height: 69.72%;
+  border-radius: 8.824% / 5.294%;
+  background: var(--panel);
+}
+.match-device.stack .story-shot { border: min(4px, 1cqi) solid white; }
+.match-device:is(.horizontal, .vertical) .story-shot::before {
+  --tip: 20%;
+  width: 69.444%;
+  aspect-ratio: 100 / 23.094;
+}
+.match-device:is(.horizontal, .vertical) .story-shot::after {
+  content: "";
+  position: absolute;
+  top: 65.58%;
+  left: 74.46%;
+  width: 36.53%;
+  height: 23.333%;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  background: url("assets/match/hand.png") center / 122.58% 115.15% no-repeat;
+}
+
+/* The image and its notes stay side by side, including on phones. */
+.match-study, .match-study thead, .match-study tbody { display: block; }
+.match-study tr {
+  display: grid;
+  /* Hold the notes at 208px down to a 320px phone (64px image + 16px gap). */
+  grid-template-columns: minmax(0, 1fr) min(208px, max(60%, 100% - 80px));
+  gap: var(--margin);
+  padding-block: var(--margin);
+}
+.match-study :is(td, th) { min-width: 0; padding: 0; }
+.match-study img { aspect-ratio: 16 / 9; overflow: hidden; }
+.match-task {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  height: 100%;
+}
+.match-task span:last-child { color: #a3a3a3; }
+/* A 440px phone has 408px for the table after the two 16px page margins. */
+@container (width > 408px) {
+  .match-task {
+    padding-left: var(--margin);
+    background: url("assets/story/vertical.svg") repeat-y;
+  }
+}
+@container (width >= 544px) {
+  .match-study tr { grid-template-columns: max(320px, (100% - 32px) / 3) minmax(0, 1fr); }
+}
+@container desktop-content (width >= 640px) {
+  .match-task {
+    /* Preserve a full line for the last two notes as the table narrows. */
+    margin-left: calc(var(--step) * min((100% - 110px) / 7, (100% - 174px) / 6));
+  }
+}
+
+/* All three plots share 64px ticks. Only the left and bottom axes are black. */
+.match-legend, .match-legend span, .match-strength, .match-strength span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.match-legend { gap: var(--margin); flex-wrap: wrap; }
+.match-scale { --gutter: 49px; padding-left: var(--gutter); }
+.match-legend span::before, .match-strength i {
+  content: "";
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+}
+.match-legend span + span::before { background: currentColor; }
+.match-strength i:nth-of-type(2) { color: #a3a3a3; }
+.match-strength i:last-child { color: #ccc; }
+.match-plot { position: relative; }
+.match-plot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-left: 1px solid #1a1a1a;
+  border-bottom: 1px solid #1a1a1a;
+}
+.match-gridline {
+  position: relative;
+  display: block;
+  height: 64px;
+}
+.match-gridline::before {
+  content: "";
+  display: block;
+  height: 1px;
+  background: #ccc;
+}
+.match-gridline span, .match-low {
+  position: absolute;
+  left: calc(-1 * var(--gutter));
+  top: -12px;
+  white-space: nowrap;
+}
+.match-low { top: calc(100% - 12px); }
+.match-direction { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+/* Percent x coordinates track the plot width. The y scale, strokes and dots
+   stay in CSS pixels at every width, including on narrow screens. */
+.match-traces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.match-traces line { stroke: currentColor; }
+.match-traces .flat { fill: white; stroke: currentColor; stroke-width: 3; }
+.match-point {
+  --offset: 0px;
+  --distance: 12px;
+  position: absolute;
+  top: calc(var(--y) + var(--distance));
+  left: calc(var(--x) + var(--offset));
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+.match-point.vertical-flat { --x: 10%; --y: 96px; }
+.match-point.horizontal-flat { --x: 30%; --y: 128px; }
+.match-point.horizontal-stack { --x: 50%; --y: 32px; }
+.match-point.vertical-stack { --x: 90%; --y: 224px; }
+.match-time {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  position: relative;
+  text-align: center;
+}
+.match-time span:last-child { position: absolute; right: 0; }
+@container (width < 1180px) {
+  .match-time span:last-child { position: static; grid-column: 1 / -1; text-align: right; margin-top: 8px; }
+}
+@container (width < 640px) {
+  .summary .match-scale { --gutter: 32px; }
+  .match-point.horizontal-stack { --distance: -24px; --offset: 64px; }
+  .match-point.vertical-flat { --distance: -60px; --offset: max(0px, 39.2px - 10cqi); }
+  .match-point.vertical-stack { --offset: min(0px, 10cqi - 39.2px); }
+}
+
+/* All ten phones share a width, reserving room for the widest operator group. */
+.match-comparison .match-pair, .match-matrix {
+  --phone-width: min(160px, (100% - 78px) / 2);
+}
+.match-comparison { text-align: center; }
+.match-comparison .match-pair {
+  width: 100%;
+  grid-template-columns: var(--phone-width) 32px var(--phone-width);
+  column-gap: 0;
+}
+.match-comparison .combined {
+  grid-template-columns: var(--phone-width) 16px var(--phone-width) 20px;
+}
+.match-operator {
+  display: grid;
+  gap: 2px;
+  justify-content: center;
+  white-space: nowrap;
+  height: 64px;
+  grid-template-rows: 24px 24px;
+}
+.match-pair.combined img { margin-bottom: 40px; }
+.match-strength { flex-wrap: wrap; }
+.match-matrix {
+  display: grid;
+  grid-template-columns: var(--phone-width) 1fr var(--phone-width);
+  max-width: 469.33px;
+}
+@container desktop-content (width >= 944px) {
+  /* The same single column as the comparison above, excluding two 32px gutters. */
+  .match-matrix { width: calc((100% - 64px) / 3); }
+}
+.match-dimension .strategy { padding-inline: 0; }
+/* Only the paths stretch. The dots stay round and straddle the 1px inset outlines. */
+.match-connections { position: relative; z-index: 1; }
+.match-connections > svg {
+  position: absolute;
+  top: calc(25% + 24px);
+  left: -.5px;
+  width: calc(100% + 1px);
+  height: calc(50% - 24px);
+}
+.match-connections svg { overflow: visible; }
+.match-connections path { vector-effect: non-scaling-stroke; }
+@container (width < 232px) {
+  .match-comparison .match-pair, .match-matrix { --phone-width: calc((100% - 64px) / 2); }
+  .match-phone figcaption, .match-dimension .strategy, .match-direction,
+  .match-point { font-size: 13px; line-height: 24px; }
+  .match-operator { font-size: 13px; }
+  .match-point.horizontal-stack { --offset: min(50px, 50cqi - 44px); }
+}
+
+/* Conversion = intent + efficiency. Each heading stays with its own sequence. */
+.match-growth {
+  display: grid;
+  gap: var(--margin);
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+.match-equation { align-self: start; }
+.match-node {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px #e5e5e5;
+  white-space: nowrap;
+}
+.match-node img { flex: none; }
+.match-node:nth-child(2), .match-node:nth-child(5) { margin-bottom: 36px; }
+.match-node:nth-child(2)::after, .match-node:nth-child(5)::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + var(--margin));
+  width: 20px;
+  height: 20px;
+  background: url("assets/insta360/connect/flow-down.svg") no-repeat center;
+}
+@container desktop-content (width >= 944px) {
+  .match-growth { grid-template-columns: 1fr 10px 1fr 10px 1fr; }
+  .match-equation { line-height: 48px; }
+}
+@container (width < 362px) {
+  .match-node { padding-inline: 12px; line-height: 24px; font-size: min(16px, (100cqi - 24px) / 16); }
+  .match-node:last-child { font-size: min(16px, (100cqi - 52px) / 17); }
+}
