@@ -231,7 +231,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 .swatches {
   --chip-size: 16px;
   --ring-stroke: 1px;
-  --ring-gap: 2px;
+  --ring-gap: 3px;
   --target-size: calc(var(--row-height) + 2 * var(--inset));
   --pitch: calc((100cqw - var(--target-size) - 1px - 2 * var(--color-gap)) / 9);
   --edge: max(0px, (var(--target-size) - var(--pitch)) / 2);
@@ -435,9 +435,6 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   .empty svg { width: 10px; height: 10px; }
   #formats button { padding-inline: 8px; }
 }
-@container studio (width < 232px) {
-  .swatches { --ring-gap: 1px; }
-}
 
 /* When the examples are below the stage, compact the bars before shrinking
    the board. Full bars require the board width (100vw - 32px) plus 198px. */
@@ -505,7 +502,6 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 @container stage (height < 332px) {
   .tools { --outer-radius: 9px; gap: 0; }
   .cluster { --cluster-gap: 0px; }
-  .colors-row { --color-gap: 0px; }
   .tools .cluster svg { width: 14px; height: 14px; }
   #size { width: 28px; }
   #size span { display: none; }
@@ -513,9 +509,18 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   #sizes { left: 50%; translate: -50% 0; }
   .tools .picker { position: static; }
   .tools { position: relative; }
-  .swatches { --chip-size: clamp(7px, 6cqw, 13px); }
+  /* Keep the border centered by flex, but let the color row contain it
+     when the gaps extend beyond the individual tap targets. */
+  .swatches button { position: static; }
+  .swatches {
+    --compact-chip: min(6cqw, var(--pitch) - var(--ring-gap) - var(--ring-stroke) - 1px);
+    --chip-size: var(--compact-chip);
+  }
+  @supports (width: round(1px, 1px)) {
+    .swatches { --chip-size: round(var(--compact-chip), 1px); }
+  }
   .empty svg { width: min(8px, var(--chip-size) - 2px); height: auto; }
-  .bottom-bar { --key-size: 20px; }
+  .bottom-bar { --outer-radius: 12px; --key-size: 20px; }
   button.primary { gap: 6px; }
   kbd { font-size: 10px; }
   #formats button { padding-inline: 6px; }
