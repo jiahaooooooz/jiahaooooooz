@@ -14,6 +14,7 @@ const projects = (() => {
     const next = cover.nextElementSibling;
     views.set(cover.dataset.route, {
       cover,
+      artwork: cover.querySelector(".cover-photo"),
       content: cover.querySelector(".project-content"),
       body: next?.matches(".project-body") ? next : null
     });
@@ -32,7 +33,16 @@ const projects = (() => {
 
   // Choose the exact same crop when warming a hidden cover and when displaying it.
   function preparePhoto(view, lowPriority = false) {
-    const { cover } = view;
+    const { cover, artwork } = view;
+    if (artwork) {
+      // Keep responsive sources live across resizes and reveal all layers together.
+      const images = cover.querySelectorAll("img[data-srcset]");
+      if (!images.length) return;
+      prepareMedia(artwork);
+      Promise.allSettled(Array.from(images, img => img.decode()))
+        .then(() => artwork.classList.add("is-ready"));
+      return;
+    }
     const header = document.documentElement.classList.contains("is-phone") ? document.querySelector(".site-header").offsetHeight : 0;
     const height = cover.clientHeight || ((isIphone ? Math.max(innerHeight, screen.height) : innerHeight) - header);
     const portrait = cover.dataset.portrait && (cover.clientWidth || innerWidth) <= height * 0.75;
@@ -333,6 +343,8 @@ const projects = (() => {
         else {
           sections?.resume();
           followScroll(null, part);
+          // A keyboard jump to the tool should continue inside the editor.
+          item.topic.querySelector("iframe")?.focus({ preventScroll: true });
         }
       }
       animation = requestAnimationFrame(step);

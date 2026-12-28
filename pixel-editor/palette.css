@@ -1,0 +1,96 @@
+#colors {
+  width: min(212px, 100cqw - 20px);
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  transform-origin: bottom right;
+}
+#saturation {
+  position: relative;
+  height: 124px;
+  border-radius: 10px;
+  background: linear-gradient(transparent, black),
+              linear-gradient(90deg, white, transparent),
+              hsl(var(--hue) 100% 50%);
+  cursor: crosshair;
+  touch-action: none;
+}
+#saturation i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: inset 0 0 1px rgb(0 0 0 / .45), 0 1px 3px rgb(0 0 0 / .32);
+}
+#hue {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 12px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, red, #ff0, #0f0, cyan, blue, #f0f, red);
+  cursor: pointer;
+  touch-action: none;
+}
+#hue::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: hsl(var(--hue) 100% 50%);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .32);
+}
+#hue::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: hsl(var(--hue) 100% 50%);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .32);
+}
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f4f4f4;
+}
+#preview {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--color);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08);
+}
+.color-row label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  height: 100%;
+  color: #404040;
+  font: 14px ui-monospace, Menlo, Consolas, monospace;
+  cursor: text;
+}
+#hex {
+  flex: 1;
+  width: 0;
+  height: 100%;
+  outline: none;
+  text-transform: uppercase;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.color-row:focus-within { box-shadow: inset 0 0 0 1px #c9c9c9; }
+.color-row:has(#hex[aria-invalid=true]) { box-shadow: inset 0 0 0 1px #fd5a41; }
+@media (pointer: coarse) {
+  .color-row label { font-size: 16px; }
+}

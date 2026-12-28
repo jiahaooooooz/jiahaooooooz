@@ -178,7 +178,7 @@ main {
 }
 
 /* The original SVGs are #1a1a1a. Keep them for phones, hover and fallback. */
-:root:not(.is-phone):has(.project-cover:not([hidden])) .nav-link:not(.is-hovered) .normal {
+:root:not(.is-phone):has(.project-cover:not([hidden], .light-cover)) .nav-link:not(.is-hovered) .normal {
   filter: brightness(0) invert(1);
 }
 .nav-ink {

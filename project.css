@@ -57,6 +57,21 @@
 }
 .cover-photo { z-index: -2; object-fit: cover; opacity: 0; }
 .cover-photo.is-ready { opacity: 1; }
+/* Keep both compositions horizontal on tablets and tall desktop windows.
+   Use the whole viewport for the switch, including the phone header. */
+.cover-frame, .pixel-cards {
+  --art-width: 100cqw;
+  --art-height: 100cqh;
+}
+@media (max-width: 540px) and (max-aspect-ratio: 3/4) {
+  .cover-frame, .pixel-cards {
+    --art-width: 100cqh;
+    --art-height: 100cqw;
+    rotate: 90deg;
+  }
+  /* The match artwork's -55.785° gradient turns with the image. */
+  #match-view::before { --shade-angle: 34.215deg; --shade-inset: 0%; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .cover-photo { transition: opacity 160ms ease-out; }
 }
@@ -444,4 +459,70 @@
   .is-phone .part-links.can-slide button {
     transition: transform 300ms cubic-bezier(0.22, 0.68, 0.22, 1), visibility 300ms;
   }
+}
+
+/* 23DPIXEL uses the normal page ink, without a photo tint. */
+.light-cover { background-color: white; }
+.light-cover::before { content: none; background: transparent; }
+.light-cover .project-content { color: inherit; }
+#tools-cover { container-type: size; overflow: clip; }
+
+/* Size the artwork directly so the white edges stay 16px in both layouts. */
+.pixel-cards {
+  --card-edge: 16px;
+  --title-space: 138px;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: var(--art-width);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  /* Keep the full middle card in view even in a letterbox window. */
+  max-width: calc((100cqmin - 2 * var(--card-edge)) * 1920 / 720);
+}
+.pixel-cards img {
+  position: absolute;
+  top: 50%;
+  left: calc(100% * var(--center-x) / 1920);
+  translate: -50% -50%;
+  box-sizing: content-box;
+  border: var(--card-edge) solid white;
+  width: calc(100% * 520 / 1920);
+  /* A centered 440 × 440 print, including on the wider Earth card. */
+  height: calc(100% * 440 / 1080);
+  padding-block: calc(100% * 140 / 1920);
+  object-fit: contain;
+  background: #f4f4f4;
+}
+.pixel-jelly { --center-x: 1793.23; rotate: -10deg; }
+.pixel-alien { --center-x: 1344.83; rotate: 10deg; }
+.pixel-cards .pixel-earth { --center-x: 457.61; width: calc(100% * 540 / 1920); rotate: -30deg; }
+.pixel-dino { --center-x: 960; }
+.pixel-cards .pixel-burger {
+  --center-x: 25.46;
+  rotate: 15deg;
+  /* In portrait the burger extends 9% of the long axis left of center.
+     Give the title its 138px of space even on smaller phones. */
+  top: clamp(40%, 50% + 50cqw - 9cqh - var(--title-space), 50%);
+}
+
+/* Fill the space between the chapter heading and the lower safe area. */
+#tools-view .project-part {
+  --editor-bottom: max(var(--margin), env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--editor-bottom);
+}
+#tools-experiment.is-jump-target { min-height: 0; }
+#pixel-editor {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: calc(var(--work-viewport) - var(--reading-top) - var(--editor-bottom));
+  min-height: 252px;
+}
+@container (width < 500px) {
+  #pixel-editor { min-height: calc(252px + 25cqw + 4px); }
+}
+/* Let the heading scroll clear when a landscape screen cannot fit both
+   the sticky heading and the editor's compact controls below navigation. */
+@media (orientation: landscape) and (height < 360px) {
+  .is-phone #tools-view .part-index { position: static; }
 }

@@ -1,0 +1,427 @@
+:root {
+  --ink: #1a1a1a;
+  --panel: #f4f4f4;
+  --gap: 16px;
+  --thumb: calc((100vh - 3 * var(--gap)) / 4);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: white;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { margin: 0; }
+button, input { color: inherit; font: inherit; border: 0; padding: 0; background: none; }
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: 10px;
+  color: #525252;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .12s, color .12s, transform .1s, box-shadow .12s;
+}
+.stage button:not(:disabled):active { transform: scale(.94); }
+button:disabled { color: #d4d4d4; cursor: default; }
+:focus-visible { outline: 2px solid #007cff; outline-offset: 3px; }
+svg { display: block; flex: none; width: 16px; height: 16px; }
+svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.workspace {
+  display: flex;
+  gap: var(--gap);
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+.stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: var(--panel);
+  container: stage / size;
+  overflow: hidden;
+}
+.examples { display: grid; gap: var(--gap); grid-template-rows: repeat(4, 1fr); width: var(--thumb); }
+.examples button {
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  background: var(--panel);
+  border-radius: 0;
+  overflow: hidden;
+}
+.examples canvas {
+  width: 60%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.examples button:focus-visible { outline-offset: -2px; }
+/* The draw and model controls occupy the same grid cell. Size the column
+   once, allowing for two 16px gaps and the taller two-row mobile tray. */
+.studio {
+  width: min(420px, 100cqw - 32px, 100cqh - 198px);
+  container: studio / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  position: relative;
+}
+.bar, .popup {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.055), 0 2px 5px rgba(0,0,0,.045);
+}
+.bar {
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tools { gap: 8px; }
+.cluster, .swatches { display: flex; }
+.cluster { gap: 4px; flex: 1; min-width: 0; }
+.cluster button { flex: 1; height: 36px; min-width: 0; }
+#tools button[aria-pressed=true], button.primary { background: #181818; color: #fff; }
+.divider { width: 1px; height: 20px; background: #e8e8e8; flex: none; }
+.picker { position: relative; }
+#size {
+  height: 36px;
+  width: 95px;
+  gap: 5px;
+  font: 14px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color: #404040;
+  white-space: nowrap;
+}
+#size span { letter-spacing: -.5px; }
+.picker > button svg { stroke-width: 1.5; color: #737373; transition: transform .16s ease; }
+.picker > button[aria-expanded=true] svg { transform: rotate(180deg); }
+.menu {
+  display: grid;
+  padding: 4px;
+  gap: 2px;
+}
+.menu button {
+  width: 100%;
+  height: 32px;
+  border-radius: 10px;
+  padding: 0 12px;
+  justify-content: space-between;
+  white-space: nowrap;
+  color: #404040;
+}
+#sizes, #thicknesses {
+  font: 14px/1 ui-monospace, Menlo, monospace;
+}
+#sizes {
+  top: calc(100% + 8px);
+  right: 0;
+  width: 144px;
+  transform-origin: top right;
+}
+#thicknesses {
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  width: 92px;
+  transform-origin: top center;
+}
+#thicknesses.above {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom center;
+}
+.picker .menu button:not([aria-pressed=true]) svg { display: none; }
+.picker .menu svg { width: 14px; height: 14px; color: #181818; }
+.menu button:focus-visible {
+  outline: none;
+  background: #f2f2f2;
+}
+.board {
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+}
+#grid, #model {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#grid:focus, #model:focus { outline: none; }
+#grid {
+  cursor: crosshair;
+  border-radius: 8px;
+}
+.board::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.1);
+}
+.bottom-bar {
+  grid-area: 3 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px 140px;
+  gap: 6px;
+  position: relative;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.colors-row, .model-options {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  height: 36px;
+}
+.colors-row { gap: 4px; }
+#presets { flex: 6; }
+#custom { flex: 4; }
+.swatches { min-width: 0; height: 100%; }
+.swatches button {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  border-radius: 8px;
+}
+/* Hit areas fill the row, while the outline stays square around the color. */
+.swatches button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  width: min(100%, 36px);
+  aspect-ratio: 1;
+  border-radius: 30%;
+  box-shadow: inset 0 0 0 1.5px #181818;
+}
+.swatches i {
+  background: var(--color);
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.07);
+}
+.swatches i.white { box-shadow: inset 0 0 0 1px rgba(0,0,0,.13); }
+.swatches i.empty {
+  box-shadow: none;
+  border: 1px dashed #c9c9c9;
+  color: #a0a0a0;
+  display: grid;
+  place-content: center;
+}
+.empty svg { width: 12px; height: 12px; stroke-width: 1.5; }
+button.primary {
+  display: grid;
+  grid-template-columns: minmax(max-content, 90px) 24px;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  gap: 8px;
+  line-height: 1;
+}
+button.primary:disabled { background: #d4d4d4; }
+kbd {
+  height: 24px;
+  width: 24px;
+  background: rgba(255,255,255,.15);
+  border-radius: 5px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font: 11px/1 ui-monospace, Menlo, monospace;
+}
+kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
+.stage.is-ready { cursor: grab; touch-action: none; }
+.stage.is-ready.is-dragging, .stage.is-dragging #model { cursor: grabbing; }
+.model-bar { cursor: default; }
+/* Keep both canvases on the same origin while crossing between flat and 3D. */
+.board::after { transition: opacity .1s ease-out; }
+.tools, .palette { transition: opacity .2s ease .075s, filter .2s ease .075s; }
+.is-model #grid, .is-model .board::after {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .16s cubic-bezier(.16,1,.3,1), visibility 0s .16s;
+}
+.is-model .tools, .is-model .palette {
+  opacity: 0;
+  filter: blur(6px);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .15s cubic-bezier(.16,1,.3,1), filter .16s ease-out, visibility 0s .16s;
+}
+.model-bar { animation: bar-in .26s .14s both; }
+.model-options { color: #525252; }
+.model-options > button, .model-options > .picker, .turn-hint { flex: 1 0 auto; }
+.turn-hint { text-align: center; }
+.model-options > button, .model-options .picker, #thickness { height: 100%; }
+#thickness { width: 100%; gap: 2px; }
+#thickness svg { width: 14px; height: 14px; }
+#formats {
+  left: 50%;
+  translate: -50% 0;
+  width: min(240px, 100vw - 20px);
+  bottom: calc(100% + 12px);
+  transform-origin: bottom center;
+}
+#formats button { height: 36px; color: #181818; font-weight: 500; }
+#formats button span { color: #737373; font-weight: 400; }
+.popup {
+  position: absolute;
+  z-index: 3;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.055), 0 2px 6px rgba(0,0,0,.04), 0 10px 24px rgba(0,0,0,.06);
+  transition: opacity .14s ease, transform .14s ease, filter .14s ease, display .14s allow-discrete;
+}
+.popup[hidden] {
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.95);
+  filter: blur(2px);
+}
+@starting-style {
+  .popup:not([hidden]) { opacity: 0; transform: scale(.94); filter: blur(3px); }
+}
+@keyframes bar-in {
+  from { opacity: 0; filter: blur(6px); }
+  to { opacity: 1; filter: blur(0); }
+}
+.sr-only { position: fixed; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+@media (hover: hover) {
+  .studio button:not(:disabled):not(.primary):not([aria-pressed=true]):hover,
+  .menu button[aria-pressed]:hover { background: #f2f2f2; color: #181818; }
+  button.primary:not(:disabled):hover { background: #333; }
+  .examples button:not(:disabled):hover { background: #e9e9e9; }
+}
+/* Thumbnails use the editor viewport, controls use the actual canvas width. */
+@media (width < 500px), (width < 620px) and (height >= 440px), (aspect-ratio < 2/3) {
+  :root { --thumb: calc((100vw - 3 * var(--gap)) / 4); }
+  .workspace { flex-direction: column; }
+  .examples {
+    width: 100%;
+    height: var(--thumb);
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* Keep all ten swatches and put the action in its own row on smaller stages. */
+@container stage (width < 506px) or (height < 606px) {
+  .bottom-bar {
+    height: 94px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40px 36px;
+    padding-block: 6px;
+  }
+  .colors-row, .model-options { height: 100%; }
+  .bottom-bar > .divider, .turn-hint, .model-options .divider { display: none; }
+  .model-options > button, .model-options > .picker { flex: 1; }
+  .swatches i { width: 18px; height: 18px; }
+  button.primary { grid-template-columns: max-content 24px; padding-inline: 0; }
+}
+@container studio (width < 360px) {
+  .tools { gap: 4px; }
+  .cluster { gap: 1px; }
+  #size { width: 80px; font-size: 13px; gap: 3px; }
+  .swatches i { width: 16px; height: 16px; }
+}
+@container studio (width < 288px) {
+  .tools { gap: 2px; }
+  #size { width: 68px; font-size: 12px; gap: 0; }
+  #size svg { width: 12px; }
+  .colors-row { gap: 2px; }
+  .swatches i { width: 13px; height: 13px; border-radius: 4px; }
+  .empty svg { width: 10px; height: 10px; }
+  #formats button { padding-inline: 8px; }
+}
+
+/* Short windows keep the same 16px clearances even when bar controls compact. */
+@container stage (height < 438px) {
+  .studio { width: min(240px, 100cqw - 24px, 100cqh - 160px); }
+  .tools { height: 40px; padding: 4px; }
+  .cluster button, #size { height: 32px; border-radius: 8px; }
+  .bottom-bar {
+    grid-template-rows: 28px 32px;
+    padding: 4px;
+    gap: 4px;
+    height: 72px;
+  }
+  button.primary { height: 32px; border-radius: 8px; }
+  .swatches button[aria-pressed=true]::after { max-width: 28px; }
+  #thicknesses button { height: min(32px, (100cqh - 110px) / 7); }
+}
+/* A very narrow desktop can still have the portfolio index beside the editor. */
+@container stage (width < 252px) and (height >= 380px) {
+  .studio { width: min(100cqw - 16px, 100cqh - 160px); }
+}
+@container stage (width < 236px) and (height >= 380px) {
+  .studio { width: min(100cqw - 16px, 100cqh - 200px); }
+  .bar { padding: 4px; gap: 2px; font-size: 12px; }
+  .tools {
+    display: grid;
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 26px 26px;
+    height: 62px;
+  }
+  .tools .picker { position: static; grid-column: 1 / -1; justify-self: center; }
+  .cluster button, #size { height: 26px; }
+  .bottom-bar { height: 92px; grid-template-rows: 50px 32px; }
+  .bar .divider { display: none; }
+  .colors-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); }
+  #presets { grid-column: 1 / -1; }
+  #custom { grid-column: 1 / 5; }
+  .swatches button[aria-pressed=true]::after { max-width: 24px; }
+  button.primary { height: 32px; }
+  #sizes { left: 50%; translate: -50% 0; }
+  #formats button { flex-direction: column; justify-content: center; padding: 0; }
+  #formats button span { font-size: 11px; }
+  #thicknesses button { height: min(32px, (100cqh - 142px) / 7); }
+}
+/* Landscape phones can have less than 300px left below the sticky heading. */
+@container stage (height < 380px) {
+  .studio { width: min(220px, 100cqw - 16px, 100cqh - 132px); }
+  .bar { padding: 2px; gap: 2px; border-radius: 11px; font-size: 12px; }
+  .tools { height: 32px; }
+  .cluster button, #size, button.primary { height: 28px; border-radius: 8px; }
+  .bottom-bar { height: 60px; grid-template-rows: 24px 28px; }
+  .model-options > button, .model-options > .picker { flex: 1 0 auto; }
+  .swatches button[aria-pressed=true]::after { max-width: 24px; }
+  #thicknesses { width: 128px; grid-template-columns: repeat(2, 1fr); }
+  #thicknesses button { height: 30px; padding-inline: 9px; }
+}
+@container stage (height < 332px) {
+  .tools, .cluster, .colors-row { gap: 0; }
+  .tools .cluster svg { width: 14px; height: 14px; }
+  #size { width: 28px; }
+  #size span { display: none; }
+  #size::before { content: attr(data-size); }
+  #sizes { left: 50%; translate: -50% 0; }
+  .tools .picker { position: static; }
+  .tools { position: relative; }
+  .swatches i { width: clamp(9px, 6cqw, 13px); height: auto; aspect-ratio: 1; border-radius: 3px; }
+  .empty svg { width: 8px; height: 8px; }
+  .swatches button[aria-pressed=true]::after { box-shadow: inset 0 0 0 1px #181818; }
+  button.primary { grid-template-columns: max-content 20px; gap: 6px; }
+  kbd { width: 20px; height: 20px; font-size: 10px; }
+  #formats button { padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

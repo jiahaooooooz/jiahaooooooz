@@ -67,11 +67,66 @@
       return previews.get(cover);
     }
 
-    function drawCover(ctx, img, box) {
+    function drawCover(ctx, img, box, turned = false) {
       if (!img?.naturalWidth) return;
-      const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+      const width = turned ? box.height : box.width, height = turned ? box.width : box.height;
+      const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
       const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-      ctx.drawImage(img, box.left + (box.width - w) / 2, box.top + (box.height - h) / 2, w, h);
+      ctx.save();
+      ctx.translate(box.left + box.width / 2, box.top + box.height / 2);
+      if (turned) ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.rect(-width / 2, -height / 2, width, height);
+      ctx.clip();
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+
+    // CSS measures a linear gradient along the projection of the whole cover.
+    function coverTint(ctx, box, style) {
+      const angle = parseFloat(style.getPropertyValue("--shade-angle")) * Math.PI / 180;
+      if (!Number.isFinite(angle)) return style.backgroundColor;
+      const inset = parseFloat(style.getPropertyValue("--shade-inset")) / 100;
+      const dx = Math.sin(angle), dy = -Math.cos(angle);
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const r = (Math.abs(dx * box.width) + Math.abs(dy * box.height)) / 2;
+      const gradient = ctx.createLinearGradient(x - r * dx, y - r * dy, x + r * dx, y + r * dy);
+      gradient.addColorStop(inset, "rgba(26, 26, 26, .5)");
+      gradient.addColorStop(1 - inset, "rgba(26, 26, 26, 0)");
+      return gradient;
+    }
+
+    // Read the final CSS geometry once for all three links. Only the cards
+    // reaching the header can change the ink on a tall or very wide window.
+    function measureCards(deck) {
+      const turn = parseFloat(getComputedStyle(deck).rotate) || 0;
+      const bottom = Math.max(...links.map(link => link.y + link.h));
+      const cards = [];
+      for (const img of deck.children) {
+        const rect = img.getBoundingClientRect();
+        if (rect.top > bottom) continue;
+        const style = getComputedStyle(img);
+        const edge = parseFloat(style.borderTopWidth);
+        const size = parseFloat(style.height);
+        const w = parseFloat(style.width), h = size + 2 * parseFloat(style.paddingTop);
+        const angle = turn + (parseFloat(style.rotate) || 0);
+        cards.push({ img, rect, style, w, h, edge, angle, size });
+      }
+      return cards;
+    }
+
+    function drawCards(ctx, cards) {
+      for (const { img, rect, style, w, h, edge, angle, size } of cards) {
+        ctx.save();
+        ctx.translate(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        ctx.rotate(angle * Math.PI / 180);
+        ctx.fillStyle = style.borderTopColor;
+        ctx.fillRect(-w / 2 - edge, -h / 2 - edge, w + 2 * edge, h + 2 * edge);
+        ctx.fillStyle = style.backgroundColor;
+        ctx.fillRect(-w / 2, -h / 2, w, h);
+        if (img.naturalWidth) ctx.drawImage(img, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      }
     }
 
     // Most of the chapter is white. Sample just the photos and dark labels
@@ -110,8 +165,12 @@
       }
       const photo = cover && cover.querySelector(".cover-photo.is-ready");
       const opacity = photo ? Number(getComputedStyle(photo).opacity) : 0;
-      const preview = cover && opacity < 1 && previewFor(cover);
-      const tint = cover && getComputedStyle(cover, "::before").backgroundColor;
+      const cards = photo && paperTop > 0 && photo.matches(".pixel-cards") && measureCards(photo);
+      const frame = cover && cover.querySelector(".cover-frame");
+      const photoBox = frame ? frame.getBoundingClientRect() : box;
+      const turned = frame && getComputedStyle(frame).rotate === "90deg";
+      const preview = cover && opacity < 1 && previewFor(frame || cover);
+      const tint = cover && getComputedStyle(cover, "::before");
       const show = !forcedColors.matches && (home.hidden ? cover && box.bottom > 0 : artworkBox.width > 0);
       for (const { link, ctx, mask, ready, x, y, w, h } of links) {
         const active = Boolean(show && ready);
@@ -124,11 +183,14 @@
         if (cover && paperTop > y) {
           ctx.fillStyle = getComputedStyle(cover).backgroundColor;
           ctx.fillRect(box.left, box.top, box.width, box.height);
-          drawCover(ctx, preview, box);
-          ctx.globalAlpha = opacity;
-          drawCover(ctx, photo, box);
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = tint;
+          if (photoBox.top < y + h && photoBox.bottom > y) {
+            drawCover(ctx, preview, photoBox, turned);
+            ctx.globalAlpha = opacity;
+            if (cards) drawCards(ctx, cards);
+            else drawCover(ctx, photo, photoBox, turned);
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = coverTint(ctx, box, tint);
           ctx.fillRect(box.left, box.top, box.width, box.height);
           // The white page rises through the letters before covering the photo.
           if (paperTop < y + h) {

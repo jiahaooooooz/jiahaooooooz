@@ -1,4 +1,32 @@
-#match-view { --cover-preview: url("assets/match/preview.webp?v=81f876d3"); }
+#match-view {
+  --shade-angle: 45deg;
+  --shade-inset: 14%;
+  background-color: black;
+  container-type: size;
+  overflow: clip;
+}
+/* Keep the backdrop under Safari's toolbar. Only the visible area counts
+   toward the container units used to size and center the four phones. */
+.is-iphone #match-view {
+  padding-bottom: calc(var(--work-screen) - min(100svh, var(--work-viewport)));
+}
+/* Bound the crop by the two artboards, leaving all four phones in view.
+   The small preview and the full photograph share this frame. */
+#match-view .cover-frame {
+  position: absolute;
+  z-index: -2;
+  inset: 50cqh auto auto 50%;
+  translate: -50% -50%;
+  width: min(var(--art-width), var(--art-height) * 904 / 440);
+  height: min(var(--art-height), var(--art-width) * 1080 / 1920);
+  background: black url("assets/match/preview.webp?v=81f876d3") center / cover no-repeat;
+  pointer-events: none;
+}
+#match-view::before {
+  background: linear-gradient(var(--shade-angle), rgb(26 26 26 / 50%) var(--shade-inset),
+    rgb(26 26 26 / 0%) calc(100% - var(--shade-inset)));
+}
+
 #match-body figure { margin: 0; }
 .match-intro, .match-profiles, .match-profiles figure, .match-variable, .match-hypotheses,
 .match-challenge, .match-comparison, .match-dimension, .match-path, .match-phone,
