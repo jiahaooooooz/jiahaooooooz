@@ -247,6 +247,10 @@ kbd {
   align-items: center;
   font: 11px/1 ui-monospace, Menlo, monospace;
 }
+#back kbd {
+  letter-spacing: -.08em;
+  padding-inline-end: .08em; /* Balance the negative spacing after the last letter. */
+}
 kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 .stage.is-ready { cursor: grab; touch-action: none; }
 .stage.is-ready.is-dragging, .stage.is-dragging #model { cursor: grabbing; }
