@@ -203,8 +203,6 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.1);
 }
 .bottom-bar {
-  --key-size: 24px;
-  --key-inset: calc((var(--button-height) - var(--key-size)) / 2);
   --row-height: var(--button-height);
   grid-area: 3 / 1;
   display: grid;
@@ -277,30 +275,8 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   place-content: center;
 }
 .empty svg { width: 12px; height: 12px; stroke-width: 1.5; }
-button.primary {
-  display: grid;
-  grid-template-columns: minmax(max-content, 90px) var(--key-size);
-  height: var(--button-height);
-  padding: 0 var(--key-inset) 0 12px;
-  gap: 8px;
-  line-height: 1;
-}
+button.primary { height: var(--button-height); }
 button.primary:disabled { background: #d4d4d4; }
-kbd {
-  height: var(--key-size);
-  width: var(--key-size);
-  background: rgba(255,255,255,.15);
-  border-radius: max(0px, var(--control-radius) - var(--key-inset));
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  font: 11px/1 ui-monospace, Menlo, monospace;
-}
-#back kbd {
-  letter-spacing: -.08em;
-  padding-inline-end: .08em; /* Balance the negative spacing after the last letter. */
-}
-kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 .stage.is-ready { cursor: grab; touch-action: none; }
 .stage.is-ready.is-dragging, .stage.is-dragging #model { cursor: grabbing; }
 .model-bar { cursor: default; }
@@ -417,7 +393,6 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   .bottom-bar > .divider, .turn-hint, .model-options .divider { display: none; }
   .model-options > button, .model-options > .picker { flex: 1; }
   .swatches { --chip-size: 18px; }
-  button.primary { grid-template-columns: max-content var(--key-size); padding-inline: 0; }
 }
 @container studio (width < 360px) {
   .tools { gap: 4px; }
@@ -520,9 +495,7 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
     .swatches { --chip-size: round(var(--compact-chip), 1px); }
   }
   .empty svg { width: min(8px, var(--chip-size) - 2px); height: auto; }
-  .bottom-bar { --outer-radius: 12px; --key-size: 20px; }
-  button.primary { gap: 6px; }
-  kbd { font-size: 10px; }
+  .bottom-bar { --outer-radius: 12px; }
   #formats button { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
