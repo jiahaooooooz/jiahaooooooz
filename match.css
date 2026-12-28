@@ -277,16 +277,14 @@
   .match-point.vertical-stack { --offset: min(0px, 10cqi - 39.2px); }
 }
 
-/* All ten phones share a width, reserving room for the widest operator group. */
+/* The matrix uses the first comparison column. Only the middle track flexes. */
 .match-comparison .match-pair, .match-matrix {
   --phone-width: min(160px, (100% - 78px) / 2);
-}
-.match-comparison { text-align: center; }
-.match-comparison .match-pair {
-  width: 100%;
-  grid-template-columns: var(--phone-width) 32px var(--phone-width);
+  display: grid;
+  grid-template-columns: var(--phone-width) 1fr var(--phone-width);
   column-gap: 0;
 }
+.match-comparison { text-align: center; }
 .match-comparison .combined {
   grid-template-columns: var(--phone-width) 16px var(--phone-width) 20px;
 }
@@ -294,21 +292,14 @@
   display: grid;
   gap: 2px;
   justify-content: center;
+  color: #a3a3a3;
   white-space: nowrap;
   height: 64px;
   grid-template-rows: 24px 24px;
 }
+.match-operator > span { color: #1a1a1a; }
 .match-pair.combined img { margin-bottom: 40px; }
 .match-strength { flex-wrap: wrap; }
-.match-matrix {
-  display: grid;
-  grid-template-columns: var(--phone-width) 1fr var(--phone-width);
-  max-width: 469.33px;
-}
-@container desktop-content (width >= 944px) {
-  /* The same single column as the comparison above, excluding two 32px gutters. */
-  .match-matrix { width: calc((100% - 64px) / 3); }
-}
 .match-dimension .strategy { padding-inline: 0; }
 /* Only the paths stretch. The dots stay round and straddle the 1px inset outlines. */
 .match-connections { position: relative; z-index: 1; }
