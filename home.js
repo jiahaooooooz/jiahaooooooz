@@ -5,6 +5,8 @@ const artworkFrame = canvas.parentElement;
 const homeView = document.querySelector("#home-view");
 const root = document.documentElement;
 const isIphone = !root.dataset.preview && /iPhone/.test(navigator.userAgent);
+const floatingSafari = isIphone && !navigator.standalone &&
+  Number(navigator.userAgent.match(/\bVersion\/(\d+).* Safari\//)?.[1]) >= 26;
 root.classList.toggle("is-iphone", isIphone);
 const detailView = document.querySelector("#detail-view");
 const detailTitle = document.querySelector("#detail-title");
@@ -336,10 +338,23 @@ function connectCanvas(art) {
   });
 }
 
+// Compact Safari paints behind the floating toolbar, beyond visualViewport.
+// Only use that strip when subtracting the expanded or collapsed bar leaves
+// a plausible portrait status bar. Other layouts use the visible viewport.
+function safariStatusHeight(outsideViewport) {
+  if (!floatingSafari || innerWidth >= innerHeight) return;
+  const tallScreen = screen.height > 2 * screen.width;
+  for (const toolbar of [98, 58]) {
+    const status = outsideViewport - toolbar;
+    if (tallScreen ? status >= 44 && status <= 64 : status === 20) return status;
+  }
+}
+
 let iphoneCoverLayout;
 function sizePageViewport() {
   const isWork = root.classList.contains("is-work");
   const longWork = root.classList.contains("is-long-work");
+  const fullHeight = isIphone ? Math.max(innerHeight, screen.height) : innerHeight;
   if (!longWork) iphoneCoverLayout = null;
   if (isWork) {
     const viewport = window.visualViewport;
@@ -348,14 +363,18 @@ function sizePageViewport() {
       // Never chase the toolbar down. If the page opened with collapsed bars,
       // keep the smaller height once they expand so the last line stays visible.
       const size = [innerWidth, screen.width, screen.height].join("/");
-      if (iphoneCoverLayout?.size === size && visibleHeight >= iphoneCoverLayout.height) return;
-      iphoneCoverLayout = { size, height: visibleHeight };
+      const previous = iphoneCoverLayout?.size === size ? iphoneCoverLayout : null;
+      if (previous && visibleHeight >= previous.height) return;
+      // Only the text area shrinks as the toolbar opens. The artwork stays put.
+      const outside = Math.max(0, fullHeight - visibleHeight);
+      const status = previous?.status ?? safariStatusHeight(outside);
+      iphoneCoverLayout = { size, height: visibleHeight, status };
+      root.style.setProperty("--cover-inset", (status ?? outside) + "px");
     }
     root.style.setProperty("--work-viewport", visibleHeight + "px");
   }
   if (!isIphone) return;
   // Safari can paint the cover beneath its toolbar; keep the text above it.
-  const fullHeight = Math.max(window.innerHeight, window.screen.height);
   const singleScreen = !homeView.hidden || (isWork && !longWork);
   const pageHeight = singleScreen ? fullHeight + "px" : "";
   root.style.height = pageHeight;

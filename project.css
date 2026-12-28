@@ -57,12 +57,21 @@
 }
 .cover-photo { z-index: -2; object-fit: cover; opacity: 0; }
 .cover-photo.is-ready { opacity: 1; }
-/* Keep both compositions horizontal on tablets and tall desktop windows.
-   Use the whole viewport for the switch, including the phone header. */
+/* Size both compositions in the same space below the site navigation.
+   The backdrop still fills the scroll surface, including Safari's toolbar. */
+:is(#match-view, #tools-cover) {
+  container-type: size;
+  overflow: clip;
+  padding-bottom: var(--cover-inset, 0px);
+}
 .cover-frame, .pixel-cards {
+  inset: 50cqh auto auto 50%;
+  translate: -50% -50%;
   --art-width: 100cqw;
   --art-height: 100cqh;
 }
+/* Keep both compositions horizontal on tablets and tall desktop windows.
+   Use the whole viewport for the switch, including the phone header. */
 @media (max-width: 540px) and (max-aspect-ratio: 3/4) {
   .cover-frame, .pixel-cards {
     --art-width: 100cqh;
@@ -465,14 +474,11 @@
 .light-cover { background-color: white; }
 .light-cover::before { content: none; background: transparent; }
 .light-cover .project-content { color: inherit; }
-#tools-cover { container-type: size; overflow: clip; }
 
 /* Size the artwork directly so the white edges stay 16px in both layouts. */
 .pixel-cards {
   --card-edge: 16px;
   --title-space: 138px;
-  inset: 50% auto auto 50%;
-  translate: -50% -50%;
   width: var(--art-width);
   height: auto;
   aspect-ratio: 16 / 9;
