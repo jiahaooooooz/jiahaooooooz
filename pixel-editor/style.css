@@ -230,7 +230,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
    extend into the padding while keeping the visible squares inset. */
 .swatches {
   --chip-size: 16px;
-  --ring-stroke: 2px;
+  --ring-stroke: 1px;
   --ring-gap: 2px;
   --target-size: calc(var(--row-height) + 2 * var(--inset));
   --pitch: calc((100cqw - var(--target-size) - 1px - 2 * var(--color-gap)) / 9);
@@ -434,9 +434,6 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   .swatches { --chip-size: 13px; }
   .empty svg { width: 10px; height: 10px; }
   #formats button { padding-inline: 8px; }
-}
-@container studio (width < 252px) {
-  .swatches { --ring-stroke: 1px; }
 }
 @container studio (width < 232px) {
   .swatches { --ring-gap: 1px; }
