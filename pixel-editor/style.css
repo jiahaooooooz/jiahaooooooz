@@ -2,6 +2,8 @@
   --ink: #1a1a1a;
   --panel: #f4f4f4;
   --gap: 16px;
+  /* 40px tools, 72px tray, two 16px gaps and two 8px outer margins. */
+  --compact-space: 160px;
   --thumb: calc((100vh - 3 * var(--gap)) / 4);
   font: 14px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--ink);
@@ -93,15 +95,15 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   align-items: center;
   justify-content: center;
 }
-.tools { gap: 8px; }
+.tools { --tool-size: 36px; gap: 8px; }
 .cluster, .swatches { display: flex; }
 .cluster { gap: 4px; flex: 1; min-width: 0; }
-.cluster button { flex: 1; height: 36px; min-width: 0; }
+.cluster button { flex: 1; height: var(--tool-size); min-width: 0; }
 #tools button[aria-pressed=true], button.primary { background: #181818; color: #fff; }
 .divider { width: 1px; height: 20px; background: #e8e8e8; flex: none; }
 .picker { position: relative; }
 #size {
-  height: 36px;
+  height: var(--tool-size);
   width: 95px;
   gap: 5px;
   font: 14px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -315,13 +317,41 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 }
 /* Thumbnails use the editor viewport, controls use the actual canvas width. */
 @media (width < 500px), (width < 620px) and (height >= 440px), (aspect-ratio < 2/3) {
-  :root { --thumb: calc((100vw - 3 * var(--gap)) / 4); }
+  :root {
+    --thumb-width: calc((100vw - 3 * var(--gap)) / 4);
+    --thumb: var(--thumb-width);
+  }
   .workspace { flex-direction: column; }
   .examples {
     width: 100%;
     height: var(--thumb);
     grid-template-columns: repeat(4, 1fr);
     grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (width < 500px) and (orientation: portrait) {
+  /* Shorten the example tiles before giving up drawing space. */
+  :root {
+    --thumb: clamp(max(48px, var(--thumb-width) * .75),
+                   100vh - (100vw - 32px) - var(--compact-space) - var(--gap),
+                   var(--thumb-width));
+  }
+  .examples canvas { width: min(60%, var(--thumb) * .67); }
+
+  /* Keep the selected tool square without shrinking its touch target. */
+  #tools button[aria-pressed=true] {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+  #tools button[aria-pressed=true]::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: min(100%, var(--tool-size));
+    aspect-ratio: 1;
+    border-radius: inherit;
+    background: #181818;
   }
 }
 
@@ -355,11 +385,17 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   #formats button { padding-inline: 8px; }
 }
 
-/* Short windows keep the same 16px clearances even when bar controls compact. */
-@container stage (height < 438px) {
-  .studio { width: min(240px, 100cqw - 24px, 100cqh - 160px); }
-  .tools { height: 40px; padding: 4px; }
-  .cluster button, #size { height: 32px; border-radius: 8px; }
+/* When the examples are below the stage, compact the bars before shrinking
+   the board. Full bars require the board width (100vw - 32px) plus 198px. */
+@container stage (height < 438px) or
+  ((252px <= width < 500px) and (width = 100vw) and (height < calc(100vw - 32px + 198px))) {
+  .studio { width: min(240px, 100cqw - 24px, 100cqh - var(--compact-space)); }
+  @media (width < 500px) and (orientation: portrait) {
+    .studio { width: min(420px, 100cqw - 32px, 100cqh - var(--compact-space)); }
+    .swatches i { width: min(16px, 7cqw); height: auto; aspect-ratio: 1; }
+  }
+  .tools { --tool-size: 32px; height: 40px; padding: 4px; }
+  .cluster button, #size { border-radius: 8px; }
   .bottom-bar {
     grid-template-rows: 28px 32px;
     padding: 4px;
@@ -402,8 +438,8 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 @container stage (height < 380px) {
   .studio { width: min(220px, 100cqw - 16px, 100cqh - 132px); }
   .bar { padding: 2px; gap: 2px; border-radius: 11px; font-size: 12px; }
-  .tools { height: 32px; }
-  .cluster button, #size, button.primary { height: 28px; border-radius: 8px; }
+  .tools { --tool-size: 28px; height: 32px; }
+  button.primary { height: 28px; }
   .bottom-bar { height: 60px; grid-template-rows: 24px 28px; }
   .model-options > button, .model-options > .picker { flex: 1 0 auto; }
   .swatches button[aria-pressed=true]::after { max-width: 24px; }
