@@ -301,8 +301,7 @@ button.primary:disabled { background: #d4d4d4; }
 .model-options > button, .model-options > .picker, .turn-hint { flex: 1 0 auto; }
 .turn-hint { text-align: center; }
 .model-options > button, .model-options .picker, #thickness { height: 100%; }
-#thickness { width: 100%; gap: 2px; }
-#thickness svg { width: 14px; height: 14px; }
+#thickness { width: 100%; }
 #formats {
   left: 50%;
   translate: -50% 0;
