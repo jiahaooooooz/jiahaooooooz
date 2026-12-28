@@ -1,6 +1,10 @@
 #colors {
+  --inset: 12px;
+  --field-height: 36px;
+  --preview-size: 16px;
+  --preview-inset: calc((var(--field-height) - var(--preview-size)) / 2);
+  --outer-radius: calc(var(--inset) + var(--preview-inset) + 4px);
   width: min(212px, 100cqw - 20px);
-  padding: 12px;
   display: grid;
   gap: 12px;
   transform-origin: bottom right;
@@ -8,7 +12,7 @@
 #saturation {
   position: relative;
   height: 124px;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   background: linear-gradient(transparent, black),
               linear-gradient(90deg, white, transparent),
               hsl(var(--hue) 100% 50%);
@@ -58,16 +62,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 10px;
-  height: 36px;
-  border-radius: 10px;
+  padding: 0 var(--preview-inset);
+  height: var(--field-height);
+  border-radius: var(--control-radius);
   background: #f4f4f4;
 }
 #preview {
   flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
+  width: var(--preview-size);
+  height: var(--preview-size);
+  border-radius: calc(var(--control-radius) - var(--preview-inset));
   background: var(--color);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08);
 }

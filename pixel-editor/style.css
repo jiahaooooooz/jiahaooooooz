@@ -25,14 +25,14 @@ button, input { color: inherit; font: inherit; border: 0; padding: 0; background
 button {
   cursor: pointer;
   touch-action: manipulation;
-  border-radius: 10px;
+  border-radius: var(--control-radius, 0px);
   color: #525252;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color .12s, color .12s, transform .1s, box-shadow .12s;
+  transition: background-color .12s, color .12s, opacity .1s, box-shadow .12s;
 }
-.stage button:not(:disabled):active { transform: scale(.94); }
+.stage button:not(:disabled):active { opacity: .72; }
 button:disabled { color: #d4d4d4; cursor: default; }
 :focus-visible { outline: 2px solid #007cff; outline-offset: 3px; }
 svg { display: block; flex: none; width: 16px; height: 16px; }
@@ -80,26 +80,47 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   gap: var(--gap);
   position: relative;
 }
+/* Concentric corners share a center: each inset reduces the radius by
+   the same amount. Menus reset these values even inside a compact bar. */
 .bar, .popup {
+  --control-radius: calc(var(--outer-radius) - var(--inset));
   background: #fff;
-  border-radius: 16px;
+  border-radius: var(--outer-radius);
+  padding: var(--inset);
   box-shadow: 0 0 0 1px rgba(0,0,0,.055), 0 2px 5px rgba(0,0,0,.045);
 }
 .bar {
+  --outer-radius: 20px;
+  --inset: 6px;
+  --button-height: 36px;
   z-index: 2;
   width: 100%;
   min-width: 0;
-  padding: 6px;
-  height: 48px;
+  height: calc(var(--button-height) + 2 * var(--inset));
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.tools { --tool-size: 36px; gap: 8px; }
+.tools { --tool-size: var(--button-height); gap: 8px; }
 .cluster, .swatches { display: flex; }
-.cluster { gap: 4px; flex: 1; min-width: 0; }
+.cluster { --cluster-gap: 4px; gap: var(--cluster-gap); flex: 1; min-width: 0; }
 .cluster button { flex: 1; height: var(--tool-size); min-width: 0; }
-#tools button[aria-pressed=true], button.primary { background: #181818; color: #fff; }
+/* Use the same outline for selection, pointer hover and keyboard focus. */
+#tools button, .swatches button { position: relative; isolation: isolate; }
+#tools button::before, .swatches button::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  transition: background-color .12s;
+}
+#tools button::before { height: 100%; border-radius: inherit; }
+#tools button[aria-pressed=true], button.primary { color: #fff; }
+#tools button[aria-pressed=true]::before, button.primary { background: #181818; }
+#tools button:focus-visible, .swatches button:focus-visible { outline: none; }
+#tools button:focus-visible::before, .swatches button:focus-visible::after {
+  outline: 2px solid #007cff;
+}
 .divider { width: 1px; height: 20px; background: #e8e8e8; flex: none; }
 .picker { position: relative; }
 #size {
@@ -114,14 +135,14 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 .picker > button svg { stroke-width: 1.5; color: #737373; transition: transform .16s ease; }
 .picker > button[aria-expanded=true] svg { transform: rotate(180deg); }
 .menu {
+  --outer-radius: 16px;
+  --inset: 4px;
   display: grid;
-  padding: 4px;
   gap: 2px;
 }
 .menu button {
   width: 100%;
   height: 32px;
-  border-radius: 10px;
   padding: 0 12px;
   justify-content: space-between;
   white-space: nowrap;
@@ -158,6 +179,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   width: 100%;
   aspect-ratio: 1;
   position: relative;
+  border-radius: 8px;
 }
 #grid, #model {
   position: absolute;
@@ -170,17 +192,20 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 #grid:focus, #model:focus { outline: none; }
 #grid {
   cursor: crosshair;
-  border-radius: 8px;
+  border-radius: inherit;
 }
 .board::after {
   content: '';
   pointer-events: none;
   position: absolute;
   inset: 0;
-  border-radius: 8px;
+  border-radius: inherit;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.1);
 }
 .bottom-bar {
+  --key-size: 24px;
+  --key-inset: calc((var(--button-height) - var(--key-size)) / 2);
+  --row-height: var(--button-height);
   grid-area: 3 / 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px 140px;
@@ -193,32 +218,45 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   display: flex;
   min-width: 0;
   align-items: center;
-  height: 36px;
+  height: var(--row-height);
 }
-.colors-row { gap: 4px; }
-#presets { flex: 6; }
-#custom { flex: 4; }
-.swatches { min-width: 0; height: 100%; }
+.colors-row {
+  container-type: inline-size;
+  --color-gap: 4px;
+  gap: var(--color-gap);
+  margin-inline: calc(-1 * var(--inset));
+}
+/* Ten colors share nine intervals and one divider. Let touch targets
+   extend into the padding while keeping the visible squares inset. */
+.swatches {
+  --target-size: calc(var(--row-height) + 2 * var(--inset));
+  --pitch: calc((100cqw - var(--target-size) - 1px - 2 * var(--color-gap)) / 9);
+  --edge: max(0px, (var(--target-size) - var(--pitch)) / 2);
+  --corner-offset: calc(var(--row-height) / 2 - var(--control-radius));
+  min-width: 0;
+  height: 100%;
+  justify-content: space-between;
+}
+#presets { flex: 6; margin-inline-start: var(--edge); }
+#custom { flex: 4; margin-inline-end: var(--edge); }
 .swatches button {
   flex: 1;
   min-width: 0;
-  position: relative;
-  border-radius: 8px;
+  max-width: var(--target-size);
 }
-/* Hit areas fill the row, while the outline stays square around the color. */
+/* The chip and its ring stay concentric even at fractional button widths. */
+.swatches button::after { width: min(100%, var(--row-height)); aspect-ratio: 1; }
+.swatches button::after, .swatches i {
+  border-radius: max(0px, 50% - var(--corner-offset));
+}
 .swatches button[aria-pressed=true]::after {
-  content: "";
-  position: absolute;
-  width: min(100%, 36px);
-  aspect-ratio: 1;
-  border-radius: 30%;
   box-shadow: inset 0 0 0 1.5px #181818;
 }
 .swatches i {
+  --chip-size: 16px;
   background: var(--color);
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
+  width: var(--chip-size);
+  height: var(--chip-size);
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.07);
 }
 .swatches i.white { box-shadow: inset 0 0 0 1px rgba(0,0,0,.13); }
@@ -232,18 +270,18 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 .empty svg { width: 12px; height: 12px; stroke-width: 1.5; }
 button.primary {
   display: grid;
-  grid-template-columns: minmax(max-content, 90px) 24px;
-  height: 36px;
-  padding: 0 6px 0 12px;
+  grid-template-columns: minmax(max-content, 90px) var(--key-size);
+  height: var(--button-height);
+  padding: 0 var(--key-inset) 0 12px;
   gap: 8px;
   line-height: 1;
 }
 button.primary:disabled { background: #d4d4d4; }
 kbd {
-  height: 24px;
-  width: 24px;
+  height: var(--key-size);
+  width: var(--key-size);
   background: rgba(255,255,255,.15);
-  border-radius: 5px;
+  border-radius: max(0px, var(--control-radius) - var(--key-inset));
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -310,7 +348,9 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 }
 .sr-only { position: fixed; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 @media (hover: hover) {
-  .studio button:not(:disabled):not(.primary):not([aria-pressed=true]):hover,
+  .studio button:not(:disabled, .primary, [aria-pressed]):hover,
+  #tools button[aria-pressed=false]:hover::before,
+  .swatches button[aria-pressed=false]:hover::after,
   .menu button[aria-pressed]:hover { background: #f2f2f2; color: #181818; }
   button.primary:not(:disabled):hover { background: #333; }
   .examples button:not(:disabled):hover { background: #e9e9e9; }
@@ -338,49 +378,51 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   }
   .examples canvas { width: min(60%, var(--thumb) * .67); }
 
-  /* Keep the selected tool square without shrinking its touch target. */
-  #tools button[aria-pressed=true] {
-    position: relative;
-    isolation: isolate;
-    background: transparent;
+  /* Center the first square in the corner, including when three tools
+     share less than three full button widths. */
+  #tools {
+    container-type: inline-size;
+    justify-content: space-between;
   }
-  #tools button[aria-pressed=true]::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
+  #tools button { max-width: calc(var(--tool-size) + 2 * var(--inset)); }
+  #tools button:first-child {
+    margin-inline-start: max(-1 * var(--inset), (3 * var(--tool-size) + 2 * var(--cluster-gap) - 100cqw) / 5);
+  }
+  #tools button::before {
     width: min(100%, var(--tool-size));
+    height: auto;
     aspect-ratio: 1;
-    border-radius: inherit;
-    background: #181818;
+    border-radius: max(0px, 50% - var(--tool-size) / 2 + var(--control-radius));
   }
 }
 
 /* Keep all ten swatches and put the action in its own row on smaller stages. */
 @container stage (width < 506px) or (height < 606px) {
   .bottom-bar {
+    --row-height: 40px;
     height: 94px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 40px 36px;
-    padding-block: 6px;
+    grid-template-rows: var(--row-height) var(--button-height);
   }
   .colors-row, .model-options { height: 100%; }
   .bottom-bar > .divider, .turn-hint, .model-options .divider { display: none; }
   .model-options > button, .model-options > .picker { flex: 1; }
-  .swatches i { width: 18px; height: 18px; }
-  button.primary { grid-template-columns: max-content 24px; padding-inline: 0; }
+  .swatches i { --chip-size: 18px; }
+  button.primary { grid-template-columns: max-content var(--key-size); padding-inline: 0; }
 }
 @container studio (width < 360px) {
   .tools { gap: 4px; }
-  .cluster { gap: 1px; }
+  .cluster { --cluster-gap: 1px; }
   #size { width: 80px; font-size: 13px; gap: 3px; }
-  .swatches i { width: 16px; height: 16px; }
+  .swatches i { --chip-size: 16px; }
 }
 @container studio (width < 288px) {
-  .tools { gap: 2px; }
+  /* Keep the inner radius within half the width of a narrow tool. */
+  .tools { --outer-radius: 16px; gap: 2px; }
   #size { width: 68px; font-size: 12px; gap: 0; }
   #size svg { width: 12px; }
-  .colors-row { gap: 2px; }
-  .swatches i { width: 13px; height: 13px; border-radius: 4px; }
+  .colors-row { --color-gap: 2px; }
+  .swatches i { --chip-size: 13px; }
   .empty svg { width: 10px; height: 10px; }
   #formats button { padding-inline: 8px; }
 }
@@ -392,18 +434,14 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   .studio { width: min(240px, 100cqw - 24px, 100cqh - var(--compact-space)); }
   @media (width < 500px) and (orientation: portrait) {
     .studio { width: min(420px, 100cqw - 32px, 100cqh - var(--compact-space)); }
-    .swatches i { width: min(16px, 7cqw); height: auto; aspect-ratio: 1; }
+    .swatches i { --chip-size: min(16px, 7cqw); }
   }
-  .tools { --tool-size: 32px; height: 40px; padding: 4px; }
-  .cluster button, #size { border-radius: 8px; }
+  .bar { --outer-radius: 14px; --inset: 4px; --button-height: 32px; }
   .bottom-bar {
-    grid-template-rows: 28px 32px;
-    padding: 4px;
+    --row-height: 28px;
     gap: 4px;
     height: 72px;
   }
-  button.primary { height: 32px; border-radius: 8px; }
-  .swatches button[aria-pressed=true]::after { max-width: 28px; }
   #thicknesses button { height: min(32px, (100cqh - 110px) / 7); }
 }
 /* A very narrow desktop can still have the portfolio index beside the editor. */
@@ -412,8 +450,9 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 }
 @container stage (width < 236px) and (height >= 380px) {
   .studio { width: min(100cqw - 16px, 100cqh - 200px); }
-  .bar { padding: 4px; gap: 2px; font-size: 12px; }
+  .bar { --outer-radius: 14px; --inset: 4px; --button-height: 32px; gap: 2px; font-size: 12px; }
   .tools {
+    --tool-size: 26px;
     display: grid;
     position: relative;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -421,14 +460,22 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
     height: 62px;
   }
   .tools .picker { position: static; grid-column: 1 / -1; justify-self: center; }
-  .cluster button, #size { height: 26px; }
   .bottom-bar { height: 92px; grid-template-rows: 50px 32px; }
   .bar .divider { display: none; }
-  .colors-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); }
-  #presets { grid-column: 1 / -1; }
+  .colors-row {
+    --row-height: 24px;
+    --color-gap: 2px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 1fr);
+    margin-inline: 0;
+  }
+  .swatches { --edge: 0px; --target-size: var(--row-height); }
+  #presets {
+    grid-column: 1 / -1;
+    margin-inline: max(0px, (6 * var(--row-height) - 100cqw) / 10);
+  }
   #custom { grid-column: 1 / 5; }
-  .swatches button[aria-pressed=true]::after { max-width: 24px; }
-  button.primary { height: 32px; }
   #sizes { left: 50%; translate: -50% 0; }
   #formats button { flex-direction: column; justify-content: center; padding: 0; }
   #formats button span { font-size: 11px; }
@@ -437,17 +484,16 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
 /* Landscape phones can have less than 300px left below the sticky heading. */
 @container stage (height < 380px) {
   .studio { width: min(220px, 100cqw - 16px, 100cqh - 132px); }
-  .bar { padding: 2px; gap: 2px; border-radius: 11px; font-size: 12px; }
-  .tools { --tool-size: 28px; height: 32px; }
-  button.primary { height: 28px; }
-  .bottom-bar { height: 60px; grid-template-rows: 24px 28px; }
+  .bar { --outer-radius: 11px; --inset: 2px; --button-height: 28px; gap: 2px; font-size: 12px; }
+  .bottom-bar { --row-height: 24px; height: 60px; gap: 4px; }
   .model-options > button, .model-options > .picker { flex: 1 0 auto; }
-  .swatches button[aria-pressed=true]::after { max-width: 24px; }
   #thicknesses { width: 128px; grid-template-columns: repeat(2, 1fr); }
   #thicknesses button { height: 30px; padding-inline: 9px; }
 }
 @container stage (height < 332px) {
-  .tools, .cluster, .colors-row { gap: 0; }
+  .tools { --outer-radius: 9px; gap: 0; }
+  .cluster { --cluster-gap: 0px; }
+  .colors-row { --color-gap: 0px; }
   .tools .cluster svg { width: 14px; height: 14px; }
   #size { width: 28px; }
   #size span { display: none; }
@@ -455,11 +501,12 @@ kbd svg:not([fill]) { stroke-width: 1.25; width: 14px; height: 14px; }
   #sizes { left: 50%; translate: -50% 0; }
   .tools .picker { position: static; }
   .tools { position: relative; }
-  .swatches i { width: clamp(9px, 6cqw, 13px); height: auto; aspect-ratio: 1; border-radius: 3px; }
-  .empty svg { width: 8px; height: 8px; }
+  .swatches i { --chip-size: clamp(7px, 6cqw, 13px); }
+  .empty svg { width: min(8px, var(--chip-size) - 2px); height: auto; }
   .swatches button[aria-pressed=true]::after { box-shadow: inset 0 0 0 1px #181818; }
-  button.primary { grid-template-columns: max-content 20px; gap: 6px; }
-  kbd { width: 20px; height: 20px; font-size: 10px; }
+  .bottom-bar { --key-size: 20px; }
+  button.primary { gap: 6px; }
+  kbd { font-size: 10px; }
   #formats button { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
