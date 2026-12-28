@@ -285,12 +285,10 @@
   column-gap: 0;
 }
 .match-comparison { text-align: center; }
-.match-comparison .combined {
-  grid-template-columns: var(--phone-width) 16px var(--phone-width) 20px;
-}
 .match-operator {
   display: grid;
   gap: 2px;
+  align-items: center;
   justify-content: center;
   color: #a3a3a3;
   white-space: nowrap;
@@ -298,7 +296,6 @@
   grid-template-rows: 24px 24px;
 }
 .match-operator > span { color: #1a1a1a; }
-.match-pair.combined img { margin-bottom: 40px; }
 .match-strength { flex-wrap: wrap; }
 .match-dimension .strategy { padding-inline: 0; }
 /* Only the paths stretch. The dots stay round and straddle the 1px inset outlines. */
