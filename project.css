@@ -101,7 +101,7 @@
 .project-intro {
   width: min(100%, 400px);
   display: grid;
-  gap: var(--margin);
+  gap: calc(2 * var(--margin));
 }
 .project-intro section { display: grid; gap: var(--margin); }
 .project-metrics {
@@ -163,7 +163,8 @@
   background: transparent;
 }
 .is-iphone .project-body::-webkit-scrollbar { display: none; }
-.is-iphone .project-body::before {
+.is-iphone .project-body[data-route] { height: var(--work-viewport); }
+.is-iphone .project-body:not([data-route])::before {
   content: "";
   display: block;
   height: 100%;
@@ -171,7 +172,7 @@
 }
 .is-iphone .project-body > * { background-color: white; }
 /* Leave the final lines above the browser controls at the scroll limit. */
-.is-iphone .project-body::after {
+.is-iphone .project-body:not([data-route])::after {
   content: "";
   display: block;
   height: calc(var(--work-screen) - var(--work-viewport));
@@ -500,6 +501,10 @@
   margin-right: -16px;
 }
 .work-index-track .next-arrow svg { opacity: 0; }
+.work-index-track .next-work:not(.is-guiding):focus-visible svg { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .work-index-track .is-guiding .next-arrow svg { opacity: 1; }
+}
 @media (hover: hover) {
   /* Keep the hover arrow grey through its fade-out, even as the label resets. */
   .work-index-track .next-work:not(.is-guiding) svg { color: var(--hover-color); }
@@ -507,7 +512,7 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .work-index-track .next-arrow svg { transition: opacity 140ms ease-out, transform 180ms ease-out; }
-  .work-index-track .next-work:not(.is-guiding, :hover) svg { transform: translateX(-5px); }
+  .work-index-track .next-work:not(.is-guiding, :hover, :focus-visible) svg { transform: translateX(-5px); }
 }
 
 /* Retain the phone title as a spacer while the link occupies its slot. */
@@ -607,7 +612,7 @@
   /* Keep the full middle card in view even in a letterbox window. */
   max-width: calc((100cqmin - 2 * var(--card-edge)) * 1920 / 720);
 }
-.pixel-cards img {
+.pixel-cards > :is(img, .pixel-slot) {
   position: absolute;
   top: 50%;
   left: calc(100% * var(--center-x) / 1920);
@@ -634,11 +639,12 @@
 }
 
 /* Fill the space between the chapter heading and the lower safe area. */
-#tools-view .project-part {
+:is(#tools-view, #glass-view) .project-part {
   --editor-bottom: max(var(--margin), env(safe-area-inset-bottom, 0px));
   padding-bottom: var(--editor-bottom);
 }
-#tools-experiment.is-jump-target { min-height: 0; }
+#glass-title { outline: none; }
+:is(#tools-experiment, #glass-experiment).is-jump-target { min-height: 0; }
 #pixel-editor {
   display: block;
   border: 0;

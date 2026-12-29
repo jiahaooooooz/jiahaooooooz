@@ -1,0 +1,561 @@
+"use strict";
+
+(() => {
+  const cover = document.getElementById("glass-cover");
+  const art = cover.querySelector(".glass-art");
+  const title = art.querySelector("img");
+  const summary = cover.querySelector(".project-intro p");
+  const mix = (a, b, t) => a + (b - a) * t;
+  let canvas = art.querySelector("canvas");
+  let layout, renderer, request, clock;
+
+  // Keep the satellite sizes independent of the main lens. Width is
+  // foreshortened as a pane turns between its four slots.
+  const panes = [
+    { w: .395, h: .395, radius: .395, angle: .46, yaw: .87, tint: [ .95, .89, .97 ], frost: .21, prism: .12, depth: .19 },
+    { w: .14, h: .14, radius: .14, angle: -.62, yaw: -.98, tint: [ .89, .92, .91 ], frost: 0, prism: .10, depth: .32 },
+    { w: .306, h: .696, radius: .306, angle: .09, yaw: -.71, tint: [ .90, .92, .91 ], frost: .16, prism: .09, depth: .235 },
+    { w: .28, h: .23, radius: .19, angle: .31, yaw: .57, tint: [ .93, .90, .94 ], frost: .014, prism: .14, depth: .25 }
+  ];
+  const clear = { tint: [ .935, .935, .935 ], frost: 0, prism: .052 };
+
+  // A single Web Animations clock controls all five panes. Page scrolling,
+  // tapping and mouse position never change the phase of the loop.
+  const interval = 4000;
+  const observer = new ResizeObserver(resize);
+  window.buildGlassCover = scene => {
+    scene.steps = panes.length;
+    scene.interval = interval;
+    scene.tracks.push([art, []]);
+    scene.sync = () => {
+      clock = scene.animations[0];
+      schedule();
+    };
+    scene.dispose = () => {
+      cancelAnimationFrame(request);
+      request = clock = layout = null;
+      observer.disconnect();
+      title.removeEventListener("load", resize);
+      canvas.hidden = true;
+    };
+    title.addEventListener("load", resize);
+    observer.observe(art);
+    observer.observe(title);
+    observer.observe(summary);
+    resize();
+  };
+
+  function schedule() {
+    if (!request && clock && layout && !document.hidden && !cover.hidden) {
+      request = requestAnimationFrame(paint);
+    }
+  }
+
+  function resize() {
+    const rect = art.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      layout = null;
+      return;
+    }
+    if (!title.complete || !title.naturalWidth) return;
+    const wide = title.naturalWidth > title.naturalHeight;
+    const w = rect.width, h = rect.height;
+    const word = title.getBoundingClientRect();
+    const scale = Math.min(devicePixelRatio, 2.5, Math.sqrt(3500000 / (w * h)));
+    const width = Math.round(w * scale), height = Math.round(h * scale);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    // The portrait title starts below the header, but the main lens stays
+    // centred on the whole viewport even while switching preview devices.
+    const inset = parseFloat(getComputedStyle(cover).top) + art.offsetTop;
+    const y = (h - inset) / 2;
+    const r = wide ? Math.min(w * .149, h * .286) : Math.min(w * .309, h * .174);
+    const radius = .91 * r; // 70% of the original 1.3r, before breathing.
+    const phone = !wide && (w <= 540 || document.documentElement.classList.contains("is-phone"));
+    const copy = summary.getBoundingClientRect();
+    const above = y - radius, below = h - y - radius;
+    // Shallow the left arc on narrow landscape screens to clear the title.
+    const leftArc = Math.min(.112, Math.max(.01, .25 - 152/w));
+    layout = {
+      w, h, wide, phone, scale,
+      x: w / 2, y, r, radius,
+      // The capsule crosses the part of the summary that overlaps the tall lettering.
+      caption: {
+        x: (Math.max(word.left, copy.left) + copy.right) / 2 - rect.left,
+        y: copy.top - rect.top + copy.height / 2,
+        width: copy.right - Math.max(word.left, copy.left),
+        height: copy.height
+      },
+      word: [word.left - rect.left, word.top - rect.top, word.width, word.height],
+      arcs: phone ? [-.034, .084, .123, -.144] : [-.103, .085, .143, -leftArc],
+      slots: phone ? [[Math.max(.281*w, 144), .685*above], [.84*w, .50*above],
+        [.896*w, h - .80*below], [.14*w, y + .75*r]]
+        : [[Math.min(.30*w, Math.max(.2*w, 126 + .57*r)), .237*h], [.806*w, .203*h], [.855*w, .804*h], [.207*w, .745*h]]
+    };
+    if (!renderer) renderer = start();
+    try {
+      renderer.prepare(layout);
+    } catch {
+      // Keep the loop running even if the browser rejects the SVG texture.
+      renderer = fallback();
+    }
+    schedule();
+  }
+
+  function paint() {
+    request = null;
+    if (!clock || !layout || document.hidden || cover.hidden) return;
+    // Four evenly spaced exchanges per cycle. All idle rotations use whole
+    // frequencies so that the last frame leads into the first without a jump.
+    const step = (clock.currentTime || 0) / interval;
+    const quarter = Math.floor(step);
+    const t = Math.min(1, Math.max(0, (step - quarter - .28) / .48));
+    const fraction = t * t * (3 - 2 * t);
+    const phase = step * Math.PI / 2;
+    const { w, h, x, y, r, slots, wide, phone, word } = layout;
+    // One relaxed breath per turn, smallest as the glass passes overhead.
+    const breath = .5 + .5 * Math.cos(4 * phase - .32);
+    const radius = layout.radius * (1 + .06 * breath);
+    renderer.begin(layout, word);
+    const size = r * (wide ? 1 : .84);
+    const bow = 4 * fraction * (1 - fraction);
+    function drawPane(pane, i) {
+      const a = (i + quarter) % 4, b = (a + 1) % 4;
+      const wobble = phase * (2 + i % 2) + i * 1.52;
+      const side = mix(a === 0 || a === 3 ? 1 : -1, b === 0 || b === 3 ? 1 : -1, fraction);
+      const capsule = i === 2;
+      const reading = phone && capsule ? mix(a >= 2 ? 1 : 0, b >= 2 ? 1 : 0, fraction) : 0;
+      let unit = size * (capsule ? 1.68 : 1.44);
+      if (reading) {
+        // As the capsule turns face-on, bring it forward just enough to
+        // clear the text at the rounded ends. Preserve its aspect ratio.
+        const { width, height } = layout.caption;
+        const fit = Math.max((height + 16) / (2 * pane.w), width / (2 * pane.h - pane.w));
+        unit = mix(unit, Math.min(unit * 1.32, Math.max(unit, fit)), reading ** 3);
+      }
+      const rx = pane.w * unit, ry = pane.h * unit, round = pane.radius * unit;
+      // Roll the panes around their long axis as they cross the shallower
+      // spaces above and below the centre. The broad capsule turns edge-on.
+      const crossing = a % 2 || reading ? 0 : bow*bow;
+      const roll = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, crossing);
+      const yaw = mix(roll, .18 + .07 * Math.sin(wobble), reading);
+      const squeeze = Math.cos(yaw);
+      const depth = pane.depth * Math.min(rx, ry), wall = depth * Math.tan(yaw);
+      const turn = Math.floor((a + 1) / 2) + (a % 2 ? 0 : fraction);
+      let angle = Math.PI * turn + pane.angle * (i === 1 || capsule ? -side : side)
+        + .085 * Math.sin(wobble) * (1 - crossing);
+
+      let dx = mix(slots[a][0], slots[b][0], fraction) - x + size * .093 * Math.sin(wobble);
+      let dy = mix(slots[a][1], slots[b][1], fraction) - y + size * .11 * Math.cos(3 * phase + i * 1.85);
+      if (!phone && pane.h < .3) {
+        const push = Math.max(0, r - .244*h) * 2.2;
+        dy += push * mix(a < 2 ? -1 : 1, b < 2 ? -1 : 1, fraction);
+      }
+      if (phone && pane.h > .3) {
+        // The longer pieces need more room in the lower left than the two
+        // small prisms, which fit in the space above the caption.
+        const lowerLeft = mix(a === 3 ? 1 : 0, b === 3 ? 1 : 0, fraction);
+        dx += .135*w * lowerLeft;
+        dy += .77*r * lowerLeft;
+      }
+      if (a % 2) dx += w * bow * layout.arcs[a];
+      else dy += h * bow * layout.arcs[a];
+
+      if (!wide && capsule) angle = Math.PI + Math.atan2(dy, dx) + .075 * Math.sin(wobble);
+
+      // Turn the long face towards the reader and float diagonally behind
+      // the last lines. Sweep left before climbing past the smaller disc.
+      if (reading) {
+        const { caption } = layout;
+        const sweep = Math.sin(phase - Math.PI / 4);
+        const drift = Math.max(.10 * rx, caption.height / 2 - .73 * rx);
+        const weight = reading * reading;
+        if (a === 3 && dy < 0) angle += 2 * Math.PI;
+        angle = mix(angle, 1.5 * Math.PI - .06 * sweep, reading);
+        dx = mix(dx, caption.x - x - .115 * ry * sweep, weight);
+        dy = mix(dy, caption.y - y + drift * sweep, weight);
+        if (a === 3) dx -= .30 * w * bow * reading;
+      }
+
+      // Project the rounded solid onto the radius of the orbit. Keep a real
+      // gap between silhouettes even as the aspect ratio and tilt change.
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const reach = (nx, ny) => {
+        const u = Math.hypot(nx*c + ny*s, .06) * squeeze, v = Math.hypot(ny*c - nx*s, .06);
+        return (rx - round + Math.abs(wall)/2)*u + (ry - round)*v + round*Math.hypot(u, v);
+      };
+      if (!phone) {
+        // Ease into the available height instead of abruptly stopping at its edges.
+        const slack = h/2 - reach(0, 1) - .023*h;
+        const mid = h/2 - y, offset = dy - mid;
+        dy = mid + .5*(Math.hypot(slack + offset, .16*r) - Math.hypot(slack - offset, .16*r));
+      }
+      const distance = Math.hypot(dx, dy);
+      const clearance = radius + r * (phone ? .14 : .16 - .052*crossing) + reach(dx/distance, dy/distance);
+      const shift = clearance - distance;
+      const expand = 1 + .5 * (shift + Math.hypot(shift, .08*r)) / distance;
+      renderer.draw({
+        ...pane, depth, wall, rx, ry, round, angle, squeeze,
+        x: x + dx*expand, y: y + dy*expand,
+        tilt: [Math.sin(yaw), .16 * Math.cos(wobble)]
+      });
+    }
+    drawPane(panes[0], 0);
+    drawPane(panes[1], 1);
+    renderer.draw({ ...clear, x, y, breath, rx: radius, ry: radius, round: radius,
+      squeeze: 1, angle: 0, tilt: [.05 * Math.sin(phase), .036 * Math.cos(2 * phase)] });
+    drawPane(panes[2], 2);
+    drawPane(panes[3], 3);
+    canvas.hidden = false;
+    if (clock.playState === "running") schedule();
+  }
+
+  function start() {
+    const gl = canvas.getContext("webgl2", { antialias: false, depth: false });
+    if (gl) {
+      try {
+        const draw = optics(gl);
+        canvas.addEventListener("webglcontextlost", event => {
+          event.preventDefault();
+          canvas.hidden = true;
+          cancelAnimationFrame(request);
+          request = layout = null;
+        });
+        canvas.addEventListener("webglcontextrestored", () => {
+          renderer = optics(gl);
+          if (clock) resize();
+        });
+        return draw;
+      } catch (error) {
+        console.warn("Glass cover:", error);
+      }
+    }
+    return fallback();
+  }
+
+  // Sample the same outlined SVG the browser paints beneath the glass.
+  // Each pane draws just its own oriented quad, not a full-screen filter.
+  function optics(gl) {
+    const program = gl.createProgram();
+    function attach(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, "#version 300 es\nprecision highp float;\n" + source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    attach(gl.VERTEX_SHADER, `
+      uniform vec2 viewport, center, extent;
+      uniform float wall;
+      uniform mat2 projection;
+      out vec2 local, pixel;
+      void main() {
+        vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
+        local = corner * (extent + vec2(.5*abs(wall), 0.) + 3.);
+        pixel = center + projection * local;
+        gl_Position = vec4((pixel / viewport * 2. - 1.) * vec2(1., -1.), 0., 1.);
+      }`);
+    attach(gl.FRAGMENT_SHADER, `
+      uniform sampler2D letters;
+      uniform vec4 word;
+      uniform mat2 projection;
+      uniform vec2 center, extent, tilt;
+      uniform float radius, frost, dispersion, density, depth, wall, breath;
+      uniform vec3 tint;
+      in vec2 local, pixel;
+      out vec4 result;
+
+      float paper(vec2 point, float blur) {
+        vec2 uv = (point - word.xy) / word.zw;
+        vec2 margin = min(uv, 1. - uv) * word.zw;
+        float inside = smoothstep(-.6, .6, min(margin.x, margin.y) * density * exp2(-blur));
+        return 1. - textureLod(letters, uv, blur).a * inside;
+      }
+
+      // Intersect the two end caps and the connecting wall separately.
+      // In the unprojected frame a tilted solid sweeps along the local x axis.
+      float rounded(vec2 p, vec2 halfSize) {
+        vec2 q = abs(p) - halfSize + radius;
+        return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - radius;
+      }
+
+      float band(float x) { return exp(-x*x); }
+
+      // Return only light from within this pane's footprint. Even the rays
+      // split by the bevel cannot pick up an unrelated stroke outside it.
+      float underGlass(vec2 p, float lod) {
+        vec2 core = clamp(p, radius - extent, extent - radius);
+        vec2 delta = p - core;
+        vec2 at = core + delta * min(1., radius * .96 / max(.001, length(delta)));
+        return paper(center + projection * (at - vec2(.5 * wall, 0.)), lod);
+      }
+
+      vec3 pane(vec2 p, float span, float face, float dist, float aa) {
+        float cosine = length(projection[0]);
+        mat2 turn = mat2(projection[0] / cosine, projection[1]);
+        vec2 uv = p / extent;
+        vec2 edge = p - clamp(p, radius - extent, extent - radius);
+        vec2 outward = edge / max(.0001, length(edge));
+        float bevel = smoothstep(-.084 * span, .0, face);
+        vec3 noise = fract(gl_FragCoord.xyx * .1031);
+        noise += dot(noise, noise.yzx + 33.33);
+        float grain = fract((noise.x + noise.y) * noise.z) - .5;
+
+        // Inclined front normal and shallow curvature. Trace the internal
+        // segment to the back plane, then continue towards the lettering.
+        vec3 base = vec3(-tilt.x, 0., cosine);
+        vec3 tangent = vec3(cosine, 0., tilt.x);
+        vec2 slope = .28 * uv + .52 * bevel * outward;
+        vec3 normal = normalize(base + slope.x * tangent + vec3(0., slope.y + tilt.y, 0.));
+        vec2 eye = .31 * uv;
+        vec3 ray = refract(normalize(vec3(eye, -1.)), normal, 1. / 1.57);
+        float travel = depth / max(.18, -dot(ray, base));
+        vec2 pass = ray.xy / max(.18, -ray.z) - eye;
+        float lod = log2(max(1., density * span * max(.092, frost * 1.9)));
+        vec3 color;
+        if (frost > .08) {
+          // Scattering through the two satin pieces.
+          vec2 bend = ray.xy * travel + pass * (span * 1.32);
+          vec2 source = pixel + turn * bend + grain * frost * span * .31;
+          vec2 fringe = turn * (pass * span * dispersion * 2.);
+          vec3 light = vec3(paper(source - fringe, lod), paper(source, lod), paper(source + fringe, lod));
+          bool lilac = tint.b > tint.g;
+          float ink = 1. - dot(light, vec3(.26, .56, .18));
+          float curve = lilac ? .86*uv.x + .51*uv.y + .12*uv.y*uv.y
+                              : -.97*uv.x + .15*uv.y*uv.y;
+          float lightPath = curve + .28*ink + .11*tilt.y + grain * .073;
+          float focus = band((lightPath - 1.02) * 3.6);
+          float bloom = band((lightPath - .95) * 2.1);
+          vec3 absorption = lilac ? vec3(.26, .37, .15) : vec3(.34, .31, .305);
+          color = tint - absorption * (.54 + .42*ink) * (.56*focus + .44*bloom);
+          color += (lilac ? vec3(-.094, .058, .116) : vec3(-.105, .036, .068))
+                   * band((lightPath - 1.22) * 6.);
+          color += (light - light.g) * .095 + grain * bloom * .097;
+        } else {
+          // The clear disc and tile refract the actual strokes. All three
+          // wavelengths return the same light wherever the paper is white.
+          vec2 direction = normalize(vec2(.68, -.74) + .36 * uv + .3 * tilt);
+          vec2 spread = span * dispersion * (1.5 + .7*tilt.x) * direction;
+          vec2 hit = p * (.82 + .16 * dot(uv, uv)) + travel * vec2(dot(ray, tangent), ray.y);
+          hit += span * (.27*pass + grain * .029 * direction);
+          float red = underGlass(hit - .78 * spread, lod);
+          float green = underGlass(hit, lod);
+          float blue = underGlass(hit + 1.13 * spread, lod);
+          vec3 light = vec3(red, green, blue);
+          vec3 scatter = vec3(underGlass(hit - .42 * spread, lod + .65),
+            underGlass(hit, lod + .55), underGlass(hit + .72 * spread, lod + .68));
+          light = mix(light, scatter, .38);
+          // Blend neighbouring wavelengths at warm edges without tinting
+          // neutral surfaces or introducing a green seam on thin strokes.
+          light.g = mix(min(light.g, max(light.r, light.b)), light.b,
+                        .61 * smoothstep(.015, .40, light.r - light.b));
+          color = tint * light;
+        }
+
+        // The exposed wall widens as the front turns away. Each point on
+        // the wall sees a different strip of the word via internal reflection.
+        float dy = max(0., abs(p.y) - extent.y + radius);
+        float edgeX = extent.x - radius + sqrt(max(0., radius*radius - dy*dy));
+        float z = clamp((p.x * sign(wall) - edgeX) / max(abs(wall), .001), 0., 1.);
+        vec2 bounce = vec2(1. - 2.*z, uv.y) * span;
+        float reflected = 1. - (frost > .08 ? paper(pixel + turn * bounce, lod * .48)
+                                             : underGlass(vec2((1. - 2.*z)*p.x, p.y), lod * .48));
+        vec3 sideInk = frost > .18 ? vec3(.47,.335,.595) : vec3(.30,.37,.40);
+        float flash = band((z - .34) * 15.) + .65 * band((z - .925) * 28.);
+        vec3 wallColor = mix(tint, sideInk, (.035 + .68*flash) * reflected);
+        wallColor += .046 * band((z - .61) * 5.) - .044 * z*z;
+        float seam = max(.013*span, aa*.96);
+        float lip = band((face + 1.6*seam)/(1.48*seam));
+        float gloss = max(0., dot(turn * outward, normalize(vec2(.73, -.64))));
+        color = mix(color, frost > .08 ? sideInk : vec3(.015), lip * (.085 + .85*reflected));
+        color += (.027 + .62*pow(gloss, 37.)) * band((face + 3.1*seam) / (1.05*seam));
+        color = mix(color, wallColor, smoothstep(-.6*aa, .6*aa, face));
+        color = mix(color, tint * .81, .37 * band((dist+.7*aa) / aa));
+        return color;
+      }
+
+      void main() {
+        float span = min(extent.x, extent.y);
+        if (depth > 0.) {
+          vec2 front = local + vec2(.5 * wall, 0.);
+          float dist = rounded(local, extent + vec2(.5*abs(wall), 0.));
+          float aa = max(.001, fwidth(dist)*.55);
+          if (dist >= aa) discard;
+          float alpha = 1. - smoothstep(-aa, aa, dist);
+          vec3 color = pane(front, span, rounded(front, extent), dist, aa);
+          result = vec4(clamp(color, 0., 1.) * alpha, alpha);
+          return;
+        }
+        vec2 q = abs(local) - extent + radius;
+        vec2 corner = max(q, 0.);
+        float dist = length(corner) + min(max(q.x, q.y), 0.) - radius;
+        float aa = max(.001, fwidth(dist)*.55);
+        if (dist >= aa) discard;
+        float alpha = 1. - smoothstep(-aa, aa, dist);
+        vec2 outward = length(corner) > 0. ? normalize(corner) :
+            (q.x > q.y ? vec2(1., 0.) : vec2(0., 1.));
+        float bevel = max(1.5, span * mix(.129, .154, breath));
+        float t = clamp(1. + dist / bevel, 0., .99999);
+        float slope = t * inversesqrt(1. - t*t);
+        vec2 edge = projection * (outward * sign(local));
+        vec2 lean = projection * tilt;
+        vec3 n = normalize(vec3(lean +  .17 * slope * edge, 1.));
+        // Project each ray back onto the word plane after crossing the pane.
+        // A shallow front face keeps the middle sharp, the bevel folds the rim.
+        vec2 eye = (pixel - center) * (.42 / span);
+        vec3 incident = normalize(vec3(eye, -1.));
+        vec3 ray = refract(incident, n, 1./1.68);
+        vec2 offset = span * mix(.73, .94, breath) * (ray.xy / -ray.z - eye);
+        vec2 source = pixel + offset;
+        // Wavelengths split more at the shoulder as the lens swells.
+        float shoulder = smoothstep(-.35 * span, -.01 * span, dist);
+        vec2 fringe = offset * dispersion * mix(.15, .75 + 1.05 * breath, shoulder);
+        // Match the filtering footprint to the local bend, in particular at
+        // grazing incidence where a pixel can straddle a whole black stroke.
+        float footprint = max(length(dFdx(source)), length(dFdy(source)));
+        float lod = log2(max(1., density * max(footprint * .79, length(fringe) * 1.12)));
+        vec3 light = vec3(paper(source - fringe, lod), paper(source, lod), paper(source + fringe, lod));
+        light.g = mix(light.g, min(light.g, light.b), .54 * smoothstep(.01, .58, light.r - light.b));
+        vec3 color = tint * light;
+        // Coloured specular arcs ride the bevel only over refracted ink.
+        float axis = dot(edge, normalize(vec2(.64 + .23*breath, -.79 + .22*breath)));
+        float shine = max(0., axis);
+        float glint = band((t - .57 - .15*breath) * 6.);
+        float halo = band((t - .52) * 2.6);
+        vec3 spectrum = mix(vec3(1., .19, .035), vec3(.035, .52, 1.), smoothstep(-.2, .2, axis));
+        color += spectrum * shoulder * (1. - light.g) * pow(abs(axis), 9.) * (.29 + .56*breath)
+                 * (.79*glint + .32*halo);
+        float strip = (t - .69) * 8.;
+        color += vec3(.43 * pow(shine, 127.) * exp(-strip*strip));
+        // Thin reflected studio lights reveal the otherwise black-on-black rim.
+        float gleam = pow(abs(axis), 16.);
+        float border = exp(-pow(abs((dist + 1.3 * aa) / (1.38 * aa)), 2.));
+        float roll = exp(-pow(abs((t - .84) * 17.), 2.));
+        color += (1. - light) * (.024 + .023 * t + .036 * gleam * smoothstep(-.55*span, 0., dist) + .38 * gleam * roll);
+        color = mix(color, vec3(.79,.81,.85), border * (.35 + .53 * gleam));
+        float reflectance = pow(1. - clamp(dot(n, -incident), 0., 1.), 4.);
+        color += vec3(.48 * reflectance);
+        result = vec4(clamp(color, 0., 1.) * alpha, alpha);
+      }`);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const u = {};
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+      const { name } = gl.getActiveUniform(program, i);
+      u[name] = gl.getUniformLocation(program, name);
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    let source;
+    return {
+      prepare({word, scale}) {
+        const density = Math.min(scale * 1.4, 4096 / Math.max(word[2], word[3]));
+        const width = Math.ceil(word[2] * density), height = Math.ceil(word[3] * density);
+        const key = title.currentSrc + "/" + width + "/" + height;
+        if (key === source) return;
+        const surface = document.createElement("canvas");
+        surface.width = width;
+        surface.height = height;
+        surface.getContext("2d").drawImage(title, 0, 0, width, height);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, surface);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.uniform1f(u.density, density);
+        source = key;
+      },
+      begin({w, h}, word) {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(u.viewport, w, h);
+        gl.uniform4fv(u.word, word);
+      },
+      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,prism,depth=0,wall=0,breath=0}) {
+        const c = Math.cos(angle), s = Math.sin(angle);
+        gl.uniformMatrix2fv(u.projection, false, [c*squeeze, s*squeeze, -s, c]);
+        gl.uniform2f(u.center, x, y);
+        gl.uniform2f(u.extent, rx, ry);
+        gl.uniform1f(u.radius, round);
+        gl.uniform2fv(u.tilt, tilt);
+        gl.uniform3fv(u.tint, tint);
+        gl.uniform1f(u.frost, frost);
+        gl.uniform1f(u.depth, depth);
+        gl.uniform1f(u.breath, breath);
+        gl.uniform1f(u.wall, wall);
+        gl.uniform1f(u.dispersion, prism);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    };
+  }
+  // A 2D canvas can composite local files without reading their pixels.
+  // A second projection forms a narrow bevel without a stepped outline.
+  function fallback() {
+    const fresh = canvas.cloneNode(false);
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    const ctx = canvas.getContext("2d");
+    let word;
+    return {
+      prepare() {},
+      begin({w, h}, bounds) {
+        word = bounds;
+        ctx.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+      },
+      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,depth=0}) {
+        const pale = "rgb(" + tint.map(n => Math.round(n * 255)).join(" ") + ")";
+        // For the two clear satellites, zoom about the centre of the clip.
+        // A lateral offset would pull black strokes in from beyond the rim.
+        const shift = depth && frost <= .08 ? 0 : .52;
+        for (let i = 1; i >= 0; i--) {
+          ctx.save();
+          const rim = i ? 0 : Math.max(1, Math.min(rx, ry) * .038);
+          ctx.translate(x, y);
+          ctx.rotate(angle);
+          ctx.scale(squeeze, 1);
+          ctx.beginPath();
+          ctx.roundRect(-rx+rim, -ry+rim, 2*(rx-rim), 2*(ry-rim), Math.max(0, round-rim));
+          ctx.fillStyle = pale;
+          ctx.fill();
+          ctx.clip();
+          ctx.scale(1/squeeze,1);
+          ctx.rotate(-angle);
+          const zoom = i ? 1.36 : 1.13;
+          ctx.scale(zoom,zoom);
+          ctx.globalAlpha = frost > .08 ? .25 : .965;
+          ctx.drawImage(title, word[0]-x+tilt[0]*rx*shift, word[1]-y+tilt[1]*ry*shift, word[2], word[3]);
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.rotate(angle);
+        ctx.scale(squeeze,1);
+        ctx.beginPath();
+        ctx.roundRect(-rx, -ry, rx*2, ry*2, round);
+        if (frost > .08) {
+          const veil = ctx.createLinearGradient(-rx, -ry, rx, ry);
+          veil.addColorStop(0, pale);
+          veil.addColorStop(.6, frost > .18 ? "#fceaff70" : "#e8f6f080");
+          veil.addColorStop(.83, frost > .18 ? "#986cc75c" : "#4a90a14a");
+          veil.addColorStop(1, pale);
+          ctx.fillStyle = veil;
+          ctx.fill();
+        }
+        const gloss = ctx.createLinearGradient(-rx,-ry,rx,ry);
+        gloss.addColorStop(0, "#ffffffe0");
+        gloss.addColorStop(.27, "#ffffff10");
+        gloss.addColorStop(.7, "#ffffffcb");
+        gloss.addColorStop(1, "#1a1a1a66");
+        ctx.strokeStyle = gloss;
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+  }
+})();

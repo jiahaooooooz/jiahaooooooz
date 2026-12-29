@@ -101,7 +101,7 @@
     };
     const stage = document.querySelector('main');
     const box = document.querySelector('#frame-box');
-    const frame = document.querySelector('#site');
+    let frame = document.querySelector('#site');
     const deviceModes = document.querySelector('#devices');
     const returnEnd = document.querySelector('#return-end');
     const hint = document.querySelector('#hint');
@@ -113,8 +113,8 @@
     function showGuide() {
       if (chapter !== 'next') return;
       hint.textContent = device === devices.mobile
-        ? '在页尾停留 4 秒，观察右上角'
-        : '悬停查看箭头，或在页尾停留 4 秒观察圆点';
+        ? '在页尾停留 3 秒，观察右上角'
+        : '悬停查看箭头，或在页尾停留 3 秒观察圆点';
       returnEnd.textContent = route === '#work/insta360' ? '重播' : '回影石';
     }
 
@@ -135,6 +135,13 @@
     }
 
     function showDevice(mode) {
+      // Don't stretch the previous document into the other device's frame.
+      if (device && device !== devices[mode]) {
+        const next = frame.cloneNode(false);
+        next.removeAttribute('src');
+        frame.replaceWith(next);
+        frame = next;
+      }
       device = devices[mode];
       deviceModes.querySelector('input[value="' + mode + '"]').checked = true;
       frame.title = device.title;

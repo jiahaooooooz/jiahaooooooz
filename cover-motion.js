@@ -1,0 +1,480 @@
+(() => {
+  "use strict";
+
+  // A single clock per cover keeps sheets, cards and controls in sync, even
+  // when changing the viewport or scrubbing through the end of a loop.
+  const origin = location.protocol === "file:" ? "*" : location.origin;
+  const preview = document.documentElement.dataset.coverPreview === "true";
+  const glide = "cubic-bezier(.38, 0, .32, 1)";
+
+  function element(parent, className, tag = "div") {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (tag === "img") node.alt = "";
+    node.setAttribute("aria-hidden", "true");
+    parent.append(node);
+    return node;
+  }
+
+  function place(node, x, y, width, height, baseWidth, baseHeight) {
+    Object.assign(node.style, {
+      left: x / baseWidth * 100 + "%", top: y / baseHeight * 100 + "%",
+      width: width / baseWidth * 100 + "%", height: height / baseHeight * 100 + "%"
+    });
+  }
+
+  // Projected centers and print sizes on the 1920 × 984 board.
+  const planes = [
+    ["controls", 135.25, 808.53, 423.484],
+    ["settings", 898.86, 27.51, 423.484],
+    ["controls", -16.79, 37.58, 211.742],
+    ["remote", 1426.25, 262.22, 317.613],
+    ["devices", 1136.17, 1015.36, 317.613],
+    ["requests", 916.38, 436.1, 1609.24],
+    ["icons", 350.17, 347.3, 529.355],
+    ["connect", 1423.78, 480.58, 741.097],
+    ["components", 1106.97, 686, 423.484]
+  ];
+
+  function focusBoard(scene, sheet) {
+    // Aim at the detail within each print. In portrait the long board is
+    // already tightly cropped. Pan further and zoom less to keep the subject.
+    // Conference screen, component library, camera icons.
+    const wide = [[1312, 382, 1.93], [974, 682, 2.05], [411, 343, 2.06]];
+    const tall = [[1345, 468, 1.32], [958, 724, 1.56], [381, 428, 1.39]];
+    scene.steps = wide.length;
+    scene.interval = 3100;
+    const push = "cubic-bezier(.6,0,.19,1)";
+    const pull = "cubic-bezier(.65,0,.24,1)";
+    function path(shots, pan) {
+      const frames = [];
+      function camera(beat, x, y, zoom, easing = glide) {
+        const tx = (960 - x) * zoom * 100 / 1920;
+        const ty = (492 - y) * zoom * 100 / 984;
+        frames.push({offset: beat / scene.steps, easing,
+          transform: `translate3d(${tx}%, ${ty}%, 0) scale(${zoom})`});
+      }
+      camera(0, 960, 492, 1);
+      shots.forEach(([x, y, zoom], i) => {
+        const wideX = 960 + (x - 960) * pan;
+        const wideY = 492 + (y - 492) * .37;
+        // Pan in the wide shot, push in, coast, then pull back before moving on.
+        camera(i + .19, wideX, wideY, 1.08);
+        camera(i + .24, wideX, wideY, 1.08, push);
+        camera(i + .38, x, y, zoom, "linear");
+        camera(i + .72, x, y, zoom * 1.035, pull);
+        camera(i + .86, wideX, wideY, 1.08);
+      });
+      camera(scene.steps, 960, 492, 1);
+      return frames;
+    }
+    scene.tracks.push([sheet, path(wide, .48), path(tall, .85)]);
+    // A single lens falloff can move the eye to the subject without a
+    // second full-size composited layer on every print.
+    const focus = element(sheet.parentNode, "focus-falloff");
+    const tones = [{opacity: 0, offset: 0}];
+    for (let i = 0; i < scene.steps; i++) {
+      const at = t => (i + t) / scene.steps;
+      tones.push({offset: at(.24), opacity: 0, easing: push},
+        {offset: at(.38), opacity: 1}, {offset: at(.72), opacity: 1, easing: pull},
+        {offset: at(.86), opacity: 0});
+    }
+    scene.tracks.push([focus, tones]);
+  }
+
+  function insta360(scene) {
+    const stage = scene.layer(scene.cover, "motion-art motion-planes");
+    const sheet = element(stage, "sheet");
+    for (const [name, x, y, w] of planes) {
+      const h = name === "requests" ? 586.571 : w;
+      const panel = element(sheet, "panel " + name);
+      place(panel, x - w / 2, y - h / 2, w, h, 1920, 984);
+      const print = element(panel, "print");
+      element(print, "", "img").src = "assets/insta360/cover-layers/" + name + ".webp?v=3";
+    }
+    focusBoard(scene, sheet);
+  }
+
+  // Preserve the opening frame and both rear cards from Figma 207:5748.
+  // Each handoff leaves four distinct portraits on screen.
+  const decks = [
+    ["headphones", "beach", "cap"], ["cap", "glasses", "pink"],
+    ["beach", "headphones", "street"], ["street", "pink", "glasses"]
+  ];
+
+  // One centered SVG inside each disc. Only the parent is animated.
+  function swipeAction(screen, vertical, like) {
+    const button = element(screen, "swipe-action");
+    const cx = vertical ? 215 : like ? 257 : 173;
+    const cy = vertical && !like ? 108 : 800.5;
+    button.style.left = cx / 430 * 100 + "%";
+    button.style.top = cy / 932 * 100 + "%";
+    // Grow outward by 6 design pixels at full scale so adjacent discs stay distinct.
+    if (!vertical) button.style.transformOrigin = like ? "36% center" : "64% center";
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "4 4 56 56");
+    icon.innerHTML = like
+      ? '<path fill="#f33c90" d="M32 22.8C29.8 20.6 27.9 19.5 25.5 19.5C20.7 19.5 17 23.3 17 28.1C17 32.2 19.3 34.6 22.3 37.2L29.5 43.4Q30.8 44.5 32 44.5T34.5 43.4L41.7 37.2C44.7 34.6 47 32.2 47 28.1C47 23.3 43.3 19.5 38.5 19.5C36.1 19.5 34.2 20.6 32 22.8Z"/>'
+      : '<path stroke="#aab5cc" stroke-width="7.6" stroke-linecap="round" d="M24 24l16 16M40 24L24 40"/>';
+    button.append(icon);
+    return button;
+  }
+
+  function swipePhone(scene, strip, index) {
+    const pair = index % 2;
+    const vertical = index >= 2, stacked = pair === 1;
+    const screen = element(strip, "swipe-screen");
+    place(screen, index * 520 + 25, 22, 430, 932, 2040, 976);
+    const lane = element(screen, vertical ? "swipe-window vertical" : "swipe-window");
+    const top = stacked ? 148 : 108, height = 800.5 - top;
+    const cards = decks[index].map(asset => {
+      const card = element(lane, "swipe-card");
+      const image = element(card, "", "img");
+      image.src = "assets/match/swipe/" + asset + ".webp" + (asset === "cap" ? "?v=4df31aac" : "");
+      if (asset === "pink" || asset === "glasses") image.style.objectPosition = "center top";
+      if (stacked) element(card, "swipe-shade");
+      place(card, 8, top, 414, height, 430, 932);
+      return card;
+    });
+    const buttons = [false, true].map(like => swipeAction(screen, vertical, like));
+
+    const front = {transform: "none", zIndex: 3, opacity: 1};
+    const rear = {transform: `translateY(${-4000 / height}%)`, zIndex: 2, opacity: 1};
+    const parked = {transform: "none", zIndex: 1, opacity: 0};
+    const states = [front, stacked ? rear : parked, parked];
+    const frames = new Map();
+    function key(target, offset, state, easing = "linear") {
+      if (!frames.has(target)) frames.set(target, []);
+      frames.get(target).push({offset, ...state, easing});
+    }
+    cards.forEach((card, i) => {
+      key(card, 0, states[i]);
+      if (stacked) key(card.lastElementChild, 0, {opacity: i === 1 ? 1 : 0});
+    });
+    for (const button of buttons) key(button, 0, {transform: "none"});
+
+    // Phones 1 + 3 go first, then 2 + 4. The pair shares both the
+    // gesture and its button. Each pair reverses on its next turn.
+    for (let turn = 0; turn < scene.steps / 2; turn++) {
+      const at = t => (turn * 2 + pair + t) / scene.steps;
+      const sign = turn % 2 === pair ? -1 : 1;
+      const move = (distance, tilt) => vertical
+        ? `translate(${tilt * .45}%, ${sign * distance}%) rotate(${sign * tilt * .42}deg)`
+        : `translate(${sign * distance}%, ${-tilt * .48}%) rotate(${-sign * tilt}deg)`;
+      const out = cards[turn % 3], next = cards[(turn + 1) % 3], last = cards[(turn + 2) % 3];
+
+      // The finger pulls, hesitates briefly, then releases. Finish outside
+      // the screen before moving the discarded card to the back of the deck.
+      key(out, at(.13), front, "cubic-bezier(.38,0,.23,1)");
+      key(out, at(.39), {...front, transform: move(30, 6.5)}, "ease-in");
+      key(out, at(.46), {...front, transform: move(34, 7.5)}, "cubic-bezier(.36,.06,.62,.94)");
+      key(out, at(.69), {...front, transform: move(137, 13)}, "step-end");
+      key(out, at(.7), parked);
+
+      if (stacked) {
+        // Attach the translucent lip to its card, including its corners.
+        key(next.lastElementChild, at(.13), {opacity: 1}, glide);
+        key(next.lastElementChild, at(.34), {opacity: 0});
+        key(last.lastElementChild, at(.45), {opacity: 0}, glide);
+        key(last.lastElementChild, at(.72), {opacity: 1});
+        key(next, at(.4), rear, glide);
+        key(next, at(.75), {...front, zIndex: 2}, "step-end");
+        key(next, at(.76), front);
+        key(last, at(.45), parked, glide);
+        key(last, at(.75), {...rear, zIndex: 1}, "step-end");
+        key(last, at(.76), rear);
+      } else {
+        // Flat layout: draw the incoming card from the opposite edge,
+        // leaving the white screen visible between adjacent cards.
+        const enter = distance => ({...front, zIndex: 2, transform: move(distance, 0)});
+        key(next, at(.13), parked, "step-end");
+        key(next, at(.14), enter(-110), "cubic-bezier(.38,0,.23,1)");
+        key(next, at(.39), enter(-80), "ease-in");
+        key(next, at(.46), enter(-76), "cubic-bezier(.38,.05,.3,1)");
+        key(next, at(.73), enter(0), "step-end");
+        key(next, at(.74), front);
+      }
+
+      // Follow the pull, then settle as the card flies out.
+      const button = buttons[sign > 0 ? 1 : 0];
+      key(button, at(.13), {transform: "none"}, glide);
+      key(button, at(.39), {transform: "scale(1.7)"}, "ease-out");
+      key(button, at(.51), {transform: "scale(1.65)"}, glide);
+      key(button, at(.78), {transform: "none"});
+    }
+    for (const [node, keys] of frames) {
+      keys.push({...keys[0], offset: 1});
+      scene.tracks.push([node, keys]);
+    }
+  }
+
+  function match(scene) {
+    const frame = scene.cover.querySelector(".cover-frame");
+    const stage = scene.layer(frame, "motion-art motion-phones");
+    const strip = element(element(stage, "sheet"), "strip");
+    place(strip, 149, 127, 1525.82, 730, 1824, 984);
+    // Six swipes per pair return the three-card decks and gestures to start.
+    scene.steps = 12;
+    scene.interval = 1550;
+    for (let i = 0; i < decks.length; i++) swipePhone(scene, strip, i);
+  }
+
+  // Share the editor's source pixels. A cover does not need the editor or
+  // its 3D renderer to show the flat reverse side of a card.
+  let pixelSource;
+  function loadPixels() {
+    if (window.PixelArtworks) return window.PixelArtworks;
+    return pixelSource ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "pixel-editor/examples.js?v=5817d457";
+      script.onload = () => resolve(window.PixelArtworks);
+      script.onerror = () => { pixelSource = null; reject(new Error("Pixel artwork unavailable")); };
+      document.head.append(script);
+    });
+  }
+
+  function pixelPrint(face, {size, pixels}) {
+    const canvas = element(face, "", "canvas");
+    const unit = 32;
+    canvas.width = canvas.height = size * unit;
+    const ctx = canvas.getContext("2d");
+    pixels.forEach((color, i) => {
+      if (!color) return;
+      ctx.fillStyle = color;
+      ctx.fillRect(i % size * unit, Math.floor(i / size) * unit, unit, unit);
+    });
+  }
+
+  // Closed-form angular spring response. Sample once, then let the browser
+  // interpolate on the compositor, including on 120 Hz displays and seeks.
+  function springTurn(t) {
+    const omega = 13, damping = .69;
+    const decay = omega * damping;
+    const frequency = omega * Math.sqrt(1 - damping ** 2);
+    return 1 - Math.exp(-decay * t) * (Math.cos(frequency * t)
+      + decay / frequency * Math.sin(frequency * t));
+  }
+
+  function turnFrames(scene, column) {
+    // Time offsets in screen order. Sweep across the deck, then fan out
+    // from the dinosaur and collect the cards back towards the center.
+    const ranks = [[4, 3, 2, 1, 0], [0, 1, 2, 3, 4], [2, 1, 0, 1, 2], [0, 1, 2, 1, 0]];
+    const frames = [];
+    ranks.forEach((rank, beat) => {
+      const horizontal = beat >= 2;
+      const returning = beat % 2 === 1;
+      const delay = 800 + rank[column] * (horizontal ? 205 : 140);
+      const pose = (ms, progress, easing = "linear") => {
+        const offset = (beat + ms / scene.interval) / scene.steps;
+        const angle = (returning ? 1 - progress : progress) * 180;
+        const bank = (column - 2) * 3 * Math.sin(Math.PI * progress);
+        const x = horizontal ? bank : angle, y = horizontal ? -angle : bank;
+        frames.push({offset, easing, transform: `rotateX(${x.toFixed(3)}deg) rotateY(${y.toFixed(3)}deg)`});
+      };
+      pose(0, 0);
+      pose(delay, 0, glide);
+      for (let i = 0; i < 45; i++) {
+        pose(delay + 130 + i * 1000 / 60, 1.035 * springTurn(i / 60) - .035);
+      }
+      pose(delay + 880, 1);
+    });
+    frames.push({...frames[0], offset: 1});
+    return frames;
+  }
+
+  async function tools(scene) {
+    const prints = await loadPixels();
+    if (scene !== active) return;
+    const art = scene.cover.querySelector(".pixel-cards");
+    // The CSS stacking order is different from the order across the screen.
+    const row = ["burger", "earth", "dino", "alien", "jelly"]
+      .map(name => art.querySelector(".pixel-" + name));
+    scene.steps = 4;
+    scene.interval = 2800;
+    scene.poster = art;
+    const deck = scene.layer(scene.cover, "cover-photo pixel-cards pixel-flips is-ready");
+    for (const source of art.children) {
+      const slot = element(deck, source.className + " pixel-slot");
+      const rotor = element(slot, "flip-rotor");
+      const image = element(element(rotor, "flip-face"), "", "img");
+      image.sizes = source.sizes;
+      image.srcset = source.srcset || source.dataset.srcset;
+      const back = element(rotor, "flip-face flip-back");
+      pixelPrint(back, prints.find(item => source.classList.contains("pixel-" + item.id)));
+      scene.tracks.push([rotor, turnFrames(scene, row.indexOf(source))]);
+      // Switch the reverse print's axis only when it faces away from us.
+      scene.tracks.push([back, [
+        {offset: 0, transform: "rotateX(180deg)", easing: "step-end"},
+        {offset: .5, transform: "rotateY(180deg)", easing: "step-end"},
+        {offset: 1, transform: "rotateX(180deg)"}
+      ]]);
+    }
+  }
+
+  // Load the lens renderer only for this cover. The normal cover clock also
+  // handles preview scrubbing, tab visibility and returning to the directory.
+  let glassReady;
+  async function glass(scene) {
+    glassReady ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = scene.cover.dataset.motionScript;
+      script.onload = resolve;
+      script.onerror = () => { glassReady = null; reject(new Error("Glass cover unavailable")); };
+      document.head.append(script);
+    });
+    await glassReady;
+    if (active === scene) window.buildGlassCover(scene);
+  }
+
+  const build = { insta360, "liquid-glass": glass, match, tools };
+  const portrait = matchMedia("(max-width: 540px) and (max-aspect-ratio: 3/4)");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let active;
+  let timer;
+
+  function send(error = false) {
+    if (!preview || !active) return;
+    const {project, variant, duration, animations} = active;
+    const elapsed = duration ? animations[0].currentTime % duration : 0;
+    window.parent.postMessage({type: "cover-status", project, variant, elapsed, duration, error}, origin);
+  }
+
+  function sync(position) {
+    clearInterval(timer);
+    if (!active?.duration) return;
+    const run = active.playing && !document.hidden;
+    // Independent play() calls can start composited and painted layers a frame
+    // apart. Anchor the entire cover to one instant, including after a seek.
+    const now = document.timeline.currentTime;
+    const time = position ?? active.animations[0].currentTime ?? 0;
+    for (const track of active.animations) {
+      if (run && now != null) {
+        track.startTime = now - time;
+      } else {
+        track.pause();
+        track.currentTime = time;
+        if (run) track.play();
+      }
+    }
+    active.sync?.();
+    send();
+    if (preview && run) timer = setInterval(send, 80);
+  }
+
+  function dispose() {
+    clearInterval(timer);
+    if (!active) return;
+    active.dispose?.();
+    for (const track of active.animations) track.cancel();
+    for (const layer of active.layers) layer.remove();
+    if (active.poster) active.poster.style.visibility = "";
+    active = null;
+  }
+
+  async function start({project, variant, playing}) {
+    dispose();
+    const cover = document.querySelector(".project-cover:not([hidden])");
+    if (!cover || cover.dataset.route !== "#work/" + project) return;
+    const scene = active = {
+      project, cover, variant, playing,
+      layers: [], tracks: [], animations: [], duration: 0,
+      layer(parent, name) {
+        const layer = element(parent, name);
+        layer.style.visibility = "hidden";
+        this.layers.push(layer);
+        return layer;
+      }
+    };
+    if (variant === "still") return send();
+    try {
+      await build[project](scene);
+      if (scene !== active) return;
+      const images = scene.layers.flatMap(layer => Array.from(layer.querySelectorAll("img")));
+      await Promise.all(images.map(async img => {
+        try { await img.decode(); }
+        catch (error) {
+          // A viewport change may replace the pending srcset candidate.
+          if (!img.complete) await img.decode();
+          if (!img.naturalWidth) throw error;
+        }
+      }));
+      if (scene !== active) return;
+      const duration = scene.steps * scene.interval;
+      for (const [node, frames, tallFrames] of scene.tracks) {
+        const current = () => tallFrames && portrait.matches ? tallFrames : frames;
+        const track = node.animate(current(), {duration, iterations: Infinity});
+        // Reframe in place if browser chrome or rotation changes the aspect ratio.
+        if (tallFrames) scene.reframe = () => track.effect.setKeyframes(current());
+        track.pause();
+        track.currentTime = 0;
+        scene.animations.push(track);
+      }
+      scene.tracks.length = 0;
+      scene.duration = duration;
+      if (scene.poster) scene.poster.style.visibility = "hidden";
+      for (const layer of scene.layers) {
+        layer.style.visibility = "";
+        // Ease from the static poster into the moving board.
+        if (project === "insta360" && !preview) {
+          layer.animate([{opacity: 0}, {opacity: 1}], {duration: 350, easing: "ease-out"});
+        }
+      }
+      sync();
+    } catch (error) {
+      if (scene !== active) return;
+      console.error(error);
+      send(true);
+      dispose();
+    }
+  }
+
+  // The content scrolls over a live cover, including in the iPhone scroll pane.
+  document.addEventListener("visibilitychange", () => sync());
+  portrait.addEventListener("change", () => active?.reframe?.());
+
+  if (!preview) {
+    let current;
+    window.showCoverMotion = route => {
+      current = route;
+      const project = route?.split("/")[1];
+      const connection = navigator.connection;
+      if (!Object.hasOwn(build, project) || reduce.matches || connection?.saveData ||
+          /2g/.test(connection?.effectiveType) || !Element.prototype.animate) return dispose();
+      if (active?.project !== project) {
+        start({project, playing: true});
+      }
+    };
+    reduce.addEventListener("change", () => window.showCoverMotion(current));
+    return;
+  }
+
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent || (origin !== "*" && event.origin !== origin)) return;
+    const data = event.data;
+    if (data?.type !== "cover-command" || !Object.hasOwn(build, data.project) ||
+        !["still", "a", "b"].includes(data.variant)) return;
+    // Use the site's own router, which notifies the parent once the new
+    // cover is ready. This also returns from a visit to Work or About.
+    const route = "#work/" + data.project;
+    if (location.hash !== route) {
+      location.replace(route);
+      return;
+    }
+    if (data.restart || active?.project !== data.project || active.variant !== data.variant) {
+      if (data.restart && window.scrollY) window.scrollTo(0, 0);
+      start(data);
+      return;
+    }
+    active.playing = data.playing;
+    if (!active.duration) return;
+    const {duration, interval, animations} = active;
+    if (data.next || Number.isFinite(data.position)) {
+      const stop = active.project === "tools" ? .47 : active.project === "match" ? .44 : .52;
+      const t = data.next ? (Math.floor(animations[0].currentTime / interval + 1.001 - stop) + stop) * interval
+        : Math.min(duration - 1, Math.max(0, data.position * duration));
+      return sync(t % duration);
+    }
+    sync();
+  });
+  window.addEventListener("hashchange", dispose);
+})();

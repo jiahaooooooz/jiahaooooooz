@@ -10,7 +10,7 @@
   z-index: -2;
   width: min(var(--art-width), var(--art-height) * 904 / 440);
   height: min(var(--art-height), var(--art-width) * 1080 / 1920);
-  background: black url("assets/match/preview.webp?v=81f876d3") center / cover no-repeat;
+  background: black url("assets/match/preview.webp?v=119b0b19") center / cover no-repeat;
   pointer-events: none;
 }
 #match-view::before {

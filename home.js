@@ -42,6 +42,23 @@ function fitBrandToHeader() {
   if (desktop) screen.addEventListener?.("change", update);
 }
 
+// Keep the home page and chapter-only previews free of motion resources.
+let motionReady;
+function loadCoverMotion() {
+  if (motionReady) return motionReady;
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = "cover-motion.css?v=5a4b9efc";
+  const script = document.createElement("script");
+  script.src = "cover-motion.js?v=107e7407";
+  motionReady = Promise.all([style, script].map(asset => new Promise(resolve => {
+    asset.onload = () => resolve(true);
+    asset.onerror = () => resolve(false);
+    document.head.append(asset);
+  }))).then(loaded => loaded.every(Boolean));
+  return motionReady;
+}
+
 function showRoute(moveFocus = false) {
   const route = location.hash;
   const project = route === "#work" ? projectLinks[0] : projectLinks.find(link => link.hash === route);
@@ -54,9 +71,21 @@ function showRoute(moveFocus = false) {
   root.classList.toggle("is-work", Boolean(project));
   sizePageViewport();
   projects.fit();
-  if (root.dataset.preview) {
+  const notifyPreview = () => {
+    if (!root.dataset.preview) return;
     const hash = project?.hash || (resume ? "#resume" : "#home");
     window.parent.postMessage({ type: "portfolio-preview-route", hash }, location.protocol === "file:" ? "*" : location.origin);
+  };
+  const cover = heading?.closest(".project-cover");
+  if (cover && (!root.dataset.preview || root.dataset.coverPreview || cover.dataset.motionScript)) {
+    loadCoverMotion().then(ready => {
+      if (route !== location.hash) return;
+      if (ready) window.showCoverMotion?.(project.hash);
+      notifyPreview();
+    });
+  } else {
+    window.showCoverMotion?.();
+    notifyPreview();
   }
 
   if (!detailView.hidden) {

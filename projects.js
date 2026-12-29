@@ -16,8 +16,12 @@ const projects = (() => {
       cover,
       artwork: cover.querySelector(".cover-photo"),
       content: cover.querySelector(".project-content"),
-      body: next?.matches(".project-body") ? next : null
+      body: next?.matches(".project-body:not([data-route])") ? next : null
     });
+  }
+  // A standalone prototype opens directly on its first chapter.
+  for (const body of document.querySelectorAll(".project-body[data-route]")) {
+    views.set(body.dataset.route, { body, content: body.firstElementChild });
   }
 
   function prepareFonts(block) {
@@ -73,7 +77,7 @@ const projects = (() => {
   }
 
   function fit() {
-    if (!active) return;
+    if (!active?.cover) return;
     const { content } = active;
     preparePhoto(active);
     content.classList.remove("is-compact", "is-split");
@@ -221,8 +225,11 @@ const projects = (() => {
     const phone = document.documentElement.classList.contains("is-phone");
     const scroller = isIphone ? body : window;
     const port = isIphone ? body : document.scrollingElement;
-    // The cover and scroll area can briefly have zero height during route setup.
-    const atBottom = () => port.scrollTop > 0 && port.scrollHeight - port.scrollTop - port.clientHeight <= 1;
+    // A cover can still have zero height while its route is mounting. Only
+    // standalone prototypes can be at the end before the first scroll.
+    const standalone = body.hasAttribute("data-route");
+    const atBottom = () => (standalone || port.scrollTop > 0) &&
+      port.scrollHeight - port.scrollTop - port.clientHeight <= 1;
     const position = () => isIphone ? body.scrollTop : window.scrollY;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const marker = body.querySelector(".part-marker");
@@ -375,7 +382,7 @@ const projects = (() => {
     }
 
     const events = new AbortController();
-    if (isIphone) {
+    if (isIphone && !body.hasAttribute("data-route")) {
       // A downward swipe can finish with a sliver of white paper visible only
       // through the toolbar. Finish that last bit after the gesture ends.
       body.addEventListener("scrollend", () => {
@@ -415,6 +422,15 @@ const projects = (() => {
   }
 
   const sizeObserver = new ResizeObserver(fit);
+  function loadScript(element) {
+    if (!element?.dataset.script) return;
+    const script = document.createElement("script");
+    script.src = element.dataset.script;
+    script.onerror = () => { element.dataset.script = script.src; };
+    delete element.dataset.script;
+    document.head.append(script);
+  }
+
   function show(route) {
     clearTimeout(fontDeadline);
     navigation?.disconnect();
@@ -423,16 +439,17 @@ const projects = (() => {
     sections = null;
     sizeObserver.disconnect();
     if (active) {
-      active.cover.hidden = true;
+      if (active.cover) active.cover.hidden = true;
       if (active.body) active.body.hidden = true;
     }
     active = views.get(route);
-    document.documentElement.classList.toggle("is-long-work", Boolean(active?.body));
+    document.documentElement.classList.toggle("is-long-work", Boolean(active?.cover && active.body));
     if (!active) return;
     const { cover, content, body } = active;
     if (active.photo && !active.photo.isConnected) active.photo = null;
-    cover.hidden = false;
+    if (cover) cover.hidden = false;
     if (body) {
+      loadScript(body);
       body.hidden = false;
       if (isIphone) body.scrollTop = 0;
       navigation = trackParts(body, active.nextLink);
@@ -450,14 +467,14 @@ const projects = (() => {
     };
     fontDeadline = setTimeout(() => reveal(false), 300);
     prepareFonts(content).then(reveal);
-    sizeObserver.observe(content);
-    return content.querySelector("h1");
+    if (cover) sizeObserver.observe(content);
+    return content.querySelector("h1, h2");
   }
 
   function warm(view, idle) {
     if (view === active) return;
     prepareFonts(view.content);
-    preparePhoto(view, idle);
+    if (view.cover) preparePhoto(view, idle);
   }
 
   function warmOnIntent(link, view) {
@@ -473,8 +490,9 @@ const projects = (() => {
     works.forEach((work, index) => {
       const next = works[(index + 1) % works.length];
       const link = template.content.firstElementChild.cloneNode(true);
-      link.href = next.cover.dataset.route;
-      link.setAttribute("aria-label", "下一个项目，" + next.content.querySelector("h1").textContent.trim());
+      link.href = next.directoryLink.hash;
+      const title = next.content.querySelector("h1") || next.directoryLink;
+      link.setAttribute("aria-label", "下一个项目，" + title.textContent.trim());
       work.nextLink = link;
       warmOnIntent(link, next);
     });
@@ -505,7 +523,7 @@ const projects = (() => {
       timer = null;
       if (!atBottom() || document.hidden || !button.hasAttribute("aria-current")) return;
       if (!phone) {
-        if (reducedMotion.matches || !button.contains(marker)) return;
+        if (!button.contains(marker)) return;
         moveMarker(arrow, marker.getBoundingClientRect());
         link.classList.add("is-guiding");
         return;
@@ -519,10 +537,10 @@ const projects = (() => {
 
     function update() {
       const showing = phone ? link.isConnected : link.classList.contains("is-guiding");
-      if (!atBottom() || document.hidden || (!phone && reducedMotion.matches)) {
+      if (!atBottom() || document.hidden) {
         if (timer || showing) clearCue(!document.hidden);
       } else if (!timer && !showing) {
-        timer = setTimeout(showCue, 4000);
+        timer = setTimeout(showCue, 3000);
       }
     }
 
@@ -553,6 +571,7 @@ const projects = (() => {
     for (const link of links) {
       const view = views.get(link.hash);
       if (!view) continue;
+      view.directoryLink = link;
       candidates.push(view);
       warmOnIntent(link, view);
     }
