@@ -133,34 +133,10 @@
   object-fit: contain;
 }
 .flip-back canvas { height: 55%; }
-@media (max-width: 374px) and (max-aspect-ratio: 3/4) {
-  /* On a short narrow screen the count can reach the dinosaur's tail. */
-  #tools-cover:has(.pixel-flips) .project-metrics {
-    position: relative;
-  }
-  #tools-cover:has(.pixel-flips) .project-metrics::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -32px 0;
-    background: radial-gradient(ellipse 78px 40px at 88px 50%, #fff9 20%, transparent);
-  }
-}
 @media (max-width: 540px) and (max-aspect-ratio: 3/4) {
   /* The flat burger extends farther into the heading than its 3D print. */
   .pixel-burger .flip-back canvas {
     height: 50%;
     translate: -50% calc(-50% - 16px);
-  }
-  /* Keep the lower cards from crossing the copy at full contrast. */
-  #tools-cover:has(.pixel-flips) .project-intro p { position: relative; }
-  #tools-cover:has(.pixel-flips) .project-intro p::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -5em 0 -2em;
-    background: linear-gradient(transparent, #fff7 44%);
-    mask-image: linear-gradient(to right, transparent, black 15% 85%, transparent);
-    pointer-events: none;
   }
 }
