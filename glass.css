@@ -35,6 +35,11 @@
     height: calc(var(--work-viewport) - var(--header-height));
     height: calc(100dvh - var(--header-height));
   }
+  /* Safari can paint behind its floating toolbar. Extend only the lettering
+     into that strip so the lens stays centred in the visible viewport. */
+  .is-iphone.is-long-work .glass-art picture {
+    min-height: calc(var(--work-screen) - var(--cover-inset) - var(--header-height));
+  }
   .glass-art img {
     height: 100%;
     width: auto;
