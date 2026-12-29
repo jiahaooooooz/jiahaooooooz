@@ -29,7 +29,7 @@
         page.classList.toggle("is-phone", mode === "mobile");
         if (params.has("parts")) {
           const preview = document.createElement("script");
-          preview.src = "preview-parts.js?v=3352825f";
+          preview.src = "preview-parts.js?v=d7946a3c";
           document.head.append(preview);
         }
       } else if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
@@ -42,10 +42,10 @@
   </script>
   <link rel="stylesheet" href="home.css?v=cdb0dd18">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=51514caa">
-  <link rel="stylesheet" href="project.css?v=45429699">
-  <link rel="stylesheet" href="insta360.css?v=f7c3ce9e">
+  <link rel="stylesheet" href="project.css?v=aff6a98f">
+  <link rel="stylesheet" href="insta360.css?v=2d4f40a6">
   <link rel="stylesheet" href="match.css?v=42bfc9d4">
-  <script defer src="projects.js?v=e53ac201"></script>
+  <script defer src="projects.js?v=a9f817aa"></script>
   <script defer src="home.js?v=d8a5b503"></script>
   <script defer src="canvas-art.js?v=c7165ade"></script>
   <script defer src="contrast-ink.js?v=e29c9947"></script>
@@ -88,6 +88,13 @@
       </a>
     </nav>
   </header>
+
+  <template id="next-work-link">
+    <a class="next-work"><span>下一个项目</span><span class="next-arrow" aria-hidden="true"><svg
+      width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" focusable="false"><path class="next-shaft" d="M4 12H20"/><path
+      class="next-tip" d="M20 12L13 5M20 12L13 19"/></svg></span></a>
+  </template>
 
   <main>
     <section class="stage" id="home-view" aria-label="作品集主页">

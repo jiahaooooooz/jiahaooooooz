@@ -292,9 +292,11 @@
 }
 :root:not(.is-phone) .part-links button[aria-current] { padding-right: 28px; }
 @media (hover: hover) {
-  .part-links button:enabled:hover { color: var(--hover-color); }
+  .part-links button:enabled:hover,
+  .work-index-track .next-work:hover { color: var(--hover-color); }
 }
-.part-links button:enabled:is(:active, :focus-visible) { color: var(--hover-color); }
+.part-links button:enabled:is(:active, :focus-visible),
+.work-index-track .next-work:is(:active, :focus-visible) { color: var(--hover-color); }
 .part-links .part-marker {
   position: absolute;
   inset: 0 0 0 auto;
@@ -333,8 +335,8 @@
 }
 .part-content > :is(.part-topic, .part-topic-group) { scroll-margin-top: var(--reading-top); }
 .project-part:last-child { padding-bottom: var(--margin); }
-/* Only an explicit jump to the final item needs enough room to pin its top. */
-.part-content > .is-jump-target {
+/* The phone's single-row menu can pin the final topic under the header. */
+.is-phone .part-content > .is-jump-target:last-child {
   min-height: calc(var(--work-viewport) - var(--reading-top));
 }
 .topic-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
@@ -468,6 +470,126 @@
   .is-phone .part-links.can-slide button {
     transition: transform 300ms cubic-bezier(0.22, 0.68, 0.22, 1), visibility 300ms;
   }
+}
+
+/* Reserve the arrow slot so hover and the moving marker never shift the label. */
+.part-links .next-work {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  white-space: nowrap;
+  touch-action: manipulation;
+  --slide: cubic-bezier(.22, .68, .22, 1);
+}
+.part-links .next-work > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.part-links .next-work::before { content: ""; position: absolute; inset: 0 -16px 0 0; }
+.next-arrow {
+  position: relative;
+  flex: none;
+  pointer-events: none;
+}
+.next-arrow svg { display: block; }
+.next-arrow .part-marker { opacity: 0; }
+.work-index-track .part-menu:has(.next-work) {
+  padding-right: 16px;
+  margin-right: -16px;
+}
+.work-index-track .next-arrow svg { opacity: 0; }
+@media (hover: hover) {
+  /* Keep the hover arrow grey through its fade-out, even as the label resets. */
+  .work-index-track .next-work:not(.is-guiding) svg { color: var(--hover-color); }
+  .work-index-track .next-work:not(.is-guiding):hover svg { opacity: 1; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .work-index-track .next-arrow svg { transition: opacity 140ms ease-out, transform 180ms ease-out; }
+  .work-index-track .next-work:not(.is-guiding, :hover) svg { transform: translateX(-5px); }
+}
+
+/* Retain the phone title as a spacer while the link occupies its slot. */
+.is-phone .part-links .is-replaced > span { opacity: 0; }
+.is-phone .part-menu:has(.is-replaced) { overflow: visible; }
+.is-phone .part-links .next-work {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  font: 450 16px/24px "Work MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.is-phone .part-links .next-work::before { inset: 0 -8px -16px -8px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* After the index slide, the same rounded SVG stroke forms the dot,
+     the short line on the way back, and the finished arrow shaft. */
+  .part-links .is-guiding {
+    --arrival: 340ms;
+    --turn: 1320ms;
+    --return-ease: cubic-bezier(.36, 0, .24, 1);
+  }
+  .is-guiding .next-arrow {
+    animation: next-spring var(--turn) var(--return-ease) var(--arrival),
+      next-guide 2.4s ease-in-out calc(var(--arrival) + var(--turn) + 360ms) infinite;
+  }
+  .is-guiding .part-marker { animation: next-visible var(--arrival); }
+  .is-guiding .next-arrow svg {
+    transition: none;
+    animation: next-visible 0s var(--arrival) forwards;
+  }
+  .is-guiding .next-shaft {
+    animation: next-shaft var(--turn) var(--return-ease) var(--arrival) both;
+  }
+  .is-guiding .next-tip {
+    stroke-dasharray: 10;
+    animation: next-tip var(--turn) ease-in-out var(--arrival) both;
+  }
+
+  .is-phone .part-links .is-replaced > span { animation: next-out 200ms ease-in both; }
+  .is-phone .part-links .next-work { animation: next-wait 260ms; }
+  .is-phone .part-links .next-work > span:first-child { animation: next-in 340ms var(--slide) 165ms both; }
+  .is-phone .part-links .next-arrow { animation: next-in 320ms var(--slide) 220ms both; }
+  .is-phone .part-links .next-arrow svg { animation: next-sweep 2.4s 1s infinite; }
+}
+@keyframes next-visible { from, to { opacity: 1; } }
+@keyframes next-spring {
+  0% { transform: none; animation-timing-function: cubic-bezier(.32, 0, .24, 1); }
+  41% { transform: translateX(16px); }
+  75%, 100% { transform: none; }
+}
+@keyframes next-shaft {
+  /* In the 24-unit viewBox, a round cap at (12,12) fills the 20px slot. */
+  0%, 41% {
+    stroke-width: 24;
+    stroke-dasharray: 0 24;
+    transform: translateX(8px);
+  }
+  75% { stroke-width: 2; stroke-dasharray: 10 24; transform: none; animation-timing-function: ease-in-out; }
+  100% { stroke-width: 2; stroke-dasharray: 16 24; transform: none; }
+}
+@keyframes next-tip {
+  0%, 75% { visibility: hidden; stroke-dashoffset: 10; transform: translateX(-6px); }
+  100% { visibility: visible; stroke-dashoffset: 0; transform: none; }
+}
+@keyframes next-guide {
+  /* Nudge once, ease back more slowly, then let the arrow rest. */
+  0%, 32%, 100% { transform: none; }
+  13% { transform: translateX(6px); }
+}
+@keyframes next-wait { from, to { pointer-events: none; } }
+@keyframes next-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(12px); }
+}
+@keyframes next-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes next-sweep {
+  0%, 27%, 100% { opacity: 1; transform: none; }
+  12% { opacity: 0; transform: translateX(6px); }
+  12.1% { opacity: 0; transform: translateX(-6px); }
 }
 
 /* 23DPIXEL uses the normal page ink, without a photo tint. */

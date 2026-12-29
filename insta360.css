@@ -289,6 +289,11 @@
   background: #e5e5e5;
 }
 #connect-handoff .story-shot { aspect-ratio: 1376 / 444; }
+/* WebKit can size a deferred image from its alt text until src is assigned.
+   Keep the end of the last chapter still while the boards load. */
+.tone-comparison { aspect-ratio: 1520 / 552; }
+.product-boards .design-board:first-child img { aspect-ratio: 3919 / 4096; }
+.product-boards .design-board:last-child img { aspect-ratio: 4096 / 2949; }
 .product-boards { display: grid; gap: var(--margin); grid-template-columns: minmax(0, 1fr); }
 @container desktop-content (width >= 720px) {
   .product-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -350,6 +355,7 @@
 }
 .icon-wall img {
   position: absolute;
+  aspect-ratio: 1;
   width: 88.6843%;
   left: 65.0425%;
   top: 49.08%;

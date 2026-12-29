@@ -23,7 +23,7 @@ const projects = (() => {
   function prepareFonts(block) {
     if (!document.fonts?.load) return Promise.resolve(false);
     if (fonts.has(block)) return fonts.get(block);
-    const labels = Array.from(block.querySelectorAll("h1, h2, h3, .part-links button"), heading => heading.textContent).join(" ");
+    const labels = Array.from(block.querySelectorAll("h1, h2, h3, .part-links button, .next-work"), heading => heading.textContent).join(" ");
     const jobs = [document.fonts.load('330 16px "Work MiSans"', block.textContent)];
     if (labels) jobs.push(document.fonts.load('450 20px "Work MiSans"', labels));
     const ready = Promise.all(jobs).then(results => results.every(faces => faces.length), () => false);
@@ -197,9 +197,11 @@ const projects = (() => {
         // On very short windows only the list needs to scroll.
         if (menu.scrollHeight > menu.clientHeight) {
           const row = button.getBoundingClientRect();
+          const below = button.nextElementSibling;
+          const bottom = below?.matches(".next-work") ? below.getBoundingClientRect().bottom : row.bottom;
           const frame = menu.getBoundingClientRect();
           if (row.top < frame.top) menu.scrollTop += row.top - frame.top;
-          else if (row.bottom > frame.bottom) menu.scrollTop += row.bottom - frame.bottom;
+          else if (bottom > frame.bottom) menu.scrollTop += bottom - frame.bottom;
         }
       },
       remove() {
@@ -215,9 +217,12 @@ const projects = (() => {
   }
 
   // All gestures, index tracking and chapter jumps use the same scroll area.
-  function trackParts(body) {
+  function trackParts(body, nextLink) {
     const phone = document.documentElement.classList.contains("is-phone");
     const scroller = isIphone ? body : window;
+    const port = isIphone ? body : document.scrollingElement;
+    // The cover and scroll area can briefly have zero height during route setup.
+    const atBottom = () => port.scrollTop > 0 && port.scrollHeight - port.scrollTop - port.clientHeight <= 1;
     const position = () => isIphone ? body.scrollTop : window.scrollY;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const marker = body.querySelector(".part-marker");
@@ -249,6 +254,20 @@ const projects = (() => {
       });
     }
 
+    // The last step into the next project travels on the same rail as a topic change.
+    function moveMarker(target, from, duration = 340) {
+      slide?.cancel();
+      target.append(marker);
+      if (!from || reducedMotion.matches) return;
+      const to = marker.getBoundingClientRect();
+      const x = (from.left + from.right - to.left - to.right) / 2;
+      const y = (from.top + from.bottom - to.top - to.bottom) / 2;
+      slide = marker.animate([
+        { transform: `translate(${x}px, ${y}px)` },
+        { transform: "none" }
+      ], { duration, easing: "cubic-bezier(0.22, 0.68, 0.22, 1)" });
+    }
+
     function select(part, item, animate) {
       const previous = phone ? part.current : activeItem;
       if (previous === item) {
@@ -265,18 +284,9 @@ const projects = (() => {
         return;
       }
 
-      // Reparent the same dot. Animate from its actual on-screen position,
-      // so scrolling, reversing or clicking mid-slide keeps it on the new rail.
       activeItem = item;
-      slide?.cancel();
       combined?.select(part, item.button, animate);
-      item.button.append(marker);
-      if (!from) return;
-      const to = marker.getBoundingClientRect();
-      slide = marker.animate([
-        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` },
-        { transform: "none" }
-      ], { duration: part.items.includes(previous) ? 340 : 420, easing: "cubic-bezier(0.22, 0.68, 0.22, 1)" });
+      moveMarker(item.button, from, part.items.includes(previous) ? 340 : 420);
     }
 
     function followScroll(event, clickedPart) {
@@ -295,7 +305,8 @@ const projects = (() => {
       const viewportHeight = window.visualViewport?.height || innerHeight;
       // On tall desktops the last divider may never reach the one-third mark.
       // At the end of the work, include all remaining visible topics.
-      const atEnd = !phone && !clickedPart && body.getBoundingClientRect().bottom <= viewportHeight + 1;
+      const atEnd = !clickedPart && (nextLink ? atBottom() :
+        !phone && body.getBoundingClientRect().bottom <= viewportHeight + 1);
       const threshold = atEnd ? viewportHeight : viewportHeight / 3;
       const activePart = phone ? null : readingPart(threshold);
       for (const part of parts) {
@@ -314,13 +325,35 @@ const projects = (() => {
 
     function goTo(part, item) {
       cancelAnimationFrame(animation);
-      if (item.topic === lastTopic) lastTopic.classList.add("is-jump-target");
+      const last = item.topic === lastTopic;
+      if (phone && last) lastTopic.classList.add("is-jump-target");
       prepareSection(part.section);
       sections?.warmTopic(item.topic);
       select(part, item, true);
+
+      function finish() {
+        animation = 0;
+        sections?.resume();
+        // Keep the clicked row selected while synchronizing the other indexes.
+        followScroll(null, part);
+        item.topic.querySelector("iframe")?.focus({ preventScroll: true });
+      }
+
+      // At the desktop footer only the marker needs to move back up one row.
+      if (!phone && last && atBottom()) {
+        nextWork?.restart(true);
+        finish();
+        return;
+      }
       const start = position();
       const inset = parseFloat(getComputedStyle(item.topic).scrollMarginTop);
-      const distance = item.topic.getBoundingClientRect().top - inset;
+      // A short final topic stops at the natural 16px page margin. Recalculate
+      // during the jump in case fonts finish loading in an earlier chapter.
+      function destination() {
+        const top = position() + item.topic.getBoundingClientRect().top - inset;
+        return !phone && last ? Math.min(top, port.scrollHeight - port.clientHeight) : top;
+      }
+      const distance = destination() - start;
       const duration = Math.min(600, 260 + Math.abs(distance) * 0.16);
       const began = performance.now();
       let previous = start;
@@ -333,19 +366,10 @@ const projects = (() => {
           return;
         }
         const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - began) / duration));
-        // Fonts in a preceding chapter can finish loading during a long jump.
-        const destination = position() + item.topic.getBoundingClientRect().top - inset;
-        scroller.scrollTo(0, start + (destination - start) * (1 - Math.pow(1 - t, 3)));
+        scroller.scrollTo(0, start + (destination() - start) * (1 - Math.pow(1 - t, 3)));
         previous = position();
         if (t < 1) animation = requestAnimationFrame(step);
-        // Keep the clicked label selected, but synchronize any other index
-        // crossed during the jump before the reader can scroll back.
-        else {
-          sections?.resume();
-          followScroll(null, part);
-          // A keyboard jump to the tool should continue inside the editor.
-          item.topic.querySelector("iframe")?.focus({ preventScroll: true });
-        }
+        else finish();
       }
       animation = requestAnimationFrame(step);
     }
@@ -361,12 +385,10 @@ const projects = (() => {
         }
       }, { signal: events.signal });
     }
-    // Releasing the extra space for the last topic can resize a chapter
-    // just after a jump. Keep the clicked row until the reader scrolls again.
+    // Keep the clicked row through layout changes until the reader scrolls again.
     const resize = phone ? null : new ResizeObserver(() => {
       if (!atJumpTarget) followScroll();
     });
-    followScroll();
     for (const part of parts) {
       resize?.observe(part.section);
       for (const item of part.items) {
@@ -375,8 +397,14 @@ const projects = (() => {
     }
     scroller.addEventListener("scroll", followScroll, { passive: true, signal: events.signal });
     window.addEventListener("resize", followScroll, { signal: events.signal });
+    const nextWork = nextLink && trackNextWork({
+      link: nextLink, button: parts.at(-1).items.at(-1).button, marker, moveMarker, phone,
+      scroller, atBottom, reducedMotion, signal: events.signal
+    });
+    followScroll();
     function disconnect() {
       events.abort();
+      nextWork?.disconnect();
       resize?.disconnect();
       lastTopic?.classList.remove("is-jump-target");
       slide?.cancel();
@@ -407,7 +435,7 @@ const projects = (() => {
     if (body) {
       body.hidden = false;
       if (isIphone) body.scrollTop = 0;
-      navigation = trackParts(body);
+      navigation = trackParts(body, active.nextLink);
     }
     // One decision per visit. Slow fonts can help the next visit without
     // replacing the type halfway through a paragraph on this one.
@@ -432,16 +460,103 @@ const projects = (() => {
     preparePhoto(view, idle);
   }
 
+  function warmOnIntent(link, view) {
+    for (const type of ["pointerenter", "pointerdown", "focus"]) {
+      link.addEventListener(type, () => warm(view, false), { passive: true });
+    }
+  }
+
+  // Follow the directory order, skipping placeholders and wrapping at the end.
+  function connectNextWorks(works) {
+    if (works.length < 2) return;
+    const template = document.getElementById("next-work-link");
+    works.forEach((work, index) => {
+      const next = works[(index + 1) % works.length];
+      const link = template.content.firstElementChild.cloneNode(true);
+      link.href = next.cover.dataset.route;
+      link.setAttribute("aria-label", "下一个项目，" + next.content.querySelector("h1").textContent.trim());
+      work.nextLink = link;
+      warmOnIntent(link, next);
+    });
+  }
+
+  // Desktop has its own permanent row. Phones reuse the current title's slot.
+  function trackNextWork({ link, button, marker, moveMarker, phone, scroller, atBottom, reducedMotion, signal }) {
+    const arrow = link.querySelector(".next-arrow");
+    let timer;
+    if (!phone) button.after(link);
+
+    function clearCue(animate) {
+      clearTimeout(timer);
+      timer = null;
+      if (phone) {
+        const focused = document.activeElement === link;
+        link.remove();
+        button.classList.remove("is-replaced");
+        button.inert = false;
+        if (focused && !signal.aborted) button.focus({ preventScroll: true });
+      } else {
+        if (arrow.contains(marker)) moveMarker(button, animate ? marker.getBoundingClientRect() : null);
+        link.classList.remove("is-guiding");
+      }
+    }
+
+    function showCue() {
+      timer = null;
+      if (!atBottom() || document.hidden || !button.hasAttribute("aria-current")) return;
+      if (!phone) {
+        if (reducedMotion.matches || !button.contains(marker)) return;
+        moveMarker(arrow, marker.getBoundingClientRect());
+        link.classList.add("is-guiding");
+        return;
+      }
+      const focused = document.activeElement === button;
+      button.after(link);
+      button.classList.add("is-replaced");
+      button.inert = true;
+      if (focused) link.focus({ preventScroll: true });
+    }
+
+    function update() {
+      const showing = phone ? link.isConnected : link.classList.contains("is-guiding");
+      if (!atBottom() || document.hidden || (!phone && reducedMotion.matches)) {
+        if (timer || showing) clearCue(!document.hidden);
+      } else if (!timer && !showing) {
+        timer = setTimeout(showCue, 4000);
+      }
+    }
+
+    function restart(animate) {
+      clearCue(animate);
+      update();
+    }
+
+    scroller.addEventListener("scroll", update, { passive: true, signal });
+    window.addEventListener("resize", update, { signal });
+    document.addEventListener("visibilitychange", update, { signal });
+    reducedMotion.addEventListener("change", update, { signal });
+    if (document.documentElement.dataset.preview) {
+      document.addEventListener("preview-next", () => restart(false), { signal });
+    }
+    update();
+    return {
+      restart,
+      disconnect() {
+        clearCue(false);
+        link.remove();
+      }
+    };
+  }
+
   function connect(links) {
     const candidates = [];
     for (const link of links) {
       const view = views.get(link.hash);
       if (!view) continue;
       candidates.push(view);
-      for (const type of ["pointerenter", "pointerdown", "focus"]) {
-        link.addEventListener(type, () => warm(view, false), { passive: true });
-      }
+      warmOnIntent(link, view);
     }
+    connectNextWorks(candidates.filter(view => view.body));
 
     // On the home page speculate about only the first finished project.
     // Other projects wait for intent. Respect a visitor's data saver setting.
