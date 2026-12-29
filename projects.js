@@ -36,7 +36,7 @@ const projects = (() => {
   }
 
   // Choose the exact same crop when warming a hidden cover and when displaying it.
-  function preparePhoto(view, lowPriority = false) {
+  function preparePhoto(view) {
     const { cover, artwork } = view;
     if (artwork) {
       // Keep responsive sources live across resizes and reveal all layers together.
@@ -52,16 +52,13 @@ const projects = (() => {
     const portrait = cover.dataset.portrait && (cover.clientWidth || innerWidth) <= height * 0.75;
     const src = portrait ? cover.dataset.portrait : cover.dataset.full;
     if (!src) return;
-    if (view.photo?.getAttribute("src") === src) {
-      if (!lowPriority) view.photo.fetchPriority = "high";
-      return;
-    }
+    if (view.photo?.getAttribute("src") === src) return;
 
     const photo = new Image();
     photo.className = "cover-photo";
     photo.alt = "";
     photo.decoding = "async";
-    photo.fetchPriority = lowPriority ? "low" : "high";
+    photo.fetchPriority = "high";
     photo.onload = async () => {
       // If a resize selected another crop during decode, leave the new one alone.
       try { await photo.decode(); } catch { if (!photo.naturalWidth) return; }
@@ -100,9 +97,48 @@ const projects = (() => {
   }
 
   const lazySource = "[data-srcset], [data-poster], [data-src]";
+  // Story grids switch column counts at container breakpoints. Measure the
+  // actual slot before setting srcset so the browser can account for DPR.
+  function sizeShot(img, width) {
+    const size = Math.ceil(width) + "px";
+    if (width > 0 && img.sizes !== size) img.sizes = size;
+  }
+  const shotSizes = new ResizeObserver(entries => {
+    for (const { target, contentRect } of entries) sizeShot(target, contentRect.width);
+  });
+
+  // Pinching does not change the layout width. Once the gesture settles,
+  // upgrade only the screenshots the reader has zoomed in on.
+  function watchShotZoom(body, scroller, signal) {
+    const viewport = window.visualViewport;
+    if (!viewport || !body.querySelector("img.story-shot:is([data-srcset], [srcset])")) return;
+    let pending;
+    function update() {
+      if (viewport.scale <= 1) return;
+      clearTimeout(pending);
+      pending = setTimeout(() => {
+        const { scale, offsetLeft: x, offsetTop: y, width, height } = viewport;
+        if (scale <= 1) return;
+        for (const img of body.querySelectorAll("img.story-shot[srcset]")) {
+          const r = img.getBoundingClientRect();
+          if (r.bottom <= y || r.top >= y + height || r.right <= x || r.left >= x + width) continue;
+          if (r.width * scale > parseFloat(img.sizes)) sizeShot(img, r.width * scale);
+        }
+      }, 180);
+    }
+    viewport.addEventListener("resize", update, { signal });
+    viewport.addEventListener("scroll", update, { signal });
+    scroller.addEventListener("scroll", update, { signal, passive: true });
+    signal.addEventListener("abort", () => clearTimeout(pending));
+  }
+
   function prepareMedia(element) {
     // Load the sources of a picture or video together with its visible element.
     for (const media of [element, ...element.querySelectorAll(lazySource)]) {
+      if (media.matches("img.story-shot[data-srcset]")) {
+        sizeShot(media, media.getBoundingClientRect().width);
+        shotSizes.observe(media);
+      }
       for (const key of ["srcset", "poster", "src"]) {
         if (!media.dataset[key]) continue;
         media.setAttribute(key, media.dataset[key]);
@@ -382,6 +418,7 @@ const projects = (() => {
     }
 
     const events = new AbortController();
+    watchShotZoom(body, scroller, events.signal);
     if (isIphone && !body.hasAttribute("data-route")) {
       // A downward swipe can finish with a sliver of white paper visible only
       // through the toolbar. Finish that last bit after the gesture ends.
@@ -471,15 +508,14 @@ const projects = (() => {
     return content.querySelector("h1, h2");
   }
 
-  function warm(view, idle) {
-    if (view === active) return;
-    prepareFonts(view.content);
-    if (view.cover) preparePhoto(view, idle);
-  }
-
   function warmOnIntent(link, view) {
+    function warm() {
+      if (view === active) return;
+      prepareFonts(view.content);
+      if (view.cover) preparePhoto(view);
+    }
     for (const type of ["pointerenter", "pointerdown", "focus"]) {
-      link.addEventListener(type, () => warm(view, false), { passive: true });
+      link.addEventListener(type, warm, { passive: true });
     }
   }
 
@@ -576,18 +612,6 @@ const projects = (() => {
       warmOnIntent(link, view);
     }
     connectNextWorks(candidates.filter(view => view.body));
-
-    // On the home page speculate about only the first finished project.
-    // Other projects wait for intent. Respect a visitor's data saver setting.
-    const connection = navigator.connection;
-    if (!candidates.length || connection?.saveData || /2g/.test(connection?.effectiveType)) return;
-    const idle = () => {
-      if (!document.hidden && !homeView.hidden) warm(candidates[0], true);
-    };
-    window.addEventListener("load", () => {
-      if (window.requestIdleCallback) requestIdleCallback(idle, { timeout: 1000 });
-      else setTimeout(idle, 250);
-    }, { once: true });
   }
 
   return { show, fit, connect };
