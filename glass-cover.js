@@ -11,8 +11,7 @@
   let canvas = art.querySelector("canvas");
   let layout, renderer, request, clock;
 
-  // Keep the satellite sizes independent of the main lens. Width is
-  // foreshortened as a pane turns between its four slots.
+  // Width is foreshortened as a pane turns between its four slots.
   const panes = [
     { w: .395, h: .395, radius: .395, angle: .46, yaw: .87, tint: [ .95, .89, .97 ], frost: .21, prism: .12, depth: .19 },
     { w: .14, h: .14, radius: .14, angle: -.62, yaw: -.98, tint: [ .89, .92, .91 ], frost: 0, prism: .10, depth: .32 },
@@ -24,9 +23,10 @@
   // A single Web Animations clock controls all six panes. Page scrolling,
   // tapping and mouse position never change the phase of the loop.
   const interval = 4000;
+  const breathAmount = .06;
   // Offsets in ms from the shared beat, in pane order. Lighter pieces
   // lead, the capsule follows; all four take the same time to travel.
-  const stagger = [40, -120, 120, -40];
+  const stagger = [80, -240, 240, -80];
   const observer = new ResizeObserver(resize);
   window.buildGlassCover = scene => {
     scene.steps = panes.length;
@@ -84,8 +84,11 @@
     const above = y - radius, below = h - y - radius;
     // Shallow the left arc on narrow landscape screens to clear the title.
     const leftArc = Math.min(.112, Math.max(.01, .25 - 152/w));
+    // The turning capsule sweeps 70% of the lens's mean footprint.
+    // Size it on resize so it doesn't pulse in sync with the lens.
+    const capsuleReach = radius * (1 + breathAmount / 2) * Math.sqrt(.70);
     layout = {
-      w, h, paintHeight, wide, phone, scale,
+      w, h, paintHeight, wide, phone, scale, capsuleReach,
       x: w / 2, y, r, radius,
       word: [word.left - rect.left, word.top - rect.top, word.width, word.height],
       arcs: phone ? [-.053, .126, .114, -.166] : [-.103, .085, .143, -leftArc],
@@ -140,7 +143,7 @@
     // One relaxed breath per turn, smallest as the glass passes overhead.
     const pulse = 4 * phase - .32;
     const breath = .5 + .5 * Math.cos(pulse);
-    const radius = layout.radius * (1 + .06 * breath);
+    const radius = layout.radius * (1 + breathAmount * breath);
     renderer.begin(layout, word);
     const size = r * (wide ? 1 : .84);
     function drawPane(pane, i) {
@@ -151,7 +154,7 @@
       const wobble = phase * (2 + i % 2) + i * 1.52;
       const side = mix(a === 0 || a === 3 ? 1 : -1, b === 0 || b === 3 ? 1 : -1, fraction);
       const capsule = i === 2;
-      const unit = size * (capsule ? 1.68 : 1.44);
+      const unit = capsule ? layout.capsuleReach / pane.h : size * 1.44;
       const rx = pane.w * unit, ry = pane.h * unit, round = pane.radius * unit;
       const crossing = a % 2 ? 0 : bow*bow;
       const yaw = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, crossing);
