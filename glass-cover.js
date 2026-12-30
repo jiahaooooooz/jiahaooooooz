@@ -19,9 +19,9 @@
     { w: .306, h: .696, radius: .306, angle: .09, yaw: -.71, tint: [ .90, .92, .91 ], frost: .16, prism: .09, depth: .235 },
     { w: .28, h: .23, radius: .19, angle: .31, yaw: .57, tint: [ .93, .90, .94 ], frost: .014, prism: .14, depth: .25 }
   ];
-  const clear = { tint: [ .935, .935, .935 ], frost: 0, prism: .052 };
+  const clear = { tint: [ .941, .941, .941 ], frost: 0, prism: .0065 };
 
-  // A single Web Animations clock controls all five panes. Page scrolling,
+  // A single Web Animations clock controls all six panes. Page scrolling,
   // tapping and mouse position never change the phase of the loop.
   const interval = 4000;
   const observer = new ResizeObserver(resize);
@@ -85,9 +85,9 @@
       w, h, paintHeight, wide, phone, scale,
       x: w / 2, y, r, radius,
       word: [word.left - rect.left, word.top - rect.top, word.width, word.height],
-      arcs: phone ? [-.034, .084, .123, -.144] : [-.103, .085, .143, -leftArc],
-      slots: phone ? [[Math.max(.281*w, 144), .685*above], [.84*w, .50*above],
-        [.896*w, h - .80*below], [.14*w, y + .75*r]]
+      arcs: phone ? [-.053, .114, .123, -.154] : [-.103, .085, .143, -leftArc],
+      slots: phone ? [[.315*w, .675*above], [w - .93*r, .49*above],
+        [.87*w, h - .79*below], [.14*w, y + .75*r]]
         : [[Math.min(.30*w, Math.max(.2*w, 126 + .57*r)), .237*h], [.806*w, .203*h], [.855*w, .804*h], [.207*w, .745*h]]
     };
     if (!renderer) renderer = start();
@@ -98,6 +98,27 @@
       renderer = fallback();
     }
     schedule();
+  }
+
+  // The extra disc drifts over the lens between two longer arcs. Keep its
+  // phase independent of the four slots and their automatic clearance.
+  function crossingDisc(phase, size) {
+    const { x, y, w, h, r, phone } = layout;
+    const disc = panes[1];
+    const rx = disc.w * size * 1.44;
+    const u = phase - .82;
+    const c = Math.cos(u);
+    const dx = -.69 * r * Math.sin(2 * u) + .365 * w * Math.max(0, -c) ** 6;
+    const dy = r * (.62 * Math.sin(u) + .10 * Math.sin(2 * u + .3))
+      - h * (phone ? .29 : .35) * Math.max(0, c) ** 6;
+    const yaw = .86 + .29 * Math.sin(2 * phase - .5) + .07 * Math.cos(3 * phase);
+    const depth = disc.depth * rx;
+    return {
+      ...disc, x: x + dx, y: y + dy, rx, ry: rx, round: rx,
+      angle: disc.angle - phase + .36 * Math.sin(3 * phase),
+      depth, wall: depth * Math.tan(yaw), squeeze: Math.cos(yaw),
+      tilt: [Math.sin(yaw), .16 * Math.cos(3 * phase)], layered: true
+    };
   }
 
   function paint() {
@@ -124,9 +145,7 @@
       const capsule = i === 2;
       const unit = size * (capsule ? 1.68 : 1.44);
       const rx = pane.w * unit, ry = pane.h * unit, round = pane.radius * unit;
-      // The capsule also turns edge-on through the two narrow side gaps.
-      const sidePass = phone && capsule && a % 2 ? bow : 0;
-      const crossing = a % 2 ? sidePass * (2 - sidePass) : bow*bow;
+      const crossing = a % 2 ? 0 : bow*bow;
       const yaw = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, crossing);
       const squeeze = Math.cos(yaw);
       const depth = pane.depth * Math.min(rx, ry), wall = depth * Math.tan(yaw);
@@ -141,11 +160,12 @@
         dy += push * mix(a < 2 ? -1 : 1, b < 2 ? -1 : 1, fraction);
       }
       if (phone && pane.h > .3) {
-        // The longer pieces need more room in the lower left than the two
-        // small prisms, which fit in the space above the caption.
+        // Give the longer panes a broad lower sweep between the two
+        // side passes. Only the viewport clips their outer arcs.
         const lowerLeft = mix(a === 3 ? 1 : 0, b === 3 ? 1 : 0, fraction);
-        dx += .135*w * lowerLeft;
-        dy += .77*r * lowerLeft;
+        const lowerRight = mix(a === 2 ? 1 : 0, b === 2 ? 1 : 0, fraction);
+        dx += .176 * w * (lowerLeft - lowerRight);
+        dy += r * (.90 * lowerLeft + .42 * lowerRight);
       }
       if (a % 2) dx += w * bow * layout.arcs[a];
       else dy += h * bow * layout.arcs[a];
@@ -153,31 +173,28 @@
       // Sweep through the lower arc on the same clock as the other panes.
       if (phone && capsule && a === 2) dy += .05 * h * bow;
       if (!wide && capsule) {
-        angle = Math.PI + Math.atan2(dy * (1 - .38 * sidePass), dx) + .075 * Math.sin(wobble);
+        angle = Math.PI + Math.atan2(dy, dx) + .075 * Math.sin(wobble);
       }
 
-      // Project the rounded solid onto the radius of the orbit. Keep a real
-      // gap between silhouettes even as the aspect ratio and tilt change.
+      // Project the solid onto its orbit. The narrower mobile track lets
+      // the silhouettes graze the lens without steering away from the frame.
       const c = Math.cos(angle), s = Math.sin(angle);
       const reach = (nx, ny) => {
         const u = Math.hypot(nx*c + ny*s, .06) * squeeze, v = Math.hypot(ny*c - nx*s, .06);
         return (rx - round + Math.abs(wall)/2)*u + (ry - round)*v + round*Math.hypot(u, v);
       };
-      if (!phone || capsule) {
+      if (!phone) {
         const slack = h/2 - reach(0, 1) - .023*h;
         const mid = h/2 - y;
         dy = mid + easeToEdges(dy - mid, slack, .16*r);
       }
       const distance = Math.hypot(dx, dy);
-      const clearance = radius + r * (phone ? .14 : .16 - .052*crossing) + reach(dx/distance, dy/distance);
+      const clearance = radius + r * (phone ? -.08 : .16 - .052*crossing) + reach(dx/distance, dy/distance);
       const shift = clearance - distance;
       const expand = 1 + .5 * (shift + Math.hypot(shift, .08*r)) / distance;
-      const horizontal = phone && capsule
-        ? easeToEdges(dx * expand, x - reach(1, 0) - .04*r, .2*r)
-        : dx * expand;
       renderer.draw({
         ...pane, depth, wall, rx, ry, round, angle, squeeze,
-        x: x + horizontal, y: y + dy*expand,
+        x: x + dx*expand, y: y + dy*expand,
         tilt: [Math.sin(yaw), .16 * Math.cos(wobble)]
       });
     }
@@ -187,6 +204,7 @@
       squeeze: 1, angle: 0, tilt: [.05 * Math.sin(phase), .036 * Math.cos(2 * phase)] });
     drawPane(panes[2], 2);
     drawPane(panes[3], 3);
+    renderer.draw(crossingDisc(phase, size));
     canvas.hidden = false;
     if (clock.playState === "running") schedule();
   }
@@ -238,8 +256,8 @@
         gl_Position = vec4((pixel / viewport * 2. - 1.) * vec2(1., -1.), 0., 1.);
       }`);
     attach(gl.FRAGMENT_SHADER, `
-      uniform sampler2D letters;
-      uniform vec4 word;
+      uniform sampler2D letters, backdrop;
+      uniform vec4 word, backdropUV;
       uniform mat2 projection;
       uniform vec2 center, extent, tilt;
       uniform float radius, frost, dispersion, density, depth, wall, breath;
@@ -265,11 +283,18 @@
 
       // Return only light from within this pane's footprint. Even the rays
       // split by the bevel cannot pick up an unrelated stroke outside it.
-      float underGlass(vec2 p, float lod) {
+      vec3 underGlass(vec2 p, float lod) {
         vec2 core = clamp(p, radius - extent, extent - radius);
         vec2 delta = p - core;
         vec2 at = core + delta * min(1., radius * .96 / max(.001, length(delta)));
-        return paper(center + projection * (at - vec2(.5 * wall, 0.)), lod);
+        vec2 point = center + projection * (at - vec2(.5 * wall, 0.));
+        vec3 light = vec3(paper(point, lod));
+        if (backdropUV.x > 0.) {
+          // The canvas is transparent outside the previously drawn lenses.
+          vec4 glass = textureLod(backdrop, point * backdropUV.xy + backdropUV.zw, max(0., lod - .48));
+          light = glass.rgb + (1. - glass.a) * light;
+        }
+        return light;
       }
 
       vec3 pane(vec2 p, float span, float face, float dist, float aa) {
@@ -314,18 +339,18 @@
                    * band((lightPath - 1.22) * 6.);
           color += (light - light.g) * .095 + grain * bloom * .097;
         } else {
-          // The clear disc and tile refract the actual strokes. All three
+          // The clear discs and tile refract the actual strokes. All three
           // wavelengths return the same light wherever the paper is white.
           vec2 direction = normalize(vec2(.68, -.74) + .36 * uv + .3 * tilt);
           vec2 spread = span * dispersion * (1.5 + .7*tilt.x) * direction;
           vec2 hit = p * (.82 + .16 * dot(uv, uv)) + travel * vec2(dot(ray, tangent), ray.y);
           hit += span * (.27*pass + grain * .029 * direction);
-          float red = underGlass(hit - .78 * spread, lod);
-          float green = underGlass(hit, lod);
-          float blue = underGlass(hit + 1.13 * spread, lod);
+          float red = underGlass(hit - .78 * spread, lod).r;
+          float green = underGlass(hit, lod).g;
+          float blue = underGlass(hit + 1.13 * spread, lod).b;
           vec3 light = vec3(red, green, blue);
-          vec3 scatter = vec3(underGlass(hit - .42 * spread, lod + .65),
-            underGlass(hit, lod + .55), underGlass(hit + .72 * spread, lod + .68));
+          vec3 scatter = vec3(underGlass(hit - .42 * spread, lod + .65).r,
+            underGlass(hit, lod + .55).g, underGlass(hit + .72 * spread, lod + .68).b);
           light = mix(light, scatter, .38);
           // Blend neighbouring wavelengths at warm edges without tinting
           // neutral surfaces or introducing a green seam on thin strokes.
@@ -341,7 +366,7 @@
         float z = clamp((p.x * sign(wall) - edgeX) / max(abs(wall), .001), 0., 1.);
         vec2 bounce = vec2(1. - 2.*z, uv.y) * span;
         float reflected = 1. - (frost > .08 ? paper(pixel + turn * bounce, lod * .48)
-                                             : underGlass(vec2((1. - 2.*z)*p.x, p.y), lod * .48));
+                                             : underGlass(vec2((1. - 2.*z)*p.x, p.y), lod * .48).g);
         vec3 sideInk = frost > .18 ? vec3(.47,.335,.595) : vec3(.30,.37,.40);
         float flash = band((z - .34) * 15.) + .65 * band((z - .925) * 28.);
         vec3 wallColor = mix(tint, sideInk, (.035 + .68*flash) * reflected);
@@ -389,9 +414,9 @@
         vec3 ray = refract(incident, n, 1./1.68);
         vec2 offset = span * mix(.73, .94, breath) * (ray.xy / -ray.z - eye);
         vec2 source = pixel + offset;
-        // Wavelengths split more at the shoulder as the lens swells.
-        float shoulder = smoothstep(-.35 * span, -.01 * span, dist);
-        vec2 fringe = offset * dispersion * mix(.15, .75 + 1.05 * breath, shoulder);
+        // Only an actual change of ink can split the wavelengths. Keep
+        // dispersion fine, even where the breathing bevel bends a stroke.
+        vec2 fringe = offset * dispersion * mix(.58, .92, t);
         // Match the filtering footprint to the local bend, in particular at
         // grazing incidence where a pixel can straddle a whole black stroke.
         float footprint = max(length(dFdx(source)), length(dFdy(source)));
@@ -399,22 +424,9 @@
         vec3 light = vec3(paper(source - fringe, lod), paper(source, lod), paper(source + fringe, lod));
         light.g = mix(light.g, min(light.g, light.b), .54 * smoothstep(.01, .58, light.r - light.b));
         vec3 color = tint * light;
-        // Coloured specular arcs ride the bevel only over refracted ink.
-        float axis = dot(edge, normalize(vec2(.64 + .23*breath, -.79 + .22*breath)));
-        float shine = max(0., axis);
-        float glint = band((t - .57 - .15*breath) * 6.);
-        float halo = band((t - .52) * 2.6);
-        vec3 spectrum = mix(vec3(1., .19, .035), vec3(.035, .52, 1.), smoothstep(-.2, .2, axis));
-        color += spectrum * shoulder * (1. - light.g) * pow(abs(axis), 9.) * (.29 + .56*breath)
-                 * (.79*glint + .32*halo);
-        float strip = (t - .69) * 8.;
-        color += vec3(.43 * pow(shine, 127.) * exp(-strip*strip));
-        // Thin reflected studio lights reveal the otherwise black-on-black rim.
-        float gleam = pow(abs(axis), 16.);
-        float border = exp(-pow(abs((dist + 1.3 * aa) / (1.38 * aa)), 2.));
-        float roll = exp(-pow(abs((t - .84) * 17.), 2.));
-        color += (1. - light) * (.024 + .023 * t + .036 * gleam * smoothstep(-.55*span, 0., dist) + .38 * gleam * roll);
-        color = mix(color, vec3(.79,.81,.85), border * (.35 + .53 * gleam));
+        // A narrow softbox reflection, just inside the upper-right rim.
+        float shine = max(0., dot(edge, normalize(vec2(.98, -1.))));
+        color += vec3(.095 * pow(shine, 148.) * band((t - .45) * 8.3));
         float reflectance = pow(1. - clamp(dot(n, -incident), 0., 1.), 4.);
         color += vec3(.48 * reflectance);
         result = vec4(clamp(color, 0., 1.) * alpha, alpha);
@@ -429,13 +441,38 @@
     }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    let source;
+    for (const unit of [gl.TEXTURE1, gl.TEXTURE0]) {
+      gl.activeTexture(unit);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    gl.uniform1i(u.backdrop, 1);
+    let source, side, sx, sy;
+    // Copy only the small disc's footprint, in bottom-up framebuffer pixels.
+    // Reuse the texture and keep both layers on the GPU.
+    function capture(x, y) {
+      const left = Math.min(canvas.width - side, Math.max(0, Math.round(x * sx - side / 2)));
+      const bottom = Math.min(canvas.height - side, Math.max(0, Math.round(canvas.height - y * sy - side / 2)));
+      gl.activeTexture(gl.TEXTURE1);
+      gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, left, bottom, side, side);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform4f(u.backdropUV, sx / side, -sy / side, -left / side, (canvas.height - bottom) / side);
+    }
     return {
-      prepare({word, scale}) {
+      prepare({word, scale, r, w, paintHeight}) {
+        sx = canvas.width / w;
+        sy = canvas.height / paintHeight;
+        const patchSize = Math.min(canvas.width, canvas.height, Math.ceil(.5 * r * scale) + 4);
+        if (side !== patchSize) {
+          side = patchSize;
+          gl.activeTexture(gl.TEXTURE1);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, side, side, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.activeTexture(gl.TEXTURE0);
+        }
         const density = Math.min(scale * 1.4, 4096 / Math.max(word[2], word[3]));
         const width = Math.ceil(word[2] * density), height = Math.ceil(word[3] * density);
         const key = title.currentSrc + "/" + width + "/" + height;
@@ -452,10 +489,12 @@
       begin({w, paintHeight}, word) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform4f(u.backdropUV, 0, 0, 0, 0);
         gl.uniform2f(u.viewport, w, paintHeight);
         gl.uniform4fv(u.word, word);
       },
-      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,prism,depth=0,wall=0,breath=0}) {
+      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,prism,depth=0,wall=0,breath=0,layered}) {
+        if (layered) capture(x, y);
         const c = Math.cos(angle), s = Math.sin(angle);
         gl.uniformMatrix2fv(u.projection, false, [c*squeeze, s*squeeze, -s, c]);
         gl.uniform2f(u.center, x, y);
@@ -479,6 +518,8 @@
     canvas.replaceWith(fresh);
     canvas = fresh;
     const ctx = canvas.getContext("2d");
+    const patch = document.createElement("canvas");
+    const copy = patch.getContext("2d");
     let word;
     return {
       prepare() {},
@@ -487,9 +528,16 @@
         ctx.setTransform(canvas.width/w, 0, 0, canvas.height/paintHeight, 0, 0);
         ctx.clearRect(0, 0, w, paintHeight);
       },
-      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,depth=0}) {
+      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,depth=0,layered}) {
+        if (layered) {
+          const { a, d } = ctx.getTransform();
+          const side = Math.ceil(2 * rx * Math.max(a, d));
+          if (side !== patch.width || side !== patch.height) patch.width = patch.height = side;
+          copy.clearRect(0, 0, side, side);
+          copy.drawImage(canvas, (x-rx)*a, (y-ry)*d, 2*rx*a, 2*ry*d, 0, 0, side, side);
+        }
         const pale = "rgb(" + tint.map(n => Math.round(n * 255)).join(" ") + ")";
-        // For the two clear satellites, zoom about the centre of the clip.
+        // For clear satellites, zoom about the centre of the clip.
         // A lateral offset would pull black strokes in from beyond the rim.
         const shift = depth && frost <= .08 ? 0 : .52;
         for (let i = 1; i >= 0; i--) {
@@ -509,6 +557,7 @@
           ctx.scale(zoom,zoom);
           ctx.globalAlpha = frost > .08 ? .25 : .965;
           ctx.drawImage(title, word[0]-x+tilt[0]*rx*shift, word[1]-y+tilt[1]*ry*shift, word[2], word[3]);
+          if (layered) ctx.drawImage(patch, -rx, -ry, 2*rx, 2*ry);
           ctx.restore();
         }
         ctx.save();
