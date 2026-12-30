@@ -1323,7 +1323,8 @@
                 <feFuncB type="table" tableValues=".008 .027 .057 .099 .142 .181 .207 .229 .25"/>
               </feComponentTransfer>
             </filter>
-            <filter id="ks-bounce" color-interpolation-filters="sRGB" x="0" y="49%" width="1" height="51%">
+            <!-- Keep both filters in full-image coordinates. A cropped filter shifts the light in WebKit. -->
+            <filter id="ks-bounce" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
               <!-- Fade in above the sixth red stop (5/8); leave dark and transparent pixels alone. -->
               <feColorMatrix values="1 0 0 0 0
                                      0 1 0 0 0
