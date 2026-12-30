@@ -311,22 +311,26 @@
     }
   }
 
-  // Load the lens renderer only for this cover. The normal cover clock also
-  // handles preview scrubbing, tab visibility and returning to the directory.
-  let glassReady;
-  async function glass(scene) {
-    glassReady ??= new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = scene.cover.dataset.motionScript;
-      script.onload = resolve;
-      script.onerror = () => { glassReady = null; reject(new Error("Glass cover unavailable")); };
-      document.head.append(script);
-    });
-    await glassReady;
-    if (active === scene) window.buildGlassCover(scene);
+  // Lazy renderers share the same clock, preview controls and lifetime.
+  function renderer(name) {
+    let ready;
+    return async scene => {
+      ready ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = scene.cover.dataset.motionScript;
+        script.onload = resolve;
+        script.onerror = () => { ready = null; reject(new Error(name + " unavailable")); };
+        document.head.append(script);
+      });
+      await ready;
+      if (active === scene) return window[name](scene);
+    };
   }
 
-  const build = { insta360, "liquid-glass": glass, match, tools };
+  const build = {
+    insta360, "liquid-glass": renderer("buildGlassCover"), match, tools,
+    kuaishou: renderer("buildKuaishouCover")
+  };
   const portrait = matchMedia("(max-width: 540px) and (max-aspect-ratio: 3/4)");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let active;
@@ -390,6 +394,7 @@
       await build[project](scene);
       if (scene !== active) return;
       const images = scene.layers.flatMap(layer => Array.from(layer.querySelectorAll("img")));
+      if (scene.images) images.push(...scene.images);
       await Promise.all(images.map(async img => {
         try { await img.decode(); }
         catch (error) {
@@ -441,7 +446,7 @@
       if (!Object.hasOwn(build, project) || reduce.matches || connection?.saveData ||
           /2g/.test(connection?.effectiveType) || !Element.prototype.animate) return dispose();
       if (active?.project !== project) {
-        start({project, playing: true});
+        return start({project, playing: true});
       }
     };
     reduce.addEventListener("change", () => window.showCoverMotion(current));
@@ -469,7 +474,7 @@
     if (!active.duration) return;
     const {duration, interval, animations} = active;
     if (data.next || Number.isFinite(data.position)) {
-      const stop = active.project === "tools" ? .47 : active.project === "match" ? .44 : .52;
+      const stop = active.stop ?? (active.project === "tools" ? .47 : active.project === "match" ? .44 : .52);
       const t = data.next ? (Math.floor(animations[0].currentTime / interval + 1.001 - stop) + stop) * interval
         : Math.min(duration - 1, Math.max(0, data.position * duration));
       return sync(t % duration);

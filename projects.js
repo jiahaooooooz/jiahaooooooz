@@ -524,6 +524,7 @@ const projects = (() => {
     if (works.length < 2) return;
     const template = document.getElementById("next-work-link");
     works.forEach((work, index) => {
+      if (!work.body) return; // A cover alone is a destination, but has no chapter rail.
       const next = works[(index + 1) % works.length];
       const link = template.content.firstElementChild.cloneNode(true);
       link.href = next.directoryLink.hash;
@@ -611,7 +612,7 @@ const projects = (() => {
       candidates.push(view);
       warmOnIntent(link, view);
     }
-    connectNextWorks(candidates.filter(view => view.body));
+    connectNextWorks(candidates);
   }
 
   return { show, fit, connect };

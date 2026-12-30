@@ -76,13 +76,13 @@
     #play[aria-label="播放"] .pause, #play[aria-label="暂停"] .play { display: none; }
     input[type="range"] { width: min(38vw, 440px); height: 32px; accent-color: #1a1a1a; cursor: pointer; }
     output { min-width: 80px; font-variant-numeric: tabular-nums; color: #606060; text-align: center; }
-    @media (max-width: 1020px) {
+    @media (max-width: 1100px) {
       header { grid-template-columns: 1fr auto; row-gap: 6px; }
       #variants { grid-area: 2 / 1 / 3 / 3; justify-self: center; }
     }
     @media (max-width: 540px) {
       header { padding: max(6px, env(safe-area-inset-top)) 10px 8px; gap: 6px; font-size: 13px; }
-      #projects { gap: 12px; }
+      #projects { gap: 10px; }
       #projects span { display: none; }
       #variants { width: 100%; }
       #variants button { flex: 1 0 auto; }
@@ -92,9 +92,9 @@
       input[type="range"] { width: 42vw; }
     }
     @media (max-width: 370px) {
-      #projects { gap: 9px; }
+      #projects { gap: 5px; }
       #projects button { font-size: 12px; }
-      button { padding-inline: 7px; }
+      button { padding-inline: 6px; }
     }
   </style>
 </head>
@@ -105,6 +105,7 @@
       <button data-project="liquid-glass">液面板</button>
       <button data-project="match">约会匹配</button>
       <button data-project="tools">23DPIXEL</button>
+      <button data-project="kuaishou">快手</button>
     </div>
     <div class="choices" id="variants" role="group" aria-label="封面方案">
       <button data-variant="still">静态</button>
@@ -129,7 +130,7 @@
     </button>
   </footer>
   <script>
-    const names = {insta360: '推拉对焦', 'liquid-glass': '玻璃轮转', match: '手势换卡', tools: '物理翻转'};
+    const names = {insta360: '推拉对焦', 'liquid-glass': '玻璃轮转', match: '手势换卡', tools: '物理翻转', kuaishou: '旗舰页演示'};
     // Keep existing preview links pointing to the selected animation.
     const preferred = work => work === 'match' ? 'b' : 'a';
     const motion = document.querySelector('#motion');

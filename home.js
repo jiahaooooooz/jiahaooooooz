@@ -48,9 +48,9 @@ function loadCoverMotion() {
   if (motionReady) return motionReady;
   const style = document.createElement("link");
   style.rel = "stylesheet";
-  style.href = "cover-motion.css?v=2cd8645d";
+  style.href = "cover-motion.css?v=d48b81bc";
   const script = document.createElement("script");
-  script.src = "cover-motion.js?v=107e7407";
+  script.src = "cover-motion.js?v=13242688";
   motionReady = Promise.all([style, script].map(asset => new Promise(resolve => {
     asset.onload = () => resolve(true);
     asset.onerror = () => resolve(false);
@@ -78,10 +78,18 @@ function showRoute(moveFocus = false) {
   };
   const cover = heading?.closest(".project-cover");
   if (cover && (!root.dataset.preview || root.dataset.coverPreview || cover.dataset.motionScript)) {
-    loadCoverMotion().then(ready => {
+    // Keep the entry screen visible while a lazy renderer loads, even when
+    // the directory has already warmed the static cover.
+    const opening = cover.dataset.motionScript && !root.dataset.coverPreview;
+    if (opening) cover.setAttribute("data-starting", "");
+    loadCoverMotion().then(async ready => {
       if (route !== location.hash) return;
-      if (ready) window.showCoverMotion?.(project.hash);
-      notifyPreview();
+      const motion = ready && window.showCoverMotion?.(project.hash);
+      if (opening) {
+        await motion;
+        cover.removeAttribute("data-starting");
+      }
+      if (route === location.hash) notifyPreview();
     });
   } else {
     window.showCoverMotion?.();

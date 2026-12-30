@@ -128,6 +128,93 @@
 }
 .project-content.is-compact { gap: 8px; line-height: 1.25; }
 
+/* Work 6. The display, hand and three foreground fingertips share one scale.
+   On the 1920 × 1080 board the phone is centred and 865px tall. */
+#kuaishou-cover {
+  --stage: calc(var(--work-viewport) - var(--media-top));
+  --photo: calc(1.4 * var(--stage));
+  --phone-x: clamp(50vw, 432px + .195 * var(--photo), 100vw - .25 * var(--photo));
+  --photo-y: calc(.5 * var(--stage) - .345 * var(--photo));
+  --copy-width: calc(var(--phone-x) - .195 * var(--photo) - var(--left-margin) - var(--margin));
+  overflow: clip;
+  background: linear-gradient(100deg, #db3607, #ff4906 43%, #ff9152);
+}
+#kuaishou-cover::before { content: none; }
+#kuaishou-cover .project-intro { width: min(400px, var(--copy-width)); }
+.ks-device {
+  position: absolute;
+  height: var(--photo);
+  aspect-ratio: 1 / 2;
+  top: var(--photo-y);
+  left: var(--phone-x);
+  translate: -49.72% 0;
+}
+.ks-device img { display: block; width: 100%; height: 100%; }
+.ks-screen {
+  position: absolute;
+  left: calc(100% * 211 / 887);
+  top: calc(100% * 122 / 1774);
+  width: calc(100% * 460 / 887);
+  height: calc(100% * 982 / 1774);
+  clip-path: url(#ks-aperture);
+  overflow: hidden;
+  isolation: isolate;
+  background: #131008;
+}
+.ks-screen::after {
+  content: "";
+  position: absolute;
+  inset: 1.94% 34.9% auto;
+  height: 3.87%;
+  border-radius: 999px;
+  background: #030303;
+}
+.ks-scrim { position: absolute; inset: 0; background: #000; opacity: .5; }
+.ks-panel {
+  position: absolute;
+  inset: calc(100% * 222 / 896) 0 0;
+  overflow: hidden;
+  border-radius: 4.83% 4.83% 0 0 / 2.97% 2.97% 0 0;
+  background: #191309;
+}
+.ks-scroll {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% * 1168 / 674);
+}
+/* The still shows the flagship; start motion on the unobstructed product. */
+#kuaishou-cover[data-starting] :is(.ks-panel, .ks-scrim) { visibility: hidden; }
+@media (min-width: 621px) and (orientation: portrait) {
+  #kuaishou-cover {
+    --photo: clamp(min(var(--stage), 190vw), 155vw, 1.33 * var(--stage));
+    --phone-x: clamp(62vw, 240px + .24 * var(--photo), 70vw);
+    --photo-y: calc(.455 * var(--stage) - .345 * var(--photo));
+  }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #kuaishou-cover {
+    /* Leave space for the counts and pull the phone back toward centre
+       when the first count falls below the little finger on tall screens. */
+    --nav: calc(var(--header-height) - var(--media-top));
+    --field: calc(var(--stage) - var(--nav));
+    --photo: max(180px, min((100vw - 180px) / .328, .97 * var(--field), (var(--field) - 238px) / .575));
+    --photo-y: calc(var(--nav) + max(0px, 52px - .058 * var(--photo), .35 * var(--field) - .345 * var(--photo) - 20px));
+    --clearance: clamp(0px, var(--stage) - 296px - var(--photo-y) - .66 * var(--photo), .11 * var(--photo));
+    --phone-x: min(100vw - .14 * var(--photo) - 12px, max(56vw, 168px + .195 * var(--photo) - .74 * var(--clearance)));
+    --toolbar: calc(var(--work-screen, var(--work-viewport)) - var(--work-viewport));
+  }
+  #kuaishou-cover .project-intro { width: 100%; }
+  .ks-hand { mask-image: linear-gradient(black 67%, #000d 76%, #0002 94%, transparent); }
+  #kuaishou-cover::before {
+    content: "";
+    background: linear-gradient(0deg, #90160580, #9f270159 calc(var(--toolbar) + 150px), transparent calc(var(--toolbar) + 280px));
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #kuaishou-cover { --phone-x: max(70vw, 100vw - .25 * var(--photo) - var(--right-margin)); }
+  #kuaishou-cover .project-intro { width: min(66vw, var(--copy-width)); }
+}
+
 /* Keep the cover in the flow while the white page travels above it. */
 .is-long-work main {
   position: relative;
