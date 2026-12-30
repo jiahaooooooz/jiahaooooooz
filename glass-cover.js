@@ -4,8 +4,10 @@
   const cover = document.getElementById("glass-cover");
   const art = cover.querySelector(".glass-art");
   const title = art.querySelector("img");
-  const summary = cover.querySelector(".project-intro p");
+  const picture = art.querySelector("picture");
   const mix = (a, b, t) => a + (b - a) * t;
+  const easeToEdges = (offset, room, softness) =>
+    .5 * (Math.hypot(room + offset, softness) - Math.hypot(room - offset, softness));
   let canvas = art.querySelector("canvas");
   let layout, renderer, request, clock;
 
@@ -41,7 +43,6 @@
     title.addEventListener("load", resize);
     observer.observe(art);
     observer.observe(title);
-    observer.observe(summary);
     resize();
   };
 
@@ -61,8 +62,11 @@
     const wide = title.naturalWidth > title.naturalHeight;
     const w = rect.width, h = rect.height;
     const word = title.getBoundingClientRect();
-    const scale = Math.min(devicePixelRatio, 2.5, Math.sqrt(3500000 / (w * h)));
-    const width = Math.round(w * scale), height = Math.round(h * scale);
+    // Safari's floating bar covers part of the artwork, not the orbit.
+    // Keep the extra rows in the drawing buffer without stretching the glass.
+    const paintHeight = picture.getBoundingClientRect().height;
+    const scale = Math.min(devicePixelRatio, 2.5, Math.sqrt(3500000 / (w * paintHeight)));
+    const width = Math.round(w * scale), height = Math.round(paintHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -74,20 +78,12 @@
     const r = wide ? Math.min(w * .149, h * .286) : Math.min(w * .309, h * .174);
     const radius = .91 * r; // 70% of the original 1.3r, before breathing.
     const phone = !wide && (w <= 540 || document.documentElement.classList.contains("is-phone"));
-    const copy = summary.getBoundingClientRect();
     const above = y - radius, below = h - y - radius;
     // Shallow the left arc on narrow landscape screens to clear the title.
     const leftArc = Math.min(.112, Math.max(.01, .25 - 152/w));
     layout = {
-      w, h, wide, phone, scale,
+      w, h, paintHeight, wide, phone, scale,
       x: w / 2, y, r, radius,
-      // The capsule crosses the part of the summary that overlaps the tall lettering.
-      caption: {
-        x: (Math.max(word.left, copy.left) + copy.right) / 2 - rect.left,
-        y: copy.top - rect.top + copy.height / 2,
-        width: copy.right - Math.max(word.left, copy.left),
-        height: copy.height
-      },
       word: [word.left - rect.left, word.top - rect.top, word.width, word.height],
       arcs: phone ? [-.034, .084, .123, -.144] : [-.103, .085, .143, -leftArc],
       slots: phone ? [[Math.max(.281*w, 144), .685*above], [.84*w, .50*above],
@@ -126,21 +122,12 @@
       const wobble = phase * (2 + i % 2) + i * 1.52;
       const side = mix(a === 0 || a === 3 ? 1 : -1, b === 0 || b === 3 ? 1 : -1, fraction);
       const capsule = i === 2;
-      const reading = phone && capsule ? mix(a >= 2 ? 1 : 0, b >= 2 ? 1 : 0, fraction) : 0;
-      let unit = size * (capsule ? 1.68 : 1.44);
-      if (reading) {
-        // As the capsule turns face-on, bring it forward just enough to
-        // clear the text at the rounded ends. Preserve its aspect ratio.
-        const { width, height } = layout.caption;
-        const fit = Math.max((height + 16) / (2 * pane.w), width / (2 * pane.h - pane.w));
-        unit = mix(unit, Math.min(unit * 1.32, Math.max(unit, fit)), reading ** 3);
-      }
+      const unit = size * (capsule ? 1.68 : 1.44);
       const rx = pane.w * unit, ry = pane.h * unit, round = pane.radius * unit;
-      // Roll the panes around their long axis as they cross the shallower
-      // spaces above and below the centre. The broad capsule turns edge-on.
-      const crossing = a % 2 || reading ? 0 : bow*bow;
-      const roll = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, crossing);
-      const yaw = mix(roll, .18 + .07 * Math.sin(wobble), reading);
+      // The capsule also turns edge-on through the two narrow side gaps.
+      const sidePass = phone && capsule && a % 2 ? bow : 0;
+      const crossing = a % 2 ? sidePass * (2 - sidePass) : bow*bow;
+      const yaw = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, crossing);
       const squeeze = Math.cos(yaw);
       const depth = pane.depth * Math.min(rx, ry), wall = depth * Math.tan(yaw);
       const turn = Math.floor((a + 1) / 2) + (a % 2 ? 0 : fraction);
@@ -163,20 +150,10 @@
       if (a % 2) dx += w * bow * layout.arcs[a];
       else dy += h * bow * layout.arcs[a];
 
-      if (!wide && capsule) angle = Math.PI + Math.atan2(dy, dx) + .075 * Math.sin(wobble);
-
-      // Turn the long face towards the reader and float diagonally behind
-      // the last lines. Sweep left before climbing past the smaller disc.
-      if (reading) {
-        const { caption } = layout;
-        const sweep = Math.sin(phase - Math.PI / 4);
-        const drift = Math.max(.10 * rx, caption.height / 2 - .73 * rx);
-        const weight = reading * reading;
-        if (a === 3 && dy < 0) angle += 2 * Math.PI;
-        angle = mix(angle, 1.5 * Math.PI - .06 * sweep, reading);
-        dx = mix(dx, caption.x - x - .115 * ry * sweep, weight);
-        dy = mix(dy, caption.y - y + drift * sweep, weight);
-        if (a === 3) dx -= .30 * w * bow * reading;
+      // Sweep through the lower arc on the same clock as the other panes.
+      if (phone && capsule && a === 2) dy += .05 * h * bow;
+      if (!wide && capsule) {
+        angle = Math.PI + Math.atan2(dy * (1 - .38 * sidePass), dx) + .075 * Math.sin(wobble);
       }
 
       // Project the rounded solid onto the radius of the orbit. Keep a real
@@ -186,19 +163,21 @@
         const u = Math.hypot(nx*c + ny*s, .06) * squeeze, v = Math.hypot(ny*c - nx*s, .06);
         return (rx - round + Math.abs(wall)/2)*u + (ry - round)*v + round*Math.hypot(u, v);
       };
-      if (!phone) {
-        // Ease into the available height instead of abruptly stopping at its edges.
+      if (!phone || capsule) {
         const slack = h/2 - reach(0, 1) - .023*h;
-        const mid = h/2 - y, offset = dy - mid;
-        dy = mid + .5*(Math.hypot(slack + offset, .16*r) - Math.hypot(slack - offset, .16*r));
+        const mid = h/2 - y;
+        dy = mid + easeToEdges(dy - mid, slack, .16*r);
       }
       const distance = Math.hypot(dx, dy);
       const clearance = radius + r * (phone ? .14 : .16 - .052*crossing) + reach(dx/distance, dy/distance);
       const shift = clearance - distance;
       const expand = 1 + .5 * (shift + Math.hypot(shift, .08*r)) / distance;
+      const horizontal = phone && capsule
+        ? easeToEdges(dx * expand, x - reach(1, 0) - .04*r, .2*r)
+        : dx * expand;
       renderer.draw({
         ...pane, depth, wall, rx, ry, round, angle, squeeze,
-        x: x + dx*expand, y: y + dy*expand,
+        x: x + horizontal, y: y + dy*expand,
         tilt: [Math.sin(yaw), .16 * Math.cos(wobble)]
       });
     }
@@ -470,10 +449,10 @@
         gl.uniform1f(u.density, density);
         source = key;
       },
-      begin({w, h}, word) {
+      begin({w, paintHeight}, word) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform2f(u.viewport, w, h);
+        gl.uniform2f(u.viewport, w, paintHeight);
         gl.uniform4fv(u.word, word);
       },
       draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,prism,depth=0,wall=0,breath=0}) {
@@ -503,10 +482,10 @@
     let word;
     return {
       prepare() {},
-      begin({w, h}, bounds) {
+      begin({w, paintHeight}, bounds) {
         word = bounds;
-        ctx.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
-        ctx.clearRect(0, 0, w, h);
+        ctx.setTransform(canvas.width/w, 0, 0, canvas.height/paintHeight, 0, 0);
+        ctx.clearRect(0, 0, w, paintHeight);
       },
       draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,depth=0}) {
         const pale = "rgb(" + tint.map(n => Math.round(n * 255)).join(" ") + ")";

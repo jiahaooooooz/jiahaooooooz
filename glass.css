@@ -35,9 +35,9 @@
     height: calc(var(--work-viewport) - var(--header-height));
     height: calc(100dvh - var(--header-height));
   }
-  /* Safari can paint behind its floating toolbar. Extend only the lettering
-     into that strip so the lens stays centred in the visible viewport. */
-  .is-iphone.is-long-work .glass-art picture {
+  /* The lettering and glass share a paint area behind Safari's toolbar.
+     The parent still measures the visible viewport for the lens centre. */
+  .is-iphone.is-long-work .glass-art :is(picture, canvas) {
     min-height: calc(var(--work-screen) - var(--cover-inset) - var(--header-height));
   }
   .glass-art img {
@@ -227,6 +227,8 @@
   --track: linear-gradient(90deg, var(--ink) var(--end), transparent var(--end)),
     rgb(255 255 255 / 25%);
   border-radius: 999px;
+  -webkit-appearance: none;
+  box-shadow: none;
   outline-color: var(--ink);
 }
 .glass-controls input::-webkit-slider-runnable-track {
@@ -240,7 +242,9 @@
   background: var(--track);
 }
 .glass-controls input::-webkit-slider-thumb {
+  -webkit-appearance: none;
   appearance: none;
+  box-shadow: none;
   margin-top: 0;
   box-sizing: border-box;
   width: var(--rail);
@@ -250,6 +254,7 @@
   background: var(--knob);
 }
 .glass-controls input::-moz-range-thumb {
+  box-shadow: none;
   box-sizing: border-box;
   width: var(--rail);
   height: var(--rail);

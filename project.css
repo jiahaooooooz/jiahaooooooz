@@ -601,6 +601,7 @@
 .light-cover { background-color: white; }
 .light-cover::before { content: none; background: transparent; }
 .light-cover .project-content { color: inherit; }
+#tools-cover { background-color: #f4f4f4; }
 
 /* Size the artwork directly so the white edges stay 16px in both layouts. */
 .pixel-cards {
