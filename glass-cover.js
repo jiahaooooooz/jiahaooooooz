@@ -29,31 +29,24 @@
   const stagger = [80, -240, 240, -80];
   let lap, passes;
 
-  // Visit all four edges in a different order each lap. Any pane left
-  // out gets a second spot on a separate beat. At most two cross at once.
+  // Leave one or two exchanges per lap entirely on inner arcs. Give
+  // each pane at most one wider sweep, with an occasional pair.
   function planPasses() {
     const pick = list => list.splice(Math.floor(Math.random() * list.length), 1)[0];
-    const edges = [0, 1, 2, 3];
-    const beats = edges.slice();
-    const order = beats.map(() => pick(edges));
-    // A clockwise order would send the same pane out on all four beats.
-    if (order.every((edge, i) => edge === (order[0] + i) % 4)) {
-      [order[1], order[2]] = [order[2], order[1]];
-    }
-    const exits = order.map((edge, beat) => [(edge - beat + 4) % 4]);
-    for (let i = 0; i < panes.length; i++) {
-      if (!exits.some(pair => pair.includes(i))) exits[pick(beats)].push(i);
-    }
-    // Rotating the beats preserves coverage and varies the opening group.
-    if (passes) {
-      const first = exits.findIndex(pair => pair.some(i => !passes[0][i].outside));
-      exits.push(...exits.splice(0, first));
-    }
-    return exits.map(pair => panes.map((_, i) => ({
-      outside: pair.includes(i),
+    const beats = [0, 1, 2, 3];
+    const available = beats.slice();
+    const arcs = panes.map(() => panes.map(pane => ({
+      long: false,
       amount: Math.random(),
-      bias: (Math.random() - .5) * .24
+      bias: (Math.random() - .5) * (pane.h > .3 ? .045 : .09)
     })));
+    const count = Math.random() < .45 ? 2 : 3;
+    for (let i = 0; i < count; i++) {
+      const turn = arcs[pick(beats)];
+      turn[pick(available)].long = true;
+      if (i === 0 && Math.random() < .4) turn[pick(available)].long = true;
+    }
+    return arcs;
   }
 
   const observer = new ResizeObserver(resize);
@@ -108,7 +101,7 @@
     const r = wide ? Math.min(w * .149, h * .286) : Math.min(w * .309, h * .174);
     const radius = .91 * r; // 70% of the original 1.3r, before breathing.
     const phone = !wide && (w <= 540 || document.documentElement.classList.contains("is-phone"));
-    const above = y - inset - radius, below = y - radius;
+    const above = y - inset - radius, below = paintHeight - y - radius;
     // The turning capsule sweeps 70% of the lens's mean footprint.
     // Size it on resize so it doesn't pulse in sync with the lens.
     const capsuleReach = radius * (1 + breathAmount / 2) * Math.sqrt(.70);
@@ -116,10 +109,10 @@
       w, h, paintHeight, wide, phone, scale, capsuleReach,
       x: w / 2, y, r, radius,
       word: [word.left - rect.left, word.top - rect.top, word.width, word.height],
-      slots: phone ? [[.30*w, inset + .675*above], [w - .87*r, inset + .49*above],
-        [.88*w, rect.height - .455*below], [.13*w, rect.height - .45*below]]
-        : [[Math.min(.30*w, Math.max(.2*w, 126 + .57*r)), inset + .237*h], [.806*w, inset + .203*h],
-          [.855*w, inset + .804*h], [.207*w, inset + .745*h]]
+      slots: phone ? [[.247*w, inset + .435*above], [w - .80*r, inset + .34*above],
+        [.884*w, paintHeight - .344*below], [.125*w, paintHeight - .35*below]]
+        : [[Math.min(.25*w, Math.max(.16*w, 112 + .52*r)), inset + .187*h], [.846*w, inset + .167*h],
+          [.882*w, inset + .836*h], [.168*w, inset + .806*h]]
     };
     if (!renderer) renderer = start();
     try {
@@ -170,7 +163,7 @@
     const pass = passes[quarter % 4];
     const beat = elapsed % interval;
     const phase = step * Math.PI / 2;
-    const { w, h, paintHeight, x, y, r, slots, wide, phone, word } = layout;
+    const { w, paintHeight, x, y, r, slots, wide, phone, word } = layout;
     // One relaxed breath per turn, smallest as the glass passes overhead.
     const pulse = 4 * phase - .32;
     const breath = .5 + .5 * Math.cos(pulse);
@@ -185,74 +178,63 @@
       const wobble = phase * (2 + i % 2) + i * 1.52;
       const sway = Math.sin(wobble);
       const vertical = a % 2 === 1;
-      const side = mix(a === 0 || a === 3 ? 1 : -1, b === 0 || b === 3 ? 1 : -1, fraction);
+
       const capsule = i === 2;
       const unit = capsule ? layout.capsuleReach / pane.h : size * 1.44;
       const rx = pane.w * unit, ry = pane.h * unit, round = pane.radius * unit;
-      const crossing = vertical ? 0 : bow*bow;
-      const yaw = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, crossing);
+
+      // Bank into the turn early. In portrait, turn slightly edge-on
+      // through the narrow space between the lens and either side.
+      const crossing = vertical ? 0 : bow;
+      const roll = mix(fraction, .5, .84 * crossing);
+      const side = mix(a === 0 || a === 3 ? 1 : -1, b === 0 || b === 3 ? 1 : -1, roll);
+      const narrow = !wide && vertical ? Math.max(0, (r / x - .43) / .19) : 0;
+      const yaw = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, vertical ? .8 * narrow * bow : bow);
       const squeeze = Math.cos(yaw);
       const depth = pane.depth * Math.min(rx, ry), wall = depth * Math.tan(yaw);
-      const turn = Math.floor((a + 1) / 2) + (vertical ? 0 : fraction);
+      const turn = Math.floor((a + 1) / 2) + (vertical ? 0 : roll);
       let angle = Math.PI * turn + pane.angle * (i === 1 || capsule ? -side : side)
         + .085 * sway * (1 - crossing);
+      if (narrow) angle = mix(angle, Math.PI * turn, narrow * bow * .75);
 
       let dx = mix(slots[a][0], slots[b][0], fraction) - x + size * .093 * sway;
       let dy = mix(slots[a][1], slots[b][1], fraction) - y + size * .11 * Math.cos(3 * phase + i * 1.85);
-      if (!phone && pane.h < .3) {
-        const push = Math.max(0, r - .244*h) * 2.2;
-        dy += push * mix(a < 2 ? -1 : 1, b < 2 ? -1 : 1, fraction);
-      }
       if (phone && pane.h > .3) {
         // Give the longer panes a broad lower sweep between the two
         // side passes. Only the viewport clips their outer arcs.
         const lowerLeft = mix(a === 3 ? 1 : 0, b === 3 ? 1 : 0, fraction);
         const lowerRight = mix(a === 2 ? 1 : 0, b === 2 ? 1 : 0, fraction);
-        dx += .16 * w * (lowerLeft - lowerRight);
+        dx += .115 * w * (lowerLeft - lowerRight);
       }
 
-      // Project the rounded silhouette, including its visible side wall.
-      const reach = (nx, ny, softness = .06) => {
-        const c = Math.cos(angle), s = Math.sin(angle);
-        const u = Math.hypot(nx*c + ny*s, .06) * squeeze, v = Math.hypot(ny*c - nx*s, softness);
-        return (rx - round + Math.abs(wall)/2)*u + (ry - round)*v + round*Math.hypot(u, v);
-      };
-      // Leave room at rest. Only the moving arc reaches beyond the frame.
-      if (wide) {
-        const slack = h/2 - reach(0, 1) - .023*h;
-        const mid = y - h/2;
-        dy = mid + easeToEdges(dy - mid, slack, .16*r);
-      } else if (!phone) {
-        dx = easeToEdges(dx, x - ry, .16*r);
-      }
+      // Leave room for each resting pose, including the whole capsule.
+      const tangent = !wide && capsule;
+      const sideRoom = x - (tangent ? ry : rx) - .04 * r;
+      const mid = paintHeight / 2 - y;
+      dx = easeToEdges(dx, sideRoom, .12*r);
+      dy = mid + easeToEdges(dy - mid, paintHeight / 2 - ry - .09*r, .14*r);
 
-      // A pane's arc and its timing stay fixed for the whole pass.
-      const { outside, amount, bias } = pass[i];
+      // A fixed tilt estimate sets the arc for this pass. Rotation can
+      // carry the silhouette past the edge without steering its centre.
+      const { long, amount, bias } = pass[i];
       const progress = fraction + bias * bow;
       const arch = 4 * progress * (1 - progress);
-      const tangent = !wide && capsule;
-      const edge = rim => vertical ? (a === 1 ? 1 : -1) * (x - rim)
-        : (a === 2 ? paintHeight - rim : rim) - y;
-      // Set the capsule's angle from the guide arc before projecting its
-      // footprint. This keeps it from swerving as it turns broadside.
+      const halfFrame = vertical ? x : a === 0 ? y : paintHeight - y;
+      const midYaw = vertical ? mix(Math.abs(pane.yaw), 1.08, narrow) : 1.24;
+      const span = rx * Math.cos(midYaw) + .5 * depth * Math.sin(midYaw);
+      const room = halfFrame - layout.radius - span;
+      const lift = long ? span * (.225 - .31 * amount) : -room * (.13 + .12 * amount);
+      const arc = (halfFrame - span + lift) * (a === 0 || a === 3 ? -1 : 1);
+      if (vertical) dx = mix(dx, arc, arch);
+      else dy = mix(dy, arc, wide ? arch * arch : arch);
       if (tangent) {
-        const normal = mix(vertical ? dx : dy, edge(rx), arch);
-        angle = Math.PI + Math.atan2(vertical ? dy : normal, vertical ? normal : dx) + .075 * sway;
+        const nx = dx * y * (1 - .8 * crossing);
+        const ny = dy * x * (vertical ? 1 - .85 * bow : 1);
+        angle = Math.PI + Math.atan2(ny, nx) + .075 * sway * (1 - bow);
       }
-      const softness = tangent ? .115 : .06;
-      const span = vertical ? reach(1, 0, softness) : reach(0, 1, softness);
-      const rim = outside ? span * (tangent ? .56 + .08 * amount : .62 + .18 * amount)
-        : span + (vertical ? w : h) * (.07 + .10 * amount);
-      if (vertical) dx = mix(dx, edge(rim), arch);
-      else dy = mix(dy, edge(rim), arch);
-
-      const distance = Math.hypot(dx, dy);
-      const clearance = radius + r * (wide ? .16 - .052*crossing : -.11) + reach(dx/distance, dy/distance);
-      const shift = clearance - distance;
-      const expand = 1 + .5 * (shift + Math.hypot(shift, .08*r)) / distance;
       renderer.draw({
         ...pane, depth, wall, rx, ry, round, angle, squeeze,
-        x: x + dx*expand, y: y + dy*expand,
+        x: x + dx, y: y + dy,
         tilt: [Math.sin(yaw), .16 * Math.cos(wobble)]
       });
     }
