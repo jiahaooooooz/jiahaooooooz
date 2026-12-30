@@ -43,7 +43,7 @@
   </script>
   <link rel="stylesheet" href="home.css?v=cdb0dd18">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=356d13ee">
-  <link rel="stylesheet" href="project.css?v=37eca47e">
+  <link rel="stylesheet" href="project.css?v=bc97779f">
   <link rel="stylesheet" href="insta360.css?v=2d4f40a6">
   <link rel="stylesheet" href="match.css?v=9bfdab5e">
   <link rel="stylesheet" href="glass.css?v=af94667e">
@@ -1311,28 +1311,72 @@
     </div>
 
     <article id="kuaishou-cover" class="project-cover" data-route="#work/kuaishou"
-      data-motion-script="kuaishou.js?v=9e23e6be" aria-labelledby="kuaishou-title" hidden>
+      data-motion-script="kuaishou.js?v=b8d6e779" aria-labelledby="kuaishou-title" hidden>
       <div class="cover-photo ks-stage" aria-hidden="true">
         <svg width="0" height="0" focusable="false">
           <defs>
-            <!-- The aperture follows the three fingertips that wrap around the bezel. -->
+            <!-- Both layers use the same unmodified 1080 × 1427 Figma image.
+                 The top layer keeps the hardware out of the hand's colour grade. -->
+            <filter id="ks-skin" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+              <feComponentTransfer>
+                <feFuncR type="table" tableValues=".014 .046 .092 .156 .214 .278 .37 .496 .625"/>
+                <feFuncG type="table" tableValues=".009 .031 .068 .116 .164 .209 .274 .346 .432"/>
+                <feFuncB type="table" tableValues=".008 .027 .057 .099 .142 .181 .207 .229 .25"/>
+              </feComponentTransfer>
+            </filter>
+            <clipPath id="ks-shell" clipPathUnits="objectBoundingBox">
+              <path transform="scale(.000925925926 .000700770848)" d="M0 0 H1080 V700 H816 V1175
+                C816 1241 767 1286 700 1286 H348
+                C345 1265 316 1230 282 1197 L262 1179 V1143
+                C285 1143 306 1127 306 1103 C306 1075 281 1035 262 1023 V1010
+                C286 1003 297 985 297 965 C297 941 280 912 262 900 V869
+                H263 V700 H0 Z"/>
+            </clipPath>
+            <!-- The screen stops behind the three fingertips. -->
             <clipPath id="ks-aperture" clipPathUnits="objectBoundingBox">
-              <path transform="scale(.002173913 .00101833)" d="M0 82 Q0 0 82 0 H378 Q460 0 460 82
-                V900 Q460 982 378 982 H80 Q67 982 54 978
-                C42 966 13 935 0 922 V864
-                C10 855 16 845 16 831 C16 814 7 803 0 793 V741
-                C8 733 11 720 11 709 C11 695 5 685 0 677 Z"/>
+              <path transform="scale(.001901140684 .000891265597)" d="M0 95 C0 34 34 0 95 0 H431
+                C492 0 526 34 526 95 V1027 C526 1088 492 1122 431 1122 H94
+                Q74 1122 60 1118 C41 1093 21 1071 0 1049 V987
+                C14 980 22 968 22 951 C22 933 12 914 0 897 V849
+                C10 841 15 827 15 813 C15 795 9 779 0 766 Z"/>
             </clipPath>
           </defs>
         </svg>
         <div class="ks-device">
-          <img class="ks-hand" width="887" height="1774" alt="" decoding="async"
-            data-srcset="assets/kuaishou/hand.webp?v=78de6445">
+          <img class="ks-hand" width="1080" height="1427" alt="" decoding="async"
+            data-srcset="assets/kuaishou/mockup.png?v=dc083dfb">
+          <img class="ks-shell" width="1080" height="1427" alt="" decoding="async"
+            data-srcset="assets/kuaishou/mockup.png?v=dc083dfb">
           <div class="ks-screen">
-            <img class="ks-product" width="414" height="896" alt="" decoding="async"
-              sizes="37vh"
-              data-srcset="assets/kuaishou/product-828.webp?v=7104b069 828w,
-                           assets/kuaishou/product-1242.webp?v=bbf18f90 1242w">
+            <div class="ks-detail">
+              <img class="ks-product" width="414" height="896" alt="" decoding="async"
+                sizes="37vh"
+                data-srcset="assets/kuaishou/product-828.webp?v=7104b069 828w,
+                             assets/kuaishou/product-1242.webp?v=bbf18f90 1242w">
+            </div>
+            <!-- 430 × 932 phone reference, measured at 3×. Keep the status
+                 symbols fixed while the app opens and scrolls below them. -->
+            <svg class="ks-status" viewBox="0 0 1290 177" preserveAspectRatio="none" focusable="false">
+              <path fill-rule="evenodd" d="M181 67h7v40h-7V74l-10.5 7v-7z
+                M211.5 65.8c9.8 0 15.5 7.6 15.5 20.5 0 13.9-6 21.6-16 21.6-7.3 0-12.6-4.4-13.7-10.9h7c.9 3 3.3 5 6.9 5 5.8 0 9-5.7 9-14.5h-.3c-1.9 3.5-5.8 5.6-10.2 5.6-7.5 0-13-5.6-13-13.2 0-8.2 6.2-14.1 14.8-14.1zm0 5.9a8 8 0 1 0 0 16 8 8 0 1 0 0-16z
+                M251 101.5l13.9-13.9c4.9-5 6.3-7.1 6.3-10.1 0-3.5-2.8-6-6.7-6-4.2 0-7 2.9-7 7.1H251c0-7.6 5.6-12.8 13.7-12.8 8 0 13.5 4.7 13.5 11.3 0 4.4-2.2 7.8-8.2 13.8L259.9 101H279v6h-28z
+                M288 66.8h24v6h-18.5l-1.1 11.1c1.9-2.1 5-3.4 8.9-3.4 7.7 0 13 5.4 13 13.2 0 8.4-6 14.2-14.8 14.2-7.9 0-13.6-4.7-14.1-11.5h6.8c.5 3.4 3.5 5.6 7.4 5.6 4.7 0 7.8-3.3 7.8-8.1 0-4.7-3.2-8-7.8-8-3.2 0-5.9 1.5-7.3 3.9h-6.5z"/>
+              <circle cx="238" cy="76" r="4.2"/><circle cx="238" cy="97" r="4.2"/>
+              <rect x="908" y="81" width="11.5" height="14" rx="5"/>
+              <rect x="926.5" y="76.5" width="11.5" height="18.5" rx="5"/>
+              <rect x="945" y="71.5" width="11.5" height="23.5" rx="5"/>
+              <rect x="963.5" y="66" width="11.5" height="29" rx="5"/>
+              <rect x="908" y="101.5" width="11.5" height="12.5" rx="5"/>
+              <rect x="926.5" y="101.5" width="11.5" height="12.5" rx="5"/>
+              <rect x="945" y="101.5" width="11.5" height="12.5" rx="5"/>
+              <rect x="963.5" y="101.5" width="11.5" height="12.5" rx="5"/>
+              <path d="M1022.5 100a13 13 0 0 1 15 0q2 1.8 0 4l-5 5.5q-2.5 2.5-5 0l-5-5.5q-2-2.2 0-4"/>
+              <path d="M1003.6 80a37.2 37.2 0 0 1 52.8 0M1015.2 91a21.7 21.7 0 0 1 29.6 0"
+                fill="none" stroke="black" stroke-width="8.5" stroke-linecap="round"/>
+              <rect x="1086" y="64" width="88" height="45" rx="15" opacity=".29"/>
+              <path d="M1134 64v45h-33q-15 0-15-15V79q0-15 15-15z"/>
+              <path d="M1177 79a7.7 7.7 0 0 1 0 15z" opacity=".29"/>
+            </svg>
             <div class="ks-scrim"></div>
             <div class="ks-panel">
               <div class="ks-scroll">

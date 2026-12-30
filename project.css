@@ -128,8 +128,8 @@
 }
 .project-content.is-compact { gap: 8px; line-height: 1.25; }
 
-/* Work 6. Both Figma frames centre the same 1080 × 1427 artwork at full
-   cover height. Only the viewport crops the sides on narrow screens. */
+/* Work 6, Figma 228:2899 and 228:2847. The PNG always fills the cover
+   height. Only the phone layout reserves space for the site header. */
 #kuaishou-cover {
   overflow: clip;
   background: linear-gradient(100deg, #f34805, #ff530c 42%, #ff9152);
@@ -143,35 +143,59 @@
   translate: -50% 0;
   overflow: clip;
 }
-/* Register the extended wrist photograph once to the original artboard. */
-.ks-device {
-  position: absolute;
-  height: 140%;
-  aspect-ratio: 1 / 2;
-  top: 1.2%;
-  left: 50%;
-  translate: calc(-100% * 441 / 887) 0;
-}
+.ks-device, .ks-device > img { position: absolute; inset: 0; }
 .ks-device img { display: block; width: 100%; height: 100%; }
+.ks-hand { clip-path: inset(49% 0 0); filter: url(#ks-skin); }
+.ks-shell { clip-path: url(#ks-shell); }
 .ks-screen {
   position: absolute;
-  /* Bleed one source pixel into each bezel to prevent a white fringe. */
-  left: calc(100% * 210 / 887);
-  top: calc(100% * 122 / 1774);
-  width: calc(100% * 462 / 887);
-  height: calc(100% * 982 / 1774);
+  /* Two pixels of bleed under the black inner rim hide the white placeholder. */
+  left: calc(100% * 276 / 1080);
+  top: calc(100% * 150 / 1427);
+  width: calc(100% * 526 / 1080);
+  height: calc(100% * 1122 / 1427);
   clip-path: url(#ks-aperture);
   overflow: hidden;
   isolation: isolate;
+  /* Composite the moving layers together before antialiasing the aperture. */
+  will-change: opacity;
   background: #131008;
+}
+.ks-screen::before {
+  /* Soft contact shadow just inside the three fingertips. */
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 6.05% 4.7% at -1.9% 72.28%, #210d0330 72%, transparent),
+    radial-gradient(ellipse 8.8% 5.75% at -3.9% 84.15%, #1d0f072c 70%, transparent),
+    linear-gradient(48deg, #1f0d0330 3.55%, transparent 4.5%);
 }
 .ks-screen::after {
   content: "";
   position: absolute;
-  inset: 1.94% 34.9% auto;
-  height: 3.87%;
+  /* Original mockup width, centred on the reference status symbols. */
+  inset: calc(100% * 33 / 2796) 35% auto;
+  height: calc(100% * 108 / 2796);
   border-radius: 999px;
-  background: #030303;
+  background: radial-gradient(circle at 86.5% 50%, #12141a 0%, #090a0e 3%, #020203 6%);
+}
+/* Fit the 852pt of product content below its baked-in 44pt bar into
+   the 873pt below the reference bar. The buy button remains anchored. */
+.ks-detail {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(100% * 873 / 932 * 896 / 852);
+}
+.ks-status {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(100% * 59 / 932);
+  background:
+    radial-gradient(ellipse 17% 160% at 46% 116%, #96989a, transparent 77%),
+    linear-gradient(95deg, #c2cbd1, #cdd1d4 30%, #cad0d1 66%, #c3c4c8);
 }
 .ks-scrim { position: absolute; inset: 0; background: #000; opacity: .5; }
 .ks-panel {

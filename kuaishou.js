@@ -29,7 +29,7 @@ window.buildKuaishouCover = function (scene) {
 
   // The authorization row at y=689 is the entry point, with its own
   // short light pass and contact feedback just before the sheet opens.
-  const entry = scene.layer(screen, "ks-entry");
+  const entry = scene.layer(screen.querySelector(".ks-detail"), "ks-entry");
   const flash = entry.appendChild(document.createElement("i"));
   const touch = entry.appendChild(document.createElement("i"));
   animate(flash, [
