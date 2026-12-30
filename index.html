@@ -43,7 +43,7 @@
   </script>
   <link rel="stylesheet" href="home.css?v=cdb0dd18">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=356d13ee">
-  <link rel="stylesheet" href="project.css?v=bc97779f">
+  <link rel="stylesheet" href="project.css?v=ae09ba1a">
   <link rel="stylesheet" href="insta360.css?v=2d4f40a6">
   <link rel="stylesheet" href="match.css?v=9bfdab5e">
   <link rel="stylesheet" href="glass.css?v=af94667e">
@@ -1315,13 +1315,24 @@
       <div class="cover-photo ks-stage" aria-hidden="true">
         <svg width="0" height="0" focusable="false">
           <defs>
-            <!-- Both layers use the same unmodified 1080 × 1427 Figma image.
-                 The top layer keeps the hardware out of the hand's colour grade. -->
+            <!-- All layers share the original 1080 × 1427 Figma image. -->
             <filter id="ks-skin" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
               <feComponentTransfer>
                 <feFuncR type="table" tableValues=".014 .046 .092 .156 .214 .278 .37 .496 .625"/>
                 <feFuncG type="table" tableValues=".009 .031 .068 .116 .164 .209 .274 .346 .432"/>
                 <feFuncB type="table" tableValues=".008 .027 .057 .099 .142 .181 .207 .229 .25"/>
+              </feComponentTransfer>
+            </filter>
+            <filter id="ks-bounce" color-interpolation-filters="sRGB" x="0" y="49%" width="1" height="51%">
+              <!-- Fade in above the sixth red stop (5/8); leave dark and transparent pixels alone. -->
+              <feColorMatrix values="1 0 0 0 0
+                                     0 1 0 0 0
+                                     0 0 1 0 0
+                                     9 0 0 14 -19.625"/>
+              <feComponentTransfer>
+                <feFuncR type="table" tableValues=".014 .046 .092 .156 .214 .278 .428 .621 .792"/>
+                <feFuncG type="table" tableValues=".009 .031 .068 .116 .164 .209 .326 .427 .52"/>
+                <feFuncB type="table" tableValues=".008 .027 .057 .099 .142 .181 .199 .215 .238"/>
               </feComponentTransfer>
             </filter>
             <clipPath id="ks-shell" clipPathUnits="objectBoundingBox">
@@ -1344,6 +1355,8 @@
         </svg>
         <div class="ks-device">
           <img class="ks-hand" width="1080" height="1427" alt="" decoding="async"
+            data-srcset="assets/kuaishou/mockup.png?v=dc083dfb">
+          <img class="ks-bounce" width="1080" height="1427" alt="" decoding="async"
             data-srcset="assets/kuaishou/mockup.png?v=dc083dfb">
           <img class="ks-shell" width="1080" height="1427" alt="" decoding="async"
             data-srcset="assets/kuaishou/mockup.png?v=dc083dfb">
