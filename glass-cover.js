@@ -106,13 +106,13 @@
     schedule();
   }
 
-  // Keep orbiting through the outer panes' pauses. A small phase offset
-  // varies angular speed by ±12%, peaking as the capsule catches up.
+  // Orbit counterclockwise against the four outer panes. Keep the same
+  // ±12% speed variation and continuous motion through their pauses.
   function satellite(phase, pulse, size) {
     const { x, y, r, phone } = layout;
     const disc = panes[1];
     const rx = disc.w * (size * 1.44);
-    const orbit = phase - Math.PI / 4 - .03 * Math.sin(pulse);
+    const orbit = -Math.PI / 4 - phase + .03 * Math.sin(pulse);
     const bank = phone ? -.68 : -.42;
     const c = Math.cos(bank), s = Math.sin(bank);
     const z = Math.sin(orbit);
