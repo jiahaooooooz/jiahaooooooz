@@ -24,6 +24,9 @@
   // A single Web Animations clock controls all six panes. Page scrolling,
   // tapping and mouse position never change the phase of the loop.
   const interval = 4000;
+  // Offsets in ms from the shared beat, in pane order. Lighter pieces
+  // lead, the capsule follows; all four take the same time to travel.
+  const stagger = [40, -120, 120, -40];
   const observer = new ResizeObserver(resize);
   window.buildGlassCover = scene => {
     scene.steps = panes.length;
@@ -101,12 +104,12 @@
   }
 
   // Keep orbiting through the outer panes' pauses. A small phase offset
-  // varies angular speed by just ±8%, peaking shortly after each exchange.
+  // varies angular speed by ±12%, peaking as the capsule catches up.
   function satellite(phase, pulse, size) {
     const { x, y, r, phone } = layout;
     const disc = panes[1];
     const rx = disc.w * (size * 1.44);
-    const orbit = phase - Math.PI / 4 - .02 * Math.sin(pulse);
+    const orbit = phase - Math.PI / 4 - .03 * Math.sin(pulse);
     const bank = phone ? -.68 : -.42;
     const c = Math.cos(bank), s = Math.sin(bank);
     const z = Math.sin(orbit);
@@ -128,10 +131,10 @@
     if (!clock || !layout || document.hidden || cover.hidden) return;
     // Four evenly spaced exchanges per cycle. All idle rotations use whole
     // frequencies so that the last frame leads into the first without a jump.
-    const step = (clock.currentTime || 0) / interval;
+    const elapsed = clock.currentTime || 0;
+    const step = elapsed / interval;
     const quarter = Math.floor(step);
-    const t = Math.min(1, Math.max(0, (step - quarter - .28) / .48));
-    const fraction = t * t * (3 - 2 * t);
+    const beat = elapsed % interval;
     const phase = step * Math.PI / 2;
     const { w, h, x, y, r, slots, wide, phone, word } = layout;
     // One relaxed breath per turn, smallest as the glass passes overhead.
@@ -140,8 +143,10 @@
     const radius = layout.radius * (1 + .06 * breath);
     renderer.begin(layout, word);
     const size = r * (wide ? 1 : .84);
-    const bow = 4 * fraction * (1 - fraction);
     function drawPane(pane, i) {
+      const t = Math.min(1, Math.max(0, (beat - 1120 - stagger[i]) / 1920));
+      const fraction = t * t * (3 - 2 * t);
+      const bow = 4 * fraction * (1 - fraction);
       const a = (i + quarter) % 4, b = (a + 1) % 4;
       const wobble = phase * (2 + i % 2) + i * 1.52;
       const side = mix(a === 0 || a === 3 ? 1 : -1, b === 0 || b === 3 ? 1 : -1, fraction);
