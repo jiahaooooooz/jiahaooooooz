@@ -459,6 +459,32 @@ const projects = (() => {
   }
 
   const sizeObserver = new ResizeObserver(fit);
+  function prepareStyles(body) {
+    if (!body?.dataset.stylesheet) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = body.dataset.stylesheet;
+    link.onerror = () => {
+      body.dataset.stylesheet = link.href;
+      link.remove();
+    };
+    delete body.dataset.stylesheet;
+    document.head.append(link);
+  }
+
+  // Compose repeated specimens once, before observing their fonts and images.
+  function composeVariants(body) {
+    for (const template of body.querySelectorAll("template[data-variants]")) {
+      const grid = body.querySelector(template.dataset.variants);
+      for (const variant of grid.querySelectorAll("[data-parts]")) {
+        for (const name of variant.dataset.parts.split(" ")) {
+          variant.append(template.content.querySelector("." + name).cloneNode(true));
+        }
+      }
+      template.remove();
+    }
+  }
+
   function loadScript(element) {
     if (!element?.dataset.script) return;
     const script = document.createElement("script");
@@ -486,6 +512,8 @@ const projects = (() => {
     if (active.photo && !active.photo.isConnected) active.photo = null;
     if (cover) cover.hidden = false;
     if (body) {
+      prepareStyles(body);
+      composeVariants(body);
       loadScript(body);
       body.hidden = false;
       if (isIphone) body.scrollTop = 0;
@@ -511,6 +539,7 @@ const projects = (() => {
   function warmOnIntent(link, view) {
     function warm() {
       if (view === active) return;
+      prepareStyles(view.body);
       prepareFonts(view.content);
       if (view.cover) preparePhoto(view);
     }

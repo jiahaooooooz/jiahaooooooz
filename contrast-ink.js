@@ -140,8 +140,12 @@
         ctx.clip();
         const style = getComputedStyle(image);
         ctx.globalAlpha = Number(style.opacity);
-        if (style.objectFit === "fill" && image.naturalWidth) ctx.drawImage(image, left, top, width, height);
-        else drawCover(ctx, image, frame === image ? rect : image.getBoundingClientRect());
+        // A long screen may be shifted inside a shorter, clipped viewport.
+        // Draw it at its own offset, never stretch it into the visible slice.
+        const source = frame === image ? rect : image.getBoundingClientRect();
+        if (style.objectFit === "fill" && image.naturalWidth) {
+          ctx.drawImage(image, source.left, source.top, source.width, source.height);
+        } else drawCover(ctx, image, source);
         ctx.restore();
       } else {
         const style = getComputedStyle(frame);
@@ -245,11 +249,12 @@
         schedule();
       }, { rootMargin: "160px 0px" });
       surfaces.set(body, visible);
-      const selector = ".connect-photos img, .strategy, .story-shot, .icon-options > div:first-child, .icon-wall";
+      const selector = ".connect-photos img, .strategy, .story-shot, .icon-options > div:first-child, .icon-wall, [data-nav-surface]";
       for (const element of body.querySelectorAll(selector)) {
         const image = element instanceof HTMLImageElement ? element : null;
+        if (image?.closest("[data-nav-surface]")) continue;
         image?.addEventListener("load", schedule);
-        const frame = element.matches(".connect-photos img") ? element.parentElement : element;
+        const frame = element.matches(".connect-photos img, [data-nav-clip] > img") ? element.parentElement : element;
         const panel = { frame, image };
         if (inView) {
           entries.set(frame, panel);
