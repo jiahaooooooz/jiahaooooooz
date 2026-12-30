@@ -85,9 +85,9 @@
       w, h, paintHeight, wide, phone, scale,
       x: w / 2, y, r, radius,
       word: [word.left - rect.left, word.top - rect.top, word.width, word.height],
-      arcs: phone ? [-.053, .114, .123, -.154] : [-.103, .085, .143, -leftArc],
-      slots: phone ? [[.315*w, .675*above], [w - .93*r, .49*above],
-        [.87*w, h - .79*below], [.14*w, y + .75*r]]
+      arcs: phone ? [-.053, .126, .114, -.166] : [-.103, .085, .143, -leftArc],
+      slots: phone ? [[.30*w, .675*above], [w - .87*r, .49*above],
+        [.88*w, h - .455*below], [.13*w, h - .45*below]]
         : [[Math.min(.30*w, Math.max(.2*w, 126 + .57*r)), .237*h], [.806*w, .203*h], [.855*w, .804*h], [.207*w, .745*h]]
     };
     if (!renderer) renderer = start();
@@ -100,24 +100,27 @@
     schedule();
   }
 
-  // The extra disc drifts over the lens between two longer arcs. Keep its
-  // phase independent of the four slots and their automatic clearance.
-  function crossingDisc(phase, size) {
-    const { x, y, w, h, r, phone } = layout;
+  // Project a circular orbit onto a tilted plane. Share the outer panes'
+  // eased quarter turns, with a slow forward drift between exchanges.
+  function satellite(step, fraction, phase, size) {
+    const { x, y, r, phone } = layout;
     const disc = panes[1];
-    const rx = disc.w * size * 1.44;
-    const u = phase - .82;
-    const c = Math.cos(u);
-    const dx = -.69 * r * Math.sin(2 * u) + .365 * w * Math.max(0, -c) ** 6;
-    const dy = r * (.62 * Math.sin(u) + .10 * Math.sin(2 * u + .3))
-      - h * (phone ? .29 : .35) * Math.max(0, c) ** 6;
-    const yaw = .86 + .29 * Math.sin(2 * phase - .5) + .07 * Math.cos(3 * phase);
+    const rx = disc.w * (size * 1.44);
+    const turn = mix(Math.floor(step) + fraction, step, .12);
+    const orbit = (turn - .5) * Math.PI / 2;
+    const bank = phone ? -.68 : -.42;
+    const c = Math.cos(bank), s = Math.sin(bank);
+    const z = Math.sin(orbit);
+    const along = 1.63 * r * Math.cos(orbit), across = .59 * r * z;
+    const wobble = 3 * phase + 1.52;
+    const yaw = Math.abs(disc.yaw + .18 * Math.cos(wobble));
     const depth = disc.depth * rx;
     return {
-      ...disc, x: x + dx, y: y + dy, rx, ry: rx, round: rx,
-      angle: disc.angle - phase + .36 * Math.sin(3 * phase),
+      ...disc, rx, ry: rx, round: rx, behind: z < 0,
+      x: x + along*c - across*s, y: y + along*s + across*c,
+      angle: disc.angle + orbit + .085 * Math.sin(wobble),
       depth, wall: depth * Math.tan(yaw), squeeze: Math.cos(yaw),
-      tilt: [Math.sin(yaw), .16 * Math.cos(3 * phase)], layered: true
+      tilt: [Math.sin(yaw), .16 * Math.cos(wobble)]
     };
   }
 
@@ -164,14 +167,13 @@
         // side passes. Only the viewport clips their outer arcs.
         const lowerLeft = mix(a === 3 ? 1 : 0, b === 3 ? 1 : 0, fraction);
         const lowerRight = mix(a === 2 ? 1 : 0, b === 2 ? 1 : 0, fraction);
-        dx += .176 * w * (lowerLeft - lowerRight);
-        dy += r * (.90 * lowerLeft + .42 * lowerRight);
+        dx += .16 * w * (lowerLeft - lowerRight);
       }
       if (a % 2) dx += w * bow * layout.arcs[a];
       else dy += h * bow * layout.arcs[a];
 
       // Sweep through the lower arc on the same clock as the other panes.
-      if (phone && capsule && a === 2) dy += .05 * h * bow;
+      if (phone && capsule && a === 2) dy += .015 * h * bow;
       if (!wide && capsule) {
         angle = Math.PI + Math.atan2(dy, dx) + .075 * Math.sin(wobble);
       }
@@ -200,11 +202,16 @@
     }
     drawPane(panes[0], 0);
     drawPane(panes[1], 1);
+    const moon = satellite(step, fraction, phase, size);
+    // Swap depth at the ends of the ellipse, clear of the main lens.
+    // The nearer glass refracts the farther one in both directions.
+    if (moon.behind) renderer.draw(moon);
     renderer.draw({ ...clear, x, y, breath, rx: radius, ry: radius, round: radius,
-      squeeze: 1, angle: 0, tilt: [.05 * Math.sin(phase), .036 * Math.cos(2 * phase)] });
+      squeeze: 1, angle: 0, tilt: [.05 * Math.sin(phase), .036 * Math.cos(2 * phase)] },
+      moon.behind ? moon : null);
+    if (!moon.behind) renderer.draw(moon, moon);
     drawPane(panes[2], 2);
     drawPane(panes[3], 3);
-    renderer.draw(crossingDisc(phase, size));
     canvas.hidden = false;
     if (clock.playState === "running") schedule();
   }
@@ -281,6 +288,22 @@
 
       float band(float x) { return exp(-x*x); }
 
+      // Sample the glass below only inside the captured footprint. The
+      // rest of the scene is the unaltered lettering, even on the far pass.
+      vec3 transmitted(vec2 point, float lod) {
+        vec3 light = vec3(paper(point, lod));
+        if (backdropUV.x <= 0.) return light;
+        // On the far half of the orbit the disc is closer to the lens
+        // than the lettering, so its image bends less at the rim.
+        vec2 at = depth > 0. ? point : mix(pixel, point, .38);
+        vec2 uv = at * backdropUV.xy + backdropUV.zw;
+        if (all(lessThan(abs(uv - .5), vec2(.5)))) {
+          vec4 glass = textureLod(backdrop, uv, max(0., lod - .48));
+          light = glass.rgb + (1. - glass.a) * light;
+        }
+        return light;
+      }
+
       // Return only light from within this pane's footprint. Even the rays
       // split by the bevel cannot pick up an unrelated stroke outside it.
       vec3 underGlass(vec2 p, float lod) {
@@ -288,13 +311,7 @@
         vec2 delta = p - core;
         vec2 at = core + delta * min(1., radius * .96 / max(.001, length(delta)));
         vec2 point = center + projection * (at - vec2(.5 * wall, 0.));
-        vec3 light = vec3(paper(point, lod));
-        if (backdropUV.x > 0.) {
-          // The canvas is transparent outside the previously drawn lenses.
-          vec4 glass = textureLod(backdrop, point * backdropUV.xy + backdropUV.zw, max(0., lod - .48));
-          light = glass.rgb + (1. - glass.a) * light;
-        }
-        return light;
+        return transmitted(point, lod);
       }
 
       vec3 pane(vec2 p, float span, float face, float dist, float aa) {
@@ -421,7 +438,8 @@
         // grazing incidence where a pixel can straddle a whole black stroke.
         float footprint = max(length(dFdx(source)), length(dFdy(source)));
         float lod = log2(max(1., density * max(footprint * .79, length(fringe) * 1.12)));
-        vec3 light = vec3(paper(source - fringe, lod), paper(source, lod), paper(source + fringe, lod));
+        vec3 light = vec3(transmitted(source - fringe, lod).r, transmitted(source, lod).g,
+                          transmitted(source + fringe, lod).b);
         light.g = mix(light.g, min(light.g, light.b), .54 * smoothstep(.01, .58, light.r - light.b));
         vec3 color = tint * light;
         // A narrow softbox reflection, just inside the upper-right rim.
@@ -489,12 +507,11 @@
       begin({w, paintHeight}, word) {
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform4f(u.backdropUV, 0, 0, 0, 0);
         gl.uniform2f(u.viewport, w, paintHeight);
         gl.uniform4fv(u.word, word);
       },
-      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,prism,depth=0,wall=0,breath=0,layered}) {
-        if (layered) capture(x, y);
+      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,prism,depth=0,wall=0,breath=0}, patch) {
+        if (patch) capture(patch.x, patch.y);
         const c = Math.cos(angle), s = Math.sin(angle);
         gl.uniformMatrix2fv(u.projection, false, [c*squeeze, s*squeeze, -s, c]);
         gl.uniform2f(u.center, x, y);
@@ -508,6 +525,7 @@
         gl.uniform1f(u.wall, wall);
         gl.uniform1f(u.dispersion, prism);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (patch) gl.uniform4f(u.backdropUV, 0, 0, 0, 0);
       }
     };
   }
@@ -528,13 +546,14 @@
         ctx.setTransform(canvas.width/w, 0, 0, canvas.height/paintHeight, 0, 0);
         ctx.clearRect(0, 0, w, paintHeight);
       },
-      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,depth=0,layered}) {
-        if (layered) {
+      draw({x,y,rx,ry,round,angle,squeeze,tilt,tint,frost,depth=0}, disc) {
+        if (disc) {
           const { a, d } = ctx.getTransform();
-          const side = Math.ceil(2 * rx * Math.max(a, d));
+          const side = Math.ceil(2 * disc.rx * Math.max(a, d));
           if (side !== patch.width || side !== patch.height) patch.width = patch.height = side;
           copy.clearRect(0, 0, side, side);
-          copy.drawImage(canvas, (x-rx)*a, (y-ry)*d, 2*rx*a, 2*ry*d, 0, 0, side, side);
+          copy.drawImage(canvas, (disc.x-disc.rx)*a, (disc.y-disc.ry)*d,
+            2*disc.rx*a, 2*disc.ry*d, 0, 0, side, side);
         }
         const pale = "rgb(" + tint.map(n => Math.round(n * 255)).join(" ") + ")";
         // For clear satellites, zoom about the centre of the clip.
@@ -556,8 +575,9 @@
           const zoom = i ? 1.36 : 1.13;
           ctx.scale(zoom,zoom);
           ctx.globalAlpha = frost > .08 ? .25 : .965;
-          ctx.drawImage(title, word[0]-x+tilt[0]*rx*shift, word[1]-y+tilt[1]*ry*shift, word[2], word[3]);
-          if (layered) ctx.drawImage(patch, -rx, -ry, 2*rx, 2*ry);
+          ctx.translate(tilt[0]*rx*shift-x, tilt[1]*ry*shift-y);
+          ctx.drawImage(title, ...word);
+          if (disc) ctx.drawImage(patch, disc.x-disc.rx, disc.y-disc.ry, 2*disc.rx, 2*disc.ry);
           ctx.restore();
         }
         ctx.save();
