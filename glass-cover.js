@@ -27,6 +27,35 @@
   // Offsets in ms from the shared beat, in pane order. Lighter pieces
   // lead, the capsule follows; all four take the same time to travel.
   const stagger = [80, -240, 240, -80];
+  let lap, passes;
+
+  // Visit all four edges in a different order each lap. Any pane left
+  // out gets a second spot on a separate beat. At most two cross at once.
+  function planPasses() {
+    const pick = list => list.splice(Math.floor(Math.random() * list.length), 1)[0];
+    const edges = [0, 1, 2, 3];
+    const beats = edges.slice();
+    const order = beats.map(() => pick(edges));
+    // A clockwise order would send the same pane out on all four beats.
+    if (order.every((edge, i) => edge === (order[0] + i) % 4)) {
+      [order[1], order[2]] = [order[2], order[1]];
+    }
+    const exits = order.map((edge, beat) => [(edge - beat + 4) % 4]);
+    for (let i = 0; i < panes.length; i++) {
+      if (!exits.some(pair => pair.includes(i))) exits[pick(beats)].push(i);
+    }
+    // Rotating the beats preserves coverage and varies the opening group.
+    if (passes) {
+      const first = exits.findIndex(pair => pair.some(i => !passes[0][i].outside));
+      exits.push(...exits.splice(0, first));
+    }
+    return exits.map(pair => panes.map((_, i) => ({
+      outside: pair.includes(i),
+      amount: Math.random(),
+      bias: (Math.random() - .5) * .24
+    })));
+  }
+
   const observer = new ResizeObserver(resize);
   window.buildGlassCover = scene => {
     scene.steps = panes.length;
@@ -63,27 +92,23 @@
     }
     if (!title.complete || !title.naturalWidth) return;
     const wide = title.naturalWidth > title.naturalHeight;
-    const w = rect.width, h = rect.height;
+    const inset = picture.offsetTop;
+    const w = rect.width, h = rect.height - inset;
     const word = title.getBoundingClientRect();
-    // Safari's floating bar covers part of the artwork, not the orbit.
-    // Keep the extra rows in the drawing buffer without stretching the glass.
-    const paintHeight = picture.getBoundingClientRect().height;
+    // Glass can pass behind the navigation and Safari's floating toolbar.
+    // Only the visible viewport sets the lens centre and scale.
+    const paintHeight = inset + picture.getBoundingClientRect().height;
     const scale = Math.min(devicePixelRatio, 2.5, Math.sqrt(3500000 / (w * paintHeight)));
     const width = Math.round(w * scale), height = Math.round(paintHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
     }
-    // The portrait title starts below the header, but the main lens stays
-    // centred on the whole viewport even while switching preview devices.
-    const inset = parseFloat(getComputedStyle(cover).top) + art.offsetTop;
-    const y = (h - inset) / 2;
+    const y = rect.height / 2;
     const r = wide ? Math.min(w * .149, h * .286) : Math.min(w * .309, h * .174);
     const radius = .91 * r; // 70% of the original 1.3r, before breathing.
     const phone = !wide && (w <= 540 || document.documentElement.classList.contains("is-phone"));
-    const above = y - radius, below = h - y - radius;
-    // Shallow the left arc on narrow landscape screens to clear the title.
-    const leftArc = Math.min(.112, Math.max(.01, .25 - 152/w));
+    const above = y - inset - radius, below = y - radius;
     // The turning capsule sweeps 70% of the lens's mean footprint.
     // Size it on resize so it doesn't pulse in sync with the lens.
     const capsuleReach = radius * (1 + breathAmount / 2) * Math.sqrt(.70);
@@ -91,10 +116,10 @@
       w, h, paintHeight, wide, phone, scale, capsuleReach,
       x: w / 2, y, r, radius,
       word: [word.left - rect.left, word.top - rect.top, word.width, word.height],
-      arcs: phone ? [-.053, .126, .114, -.166] : [-.103, .085, .143, -leftArc],
-      slots: phone ? [[.30*w, .675*above], [w - .87*r, .49*above],
-        [.88*w, h - .455*below], [.13*w, h - .45*below]]
-        : [[Math.min(.30*w, Math.max(.2*w, 126 + .57*r)), .237*h], [.806*w, .203*h], [.855*w, .804*h], [.207*w, .745*h]]
+      slots: phone ? [[.30*w, inset + .675*above], [w - .87*r, inset + .49*above],
+        [.88*w, rect.height - .455*below], [.13*w, rect.height - .45*below]]
+        : [[Math.min(.30*w, Math.max(.2*w, 126 + .57*r)), inset + .237*h], [.806*w, inset + .203*h],
+          [.855*w, inset + .804*h], [.207*w, inset + .745*h]]
     };
     if (!renderer) renderer = start();
     try {
@@ -137,9 +162,15 @@
     const elapsed = clock.currentTime || 0;
     const step = elapsed / interval;
     const quarter = Math.floor(step);
+    const cycle = Math.floor(quarter / 4);
+    if (cycle !== lap) {
+      lap = cycle;
+      passes = planPasses();
+    }
+    const pass = passes[quarter % 4];
     const beat = elapsed % interval;
     const phase = step * Math.PI / 2;
-    const { w, h, x, y, r, slots, wide, phone, word } = layout;
+    const { w, h, paintHeight, x, y, r, slots, wide, phone, word } = layout;
     // One relaxed breath per turn, smallest as the glass passes overhead.
     const pulse = 4 * phase - .32;
     const breath = .5 + .5 * Math.cos(pulse);
@@ -152,19 +183,21 @@
       const bow = 4 * fraction * (1 - fraction);
       const a = (i + quarter) % 4, b = (a + 1) % 4;
       const wobble = phase * (2 + i % 2) + i * 1.52;
+      const sway = Math.sin(wobble);
+      const vertical = a % 2 === 1;
       const side = mix(a === 0 || a === 3 ? 1 : -1, b === 0 || b === 3 ? 1 : -1, fraction);
       const capsule = i === 2;
       const unit = capsule ? layout.capsuleReach / pane.h : size * 1.44;
       const rx = pane.w * unit, ry = pane.h * unit, round = pane.radius * unit;
-      const crossing = a % 2 ? 0 : bow*bow;
+      const crossing = vertical ? 0 : bow*bow;
       const yaw = mix(Math.abs(pane.yaw + .18 * Math.cos(wobble)), 1.24, crossing);
       const squeeze = Math.cos(yaw);
       const depth = pane.depth * Math.min(rx, ry), wall = depth * Math.tan(yaw);
-      const turn = Math.floor((a + 1) / 2) + (a % 2 ? 0 : fraction);
+      const turn = Math.floor((a + 1) / 2) + (vertical ? 0 : fraction);
       let angle = Math.PI * turn + pane.angle * (i === 1 || capsule ? -side : side)
-        + .085 * Math.sin(wobble) * (1 - crossing);
+        + .085 * sway * (1 - crossing);
 
-      let dx = mix(slots[a][0], slots[b][0], fraction) - x + size * .093 * Math.sin(wobble);
+      let dx = mix(slots[a][0], slots[b][0], fraction) - x + size * .093 * sway;
       let dy = mix(slots[a][1], slots[b][1], fraction) - y + size * .11 * Math.cos(3 * phase + i * 1.85);
       if (!phone && pane.h < .3) {
         const push = Math.max(0, r - .244*h) * 2.2;
@@ -177,29 +210,44 @@
         const lowerRight = mix(a === 2 ? 1 : 0, b === 2 ? 1 : 0, fraction);
         dx += .16 * w * (lowerLeft - lowerRight);
       }
-      if (a % 2) dx += w * bow * layout.arcs[a];
-      else dy += h * bow * layout.arcs[a];
 
-      // Sweep through the lower arc on the same clock as the other panes.
-      if (phone && capsule && a === 2) dy += .015 * h * bow;
-      if (!wide && capsule) {
-        angle = Math.PI + Math.atan2(dy, dx) + .075 * Math.sin(wobble);
-      }
-
-      // Project the solid onto its orbit. The narrower mobile track lets
-      // the silhouettes graze the lens without steering away from the frame.
-      const c = Math.cos(angle), s = Math.sin(angle);
-      const reach = (nx, ny) => {
-        const u = Math.hypot(nx*c + ny*s, .06) * squeeze, v = Math.hypot(ny*c - nx*s, .06);
+      // Project the rounded silhouette, including its visible side wall.
+      const reach = (nx, ny, softness = .06) => {
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const u = Math.hypot(nx*c + ny*s, .06) * squeeze, v = Math.hypot(ny*c - nx*s, softness);
         return (rx - round + Math.abs(wall)/2)*u + (ry - round)*v + round*Math.hypot(u, v);
       };
-      if (!phone) {
+      // Leave room at rest. Only the moving arc reaches beyond the frame.
+      if (wide) {
         const slack = h/2 - reach(0, 1) - .023*h;
-        const mid = h/2 - y;
+        const mid = y - h/2;
         dy = mid + easeToEdges(dy - mid, slack, .16*r);
+      } else if (!phone) {
+        dx = easeToEdges(dx, x - ry, .16*r);
       }
+
+      // A pane's arc and its timing stay fixed for the whole pass.
+      const { outside, amount, bias } = pass[i];
+      const progress = fraction + bias * bow;
+      const arch = 4 * progress * (1 - progress);
+      const tangent = !wide && capsule;
+      const edge = rim => vertical ? (a === 1 ? 1 : -1) * (x - rim)
+        : (a === 2 ? paintHeight - rim : rim) - y;
+      // Set the capsule's angle from the guide arc before projecting its
+      // footprint. This keeps it from swerving as it turns broadside.
+      if (tangent) {
+        const normal = mix(vertical ? dx : dy, edge(rx), arch);
+        angle = Math.PI + Math.atan2(vertical ? dy : normal, vertical ? normal : dx) + .075 * sway;
+      }
+      const softness = tangent ? .115 : .06;
+      const span = vertical ? reach(1, 0, softness) : reach(0, 1, softness);
+      const rim = outside ? span * (tangent ? .56 + .08 * amount : .62 + .18 * amount)
+        : span + (vertical ? w : h) * (.07 + .10 * amount);
+      if (vertical) dx = mix(dx, edge(rim), arch);
+      else dy = mix(dy, edge(rim), arch);
+
       const distance = Math.hypot(dx, dy);
-      const clearance = radius + r * (phone ? -.08 : .16 - .052*crossing) + reach(dx/distance, dy/distance);
+      const clearance = radius + r * (wide ? .16 - .052*crossing : -.11) + reach(dx/distance, dy/distance);
       const shift = clearance - distance;
       const expand = 1 + .5 * (shift + Math.hypot(shift, .08*r)) / distance;
       renderer.draw({

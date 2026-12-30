@@ -3,11 +3,16 @@
 #glass-cover {
   overflow: clip;
 }
+/* Only glass passes behind the phone navigation. The title and project
+   copy still start below it, and the chapter scrolls over the whole cover. */
+:root.is-phone:has(#glass-cover:not([hidden])) main { --media-top: 0px; }
+:root.is-phone:has(#glass-cover:not([hidden])) .site-header { background: transparent; }
 .glass-art {
-  height: calc(var(--work-viewport) - var(--media-top));
-  height: calc(100dvh - var(--media-top));
+  height: var(--work-viewport);
+  height: 100dvh;
 }
 .glass-art picture { position: absolute; inset: 0; }
+.is-phone .glass-art picture { top: var(--header-height); }
 /* Keep the desktop navigation legible over the rotating glass. */
 :root:not(.is-phone):has(#glass-cover:not([hidden])) .site-header { mix-blend-mode: difference; }
 :root:not(.is-phone):has(#glass-cover:not([hidden])) .nav-ink { display: none; }
@@ -30,15 +35,14 @@
 /* Anchor the portrait artwork to the frame, even during a preview switch
    when a resized desktop document still occupies a phone-sized iframe. */
 @media (aspect-ratio < 1/1) {
-  .glass-art {
-    top: calc(var(--header-height) - var(--media-top));
-    height: calc(var(--work-viewport) - var(--header-height));
-    height: calc(100dvh - var(--header-height));
-  }
+  .glass-art picture { top: var(--header-height); }
   /* The lettering and glass share a paint area behind Safari's toolbar.
      The parent still measures the visible viewport for the lens centre. */
-  .is-iphone.is-long-work .glass-art :is(picture, canvas) {
+  .is-iphone.is-long-work .glass-art picture {
     min-height: calc(var(--work-screen) - var(--cover-inset) - var(--header-height));
+  }
+  .is-iphone.is-long-work .glass-art canvas {
+    min-height: calc(var(--work-screen) - var(--cover-inset));
   }
   .glass-art img {
     height: 100%;
