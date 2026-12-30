@@ -100,14 +100,13 @@
     schedule();
   }
 
-  // Project a circular orbit onto a tilted plane. Share the outer panes'
-  // eased quarter turns, with a slow forward drift between exchanges.
-  function satellite(step, fraction, phase, size) {
+  // Keep orbiting through the outer panes' pauses. A small phase offset
+  // varies angular speed by just ±8%, peaking shortly after each exchange.
+  function satellite(phase, pulse, size) {
     const { x, y, r, phone } = layout;
     const disc = panes[1];
     const rx = disc.w * (size * 1.44);
-    const turn = mix(Math.floor(step) + fraction, step, .12);
-    const orbit = (turn - .5) * Math.PI / 2;
+    const orbit = phase - Math.PI / 4 - .02 * Math.sin(pulse);
     const bank = phone ? -.68 : -.42;
     const c = Math.cos(bank), s = Math.sin(bank);
     const z = Math.sin(orbit);
@@ -136,7 +135,8 @@
     const phase = step * Math.PI / 2;
     const { w, h, x, y, r, slots, wide, phone, word } = layout;
     // One relaxed breath per turn, smallest as the glass passes overhead.
-    const breath = .5 + .5 * Math.cos(4 * phase - .32);
+    const pulse = 4 * phase - .32;
+    const breath = .5 + .5 * Math.cos(pulse);
     const radius = layout.radius * (1 + .06 * breath);
     renderer.begin(layout, word);
     const size = r * (wide ? 1 : .84);
@@ -202,7 +202,7 @@
     }
     drawPane(panes[0], 0);
     drawPane(panes[1], 1);
-    const moon = satellite(step, fraction, phase, size);
+    const moon = satellite(phase, pulse, size);
     // Swap depth at the ends of the ellipse, clear of the main lens.
     // The nearer glass refracts the farther one in both directions.
     if (moon.behind) renderer.draw(moon);
