@@ -396,16 +396,18 @@ function sizePageViewport() {
   if (isWork) {
     const viewport = window.visualViewport;
     const visibleHeight = Math.round(viewport?.height * viewport?.scale || innerHeight);
-    if (isIphone && longWork) {
+    if (isIphone) {
+      const outside = Math.max(0, fullHeight - visibleHeight);
+      let status = safariStatusHeight(outside);
       // Never chase the toolbar down. If the page opened with collapsed bars,
       // keep the smaller height once they expand so the last line stays visible.
-      const size = [innerWidth, screen.width, screen.height].join("/");
-      const previous = iphoneCoverLayout?.size === size ? iphoneCoverLayout : null;
-      if (previous && visibleHeight >= previous.height) return;
-      // Only the text area shrinks as the toolbar opens. The artwork stays put.
-      const outside = Math.max(0, fullHeight - visibleHeight);
-      const status = previous?.status ?? safariStatusHeight(outside);
-      iphoneCoverLayout = { size, height: visibleHeight, status };
+      if (longWork) {
+        const size = [innerWidth, screen.width, screen.height].join("/");
+        const previous = iphoneCoverLayout?.size === size ? iphoneCoverLayout : null;
+        if (previous && visibleHeight >= previous.height) return;
+        status = previous?.status ?? status;
+        iphoneCoverLayout = { size, height: visibleHeight, status };
+      }
       root.style.setProperty("--cover-inset", (status ?? outside) + "px");
     }
     root.style.setProperty("--work-viewport", visibleHeight + "px");
