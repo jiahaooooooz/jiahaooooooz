@@ -10,11 +10,13 @@
   transform-origin: bottom right;
 }
 #saturation {
+  /* Leave a 1px gap around the 14px handle, including at the corners. */
+  --handle-inset: 8px;
   position: relative;
   height: 124px;
   border-radius: var(--control-radius);
-  background: linear-gradient(transparent, black),
-              linear-gradient(90deg, white, transparent),
+  background: linear-gradient(transparent var(--handle-inset), black calc(100% - var(--handle-inset))),
+              linear-gradient(90deg, white var(--handle-inset), transparent calc(100% - var(--handle-inset))),
               hsl(var(--hue) 100% 50%);
   cursor: crosshair;
   touch-action: none;
@@ -27,6 +29,7 @@
   height: 14px;
   border-radius: 50%;
   border: 2px solid white;
+  background: var(--color);
   box-shadow: inset 0 0 1px rgb(0 0 0 / .45), 0 1px 3px rgb(0 0 0 / .32);
 }
 #hue {

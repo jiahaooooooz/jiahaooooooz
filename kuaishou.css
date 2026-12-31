@@ -7,9 +7,11 @@
   --ks-card: linear-gradient(120deg, #2c2517 25.53%, #201a0e 59.79%);
 }
 .ks-goal-row { display: flex; flex-wrap: wrap; gap: var(--margin); }
-.ks-goal-row .strategy { line-height: 24px; }
-@container (width < 456px) {
-  .ks-goal-row .strategy { padding-inline: 12px; font-size: min(16px, (100cqi - 52px) / 24); }
+/* Only swap copy when the full sentence (440.5px) cannot fit the shared pill. */
+.ks-goal-row .short-label { display: none; }
+@container (width < 441px) {
+  .ks-goal-row .full-label { display: none; }
+  .ks-goal-row .short-label { display: block; }
 }
 :is(.ks-objectives, .ks-type-scale) :is(th, td):not(:last-child) { padding-right: var(--margin); }
 .ks-type-scale :is(th, td) { white-space: nowrap; }

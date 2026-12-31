@@ -137,7 +137,7 @@
 :root:not(.is-phone) #kuaishou-cover::before { content: none; }
 /* Figma 276:14548 rotates the -55.785° fill clockwise by 90°. */
 .is-phone #kuaishou-cover::before {
-  background: linear-gradient(34.214736deg, rgb(0 0 0 / 40%) 0%, transparent 60%);
+  background: linear-gradient(34.214736deg, rgb(0 0 0 / 50%) 0%, transparent 60%);
 }
 #kuaishou-cover::before, .ks-stage {
   height: calc(100% - var(--cover-inset, 0px));
@@ -483,6 +483,7 @@
   background: #1a1a1a;
 }
 .strategy img { flex: none; }
+.strategy > span { overflow: hidden; text-overflow: ellipsis; }
 .connect-problems > div {
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -510,10 +511,10 @@
   }
   .connect-problems .strategy { justify-self: stretch; }
 }
-/* Keep the full label visible even in a very narrow reading column.
-   Reserve 52px for the icon, gap and side padding before fitting the text. */
+/* Preserve the existing narrow layouts for the Insta360 and Match diagrams.
+   Shared pills keep their normal padding even in a narrow reading column. */
 @container (width < 344px) {
-  .strategy { padding-inline: 12px; line-height: 24px; }
+  :where(#insta360-view + .project-body, #match-body) .strategy { padding-inline: 12px; line-height: 24px; }
   .connect-steps .strategy { font-size: min(16px, (100cqi - 52px) / 12); }
   .connect-problems .strategy { font-size: min(16px, (100cqi - 52px) / 17.25); }
 }

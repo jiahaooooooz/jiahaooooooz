@@ -2,7 +2,6 @@
   'use strict';
 
   const presets = ['#000000', '#ffffff', '#007cff', '#fee214', '#fd5a41', '#01ae4e'];
-  const storageKey = 'pixel-editor:colors';
   const valid = color => /^#[0-9a-f]{6}$/i.test(color);
   const clamp = n => Math.max(0, Math.min(1, n));
   const $ = id => document.getElementById(id);
@@ -27,19 +26,25 @@
     return '#' + channel(5) + channel(3) + channel(1);
   }
 
+  // Map only the four corner squares to quarter circles. The inverse lets a
+  // pointer grab the handle anywhere on an arc without changing the color.
+  function mapCorner(x, y, { width, height, radius }, inverse = false) {
+    const dx = x - Math.max(radius, Math.min(width - radius, x));
+    const dy = y - Math.max(radius, Math.min(height - radius, y));
+    if (!dx || !dy) return [x, y];
+    const square = Math.max(Math.abs(dx), Math.abs(dy));
+    const circle = Math.hypot(dx, dy);
+    const scale = inverse ? Math.min(circle, radius) / square : square / circle;
+    return [x + dx * (scale - 1), y + dy * (scale - 1)];
+  }
+
   window.createPalette = ({ show, close, onSelect }) => {
     const form = $('colors'), saturation = $('saturation'), hue = $('hue'), hex = $('hex');
+    // Custom swatches belong to this editor instance, just like the drawing.
     const colors = [...presets, null, null, null, null];
-    try {
-      const stored = JSON.parse(localStorage.getItem(storageKey));
-      colors.forEach((_, i) => {
-        const saved = stored?.[i - presets.length];
-        if (i >= presets.length && valid(saved)) colors[i] = saved.toLowerCase();
-      });
-    } catch { /* The session still works when disk storage is disabled. */ }
 
     let selected = 0, current = colors[selected], edited = null, h = 0, s, v;
-    let dragId = null;
+    let dragId = null, track;
     const swatches = colors.map((_, i) => {
       const button = document.createElement('button');
       button.append(document.createElement('i'));
@@ -73,10 +78,6 @@
       icon.style.setProperty('--color', color || 'transparent');
       icon.innerHTML = color ? '' : '<svg viewBox="0 0 12 12"><path d="M6 2v8M2 6h8"/></svg>';
     }
-    function persist() {
-      try { localStorage.setItem(storageKey, JSON.stringify(colors.slice(presets.length))); }
-      catch { /* Keep the palette in memory. */ }
-    }
     function select(i, value = colors[i]) {
       if (!value) return;
       close();
@@ -92,25 +93,26 @@
       if (i === -1) {
         i = colors.indexOf(null);
         // A full palette still permits sampling without overwriting a saved color.
-        if (i !== -1) {
-          colors[i] = color;
-          persist();
-        }
+        if (i !== -1) colors[i] = color;
       }
       select(i, color);
+    }
+    function moveHandle() {
+      const { inset, width, height } = track;
+      const [x, y] = mapCorner(s * width, (1 - v) * height, track);
+      saturation.firstElementChild.style.left = x + inset + 'px';
+      saturation.firstElementChild.style.top = y + inset + 'px';
     }
     function preview(holdText = false) {
       const color = hsvToHex(h, s, v);
       form.style.setProperty('--hue', h);
-      saturation.firstElementChild.style.left = s * 100 + '%';
-      saturation.firstElementChild.style.top = (1 - v) * 100 + '%';
-      $('preview').style.setProperty('--color', color);
+      form.style.setProperty('--color', color);
+      if (!form.hidden) moveHandle();
       hue.value = h;
       if (!holdText) hex.value = color.slice(1).toUpperCase();
       if (color !== current) {
         colors[edited] = current = color;
         refresh(swatches[edited], edited);
-        persist();
         onSelect(color);
       }
     }
@@ -120,14 +122,21 @@
       const bar = $('custom').closest('.palette').getBoundingClientRect();
       form.style.left = Math.max(10, bar.right - stage.left - form.offsetWidth) + 'px';
       form.style.top = Math.max(10, bar.top - stage.top - form.offsetHeight - 12) + 'px';
+      // Use unscaled CSS dimensions even while the popover animates open.
+      const style = getComputedStyle(saturation);
+      const inset = parseFloat(style.getPropertyValue('--handle-inset'));
+      track = {
+        inset,
+        width: parseFloat(style.width) - 2 * inset,
+        height: parseFloat(style.height) - 2 * inset,
+        radius: Math.max(0, parseFloat(style.borderTopLeftRadius) - inset)
+      };
+      moveHandle();
     }
     function edit(i) {
       if (!form.hidden && edited === i) return close();
       close();
-      if (!colors[i]) {
-        colors[i] = current;
-        persist();
-      }
+      if (!colors[i]) colors[i] = current;
       select(i);
       edited = i;
       [h, s, v] = rgbToHSV(current, h);
@@ -162,8 +171,12 @@
       if (form.hidden || edited === null) return;
       const rect = saturation.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      s = clamp((event.clientX - rect.left) / rect.width);
-      v = 1 - clamp((event.clientY - rect.top) / rect.height);
+      const { inset, width, height } = track;
+      const x = (event.clientX - rect.left) / rect.width * (width + 2 * inset) - inset;
+      const y = (event.clientY - rect.top) / rect.height * (height + 2 * inset) - inset;
+      const [sx, sy] = mapCorner(clamp(x / width) * width, clamp(y / height) * height, track, true);
+      s = clamp(sx / width);
+      v = 1 - clamp(sy / height);
       preview();
     }
     saturation.addEventListener('pointerdown', e => {
@@ -237,7 +250,6 @@
       event.preventDefault();
       event.stopPropagation();
       colors[i] = null;
-      persist();
       if (!form.hidden) close(true);
       if (selected === i) select(0);
       else refresh(swatches[i], i);
