@@ -50,7 +50,7 @@ function loadCoverMotion() {
   style.rel = "stylesheet";
   style.href = "cover-motion.css?v=d48b81bc";
   const script = document.createElement("script");
-  script.src = "cover-motion.js?v=13242688";
+  script.src = "cover-motion.js?v=e4068c50";
   motionReady = Promise.all([style, script].map(asset => new Promise(resolve => {
     asset.onload = () => resolve(true);
     asset.onerror = () => resolve(false);

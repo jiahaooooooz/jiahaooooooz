@@ -417,13 +417,9 @@
       scene.tracks.length = 0;
       scene.duration = duration;
       if (scene.poster) scene.poster.style.visibility = "hidden";
-      for (const layer of scene.layers) {
-        layer.style.visibility = "";
-        // Ease from the static poster into the moving board.
-        if (project === "insta360" && !preview) {
-          layer.animate([{opacity: 0}, {opacity: 1}], {duration: 350, easing: "ease-out"});
-        }
-      }
+      // Reveal the decoded first frame at full opacity before the camera moves.
+      // A crossfade here leaves the stationary poster behind the moving board.
+      for (const layer of scene.layers) layer.style.visibility = "";
       sync();
     } catch (error) {
       if (scene !== active) return;

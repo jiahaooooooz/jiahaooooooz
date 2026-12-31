@@ -282,24 +282,23 @@
   .sync-result { grid-area: auto / 5; }
 }
 
-.design-board {
-  display: grid;
-  place-items: center;
-  padding: clamp(16px, 2.174cqi, 32px);
-  background: #e5e5e5;
-}
 #connect-handoff .story-shot { aspect-ratio: 1376 / 444; }
 /* WebKit can size a deferred image from its alt text until src is assigned.
    Keep the end of the last chapter still while the boards load. */
 .tone-comparison { aspect-ratio: 1520 / 552; }
-.product-boards .design-board:first-child img { aspect-ratio: 3919 / 4096; }
-.product-boards .design-board:last-child img { aspect-ratio: 4096 / 2949; }
+.product-boards .design-board:first-child { --art-ratio: 3919 / 4096; }
+.product-boards .design-board:last-child { --art-ratio: 4096 / 2949; }
+.product-boards .story-shot { aspect-ratio: var(--art-ratio); }
 .product-boards { display: grid; gap: var(--margin); grid-template-columns: minmax(0, 1fr); }
 @container desktop-content (width >= 720px) {
-  .product-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .product-boards .design-board { aspect-ratio: 728 / 541.445; padding: 0; position: relative; }
-  .product-boards .story-shot { position: absolute; width: 62.749%; }
-  .product-boards .design-board:last-child img { width: 89.106%; }
+  /* Distribute only the image area by aspect ratio. Both images then have
+     the same height and all four gutters stay equal, even on the portrait. */
+  .product-boards { display: flex; }
+  .product-boards .design-board {
+    box-sizing: content-box;
+    flex: calc(var(--art-ratio));
+    min-width: 0;
+  }
 }
 
 /* Insta360 · X5 icon research and product designs. */

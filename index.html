@@ -43,14 +43,14 @@
   </script>
   <link rel="stylesheet" href="home.css?v=cdb0dd18">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=356d13ee">
-  <link rel="stylesheet" href="project.css?v=ae09ba1a">
-  <link rel="stylesheet" href="insta360.css?v=2d4f40a6">
+  <link rel="stylesheet" href="project.css?v=49c2d3c2">
+  <link rel="stylesheet" href="insta360.css?v=de4ebab4">
   <link rel="stylesheet" href="match.css?v=9a8f35d5">
-  <link rel="stylesheet" href="glass.css?v=af94667e">
+  <link rel="stylesheet" href="glass.css?v=2f97703c">
   <script defer src="projects.js?v=c6a46017"></script>
-  <script defer src="home.js?v=af1769a7"></script>
+  <script defer src="home.js?v=0d500986"></script>
   <script defer src="canvas-art.js?v=c7165ade"></script>
-  <script defer src="contrast-ink.js?v=4d268e49"></script>
+  <script defer src="contrast-ink.js?v=d2b4d087"></script>
 </head>
 <body>
   <!-- White at or below 70% luma, #1A1A1A above it. -->
@@ -658,7 +658,7 @@
           <h2 id="glass-title" tabindex="-1"><span class="part-number">3.1</span> <span>玻璃原型</span></h2>
           <div class="part-menu">
             <div class="part-links">
-              <button type="button" id="glass-link" aria-controls="glass-experiment" aria-current="location"><span>质感实验</span></button>
+              <button type="button" id="glass-link" aria-controls="glass-experiment" aria-current="location"><span>玻璃材质实验</span></button>
               <img class="part-marker" width="20" height="20" data-src="assets/story/marker.svg" alt="">
             </div>
           </div>
@@ -1304,7 +1304,7 @@
         </nav>
         <div class="part-content">
           <section id="tools-experiment" class="part-topic" aria-labelledby="tools-link">
-            <iframe id="pixel-editor" title="23DPIXEL 像素 3D 编辑器" data-src="pixel-editor/index.html?v=a428d95e"></iframe>
+            <iframe id="pixel-editor" title="23DPIXEL 像素 3D 编辑器" data-src="pixel-editor/index.html?v=ba81a5bb"></iframe>
           </section>
         </div>
       </section>
@@ -1423,390 +1423,281 @@
       </div>
     </article>
 
-    <div id="kuaishou-body" class="project-body" data-stylesheet="kuaishou.css?v=39ade8e0" hidden>
+    <div id="kuaishou-body" class="project-body" data-stylesheet="kuaishou.css?v=5be31db8" data-script="kuaishou-layout.js?v=a9b315d1" hidden>
       <section class="project-part" aria-labelledby="ks-objectives">
         <nav class="part-index" aria-labelledby="ks-objectives">
-          <h2 id="ks-objectives"><span class="part-number">6.1</span> <span>设计交付目标</span></h2>
+          <h2 id="ks-objectives"><span class="part-number">6.1</span> <span>需求背景</span></h2>
           <div class="part-menu">
             <div class="part-links">
-              <button type="button" id="ks-business-link" aria-controls="ks-business" aria-current="location"><span>业务目标</span></button>
-              <button type="button" id="ks-ui-goals-link" aria-controls="ks-ui-goals"><span>UI 设计目标</span></button>
+              <button type="button" id="ks-business-link" aria-controls="ks-business" aria-current="location"><span>交付目标</span></button>
               <img class="part-marker" width="20" height="20" data-src="assets/story/marker.svg" alt="">
             </div>
           </div>
         </nav>
         <div class="part-content">
           <section id="ks-business" class="part-topic" aria-labelledby="ks-business-link">
-            <ol class="ks-goals">
-              <li>突出平台正品保障能力。</li>
-              <li>提升用户对商品真实性、渠道可靠性和售后保障的认知。</li>
-            </ol>
-          </section>
-          <hr>
-          <section id="ks-ui-goals" class="part-topic" aria-labelledby="ks-ui-goals-link">
-            <table class="story-table ks-objectives" aria-labelledby="ks-ui-goals-link">
-              <thead>
-                <tr><th scope="col">目标</th><th scope="col">视觉表现</th><th scope="col">形式表现</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">旗舰身份</th>
-                  <td data-label="视觉表现">以深棕、金色或品牌主色营造旗舰氛围，用微光和渐变描边表现金属质感。</td>
-                  <td data-label="形式表现">采用官方认证铭牌的样式，与普通促销条区分开。</td>
-                </tr>
-                <tr>
-                  <th scope="row">官方正品</th>
-                  <td data-label="视觉表现">用大字号或强调色突出“正品”，为“官方授权”搭配盾牌、勾选等图标。</td>
-                  <td data-label="形式表现">突出官方店铺名称，展示认证编号和授权状态。</td>
-                </tr>
-                <tr>
-                  <th scope="row">平台认证</th>
-                  <td data-label="视觉表现">放大快手标志，以金属奖牌的质感突出平台认证。</td>
-                  <td data-label="形式表现">将认证权益一字排开，每项由图标和短标题组成。</td>
-                </tr>
-                <tr>
-                  <th scope="row">售后保障</th>
-                  <td data-label="视觉表现">用盾牌、客服和循环箭头等符号传达售后保障。</td>
-                  <td data-label="形式表现">按用户举证、平台审核、获得赔付的顺序展示保障流程。</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="topic-block">
+              <h3>项目目标</h3>
+              <div class="ks-goal-row">
+                <p class="strategy"><img width="20" height="20" data-src="assets/kuaishou/body/goal-light.svg?v=07788a13" alt="">突出平台正品保障能力</p>
+                <p class="strategy"><img width="20" height="20" data-src="assets/match/efficiency.svg?v=74a9fc72" alt="">提升用户对商品真实性、渠道可靠性与售后保障的认知</p>
+              </div>
+            </div>
+            <div class="topic-block" id="ks-ui-goals">
+              <h3 id="ks-ui-goals-title">UI 设计目标</h3>
+              <table class="story-table ks-objectives" aria-labelledby="ks-ui-goals-title">
+                <thead>
+                  <tr><th scope="col">目标</th><th scope="col">视觉表现</th><th scope="col">形式表现</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">旗舰身份</th><td data-label="视觉表现">深棕与金色搭配，金属质感与微光描边</td><td data-label="形式表现">官方认证铭牌样式</td></tr>
+                  <tr><th scope="row">官方正品</th><td data-label="视觉表现">大字号强调正品，搭配盾牌与勾选图标</td><td data-label="形式表现">官方店铺名称、认证编号及授权状态</td></tr>
+                  <tr><th scope="row">平台认证</th><td data-label="视觉表现">金色立体品牌标识</td><td data-label="形式表现">图标与短标题组合平铺</td></tr>
+                  <tr><th scope="row">售后保障</th><td data-label="视觉表现">盾牌、客服、循环等保障符号</td><td data-label="形式表现">售后保障流程可视化</td></tr>
+                </tbody>
+              </table>
+            </div>
           </section>
         </div>
       </section>
       <section class="project-part" aria-labelledby="ks-specs">
         <nav class="part-index" aria-labelledby="ks-specs">
-          <h2 id="ks-specs"><span class="part-number">6.2</span> <span>设计规范</span></h2>
+          <h2 id="ks-specs"><span class="part-number">6.2</span> <span>设计系统</span></h2>
           <div class="part-menu">
             <div class="part-links">
-              <button type="button" id="ks-colors-link" aria-controls="ks-colors"><span>色彩规范</span></button>
-              <button type="button" id="ks-type-link" aria-controls="ks-type"><span>字体规范</span></button>
-              <button type="button" id="ks-benefits-link" aria-controls="ks-benefits"><span>权益图标</span></button>
+              <button type="button" id="ks-colors-link" aria-controls="ks-colors"><span>设计规范</span></button>
+              <button type="button" id="ks-components-link" aria-controls="ks-components"><span>组件与变体</span></button>
             </div>
           </div>
         </nav>
         <div class="part-content">
           <section id="ks-colors" class="part-topic" aria-labelledby="ks-colors-link">
-            <div class="ks-palette">
-              <div class="ks-swatch ks-accent">
-                <div>强调色<p>标题、图标、高光</p></div>
-                <dl>
-                  <dt>HEX</dt><dd>FFF6E1</dd>
-                  <dt>RGB</dt><dd>255 246 225</dd>
-                  <dt>HSL</dt><dd>42° 100% 94%</dd>
-                </dl>
-              </div>
-              <div class="ks-swatch ks-primary">
-                <div>普通色<p>小标题、正文、补充、反光、光效渲染</p></div>
-                <dl>
-                  <dt>HEX</dt><dd>FDEACC</dd>
-                  <dt>RGB</dt><dd>253 234 204</dd>
-                  <dt>HSL</dt><dd>37° 92% 90%</dd>
-                </dl>
-              </div>
-              <div class="ks-swatch ks-shine">
-                <div>微光渐变色</div>
-                <p class="ks-blend"><span>HEX</span>FFF6E1<img width="169" height="1" data-src="assets/kuaishou/body/swatch-line.svg?v=e329637e" alt="">F2D2A1</p>
-              </div>
-              <div class="ks-swatch ks-brown" data-nav-surface>
-                <div>卡片背景色</div>
-                <p class="ks-blend"><span>HEX</span>2C2517<img width="391" height="1" data-src="assets/kuaishou/body/swatch-line-light.svg?v=c73fd4a5" alt="">201A0E</p>
-              </div>
-              <div class="ks-swatch ks-ambient" data-nav-surface>
-                <div>氛围背景色</div>
-                <p class="ks-blend"><span>HEX</span>5A4821<img width="391" height="1" data-src="assets/kuaishou/body/swatch-line-light.svg?v=c73fd4a5" alt="">0E0B04</p>
-              </div>
-            </div>
-          </section>
-          <hr>
-          <section id="ks-type" class="part-topic" aria-labelledby="ks-type-link">
-            <table class="story-table ks-type-scale" aria-labelledby="ks-type-link">
-              <thead>
-                <tr><th scope="col">作用</th><th scope="col">字体</th><th scope="col">字号/行高</th><th scope="col">字重</th></tr>
-              </thead>
-              <tbody>
-                <tr><th scope="row">标题1</th><td data-label="字体">DouyinSans</td><td data-label="字号/行高">28px/120%</td><td data-label="字重">Bold</td></tr>
-                <tr><th scope="row">标题2</th><td data-label="字体">DouyinSans</td><td data-label="字号/行高">22px/120%</td><td data-label="字重">Bold</td></tr>
-                <tr><th scope="row">标题3</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">16px/120%</td><td data-label="字重">Medium</td></tr>
-                <tr><th scope="row">标题4</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">14px/120%</td><td data-label="字重">Regular</td></tr>
-                <tr><th scope="row">正文</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">14px/150%</td><td data-label="字重">Regular</td></tr>
-                <tr><th scope="row">补充</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">12px/150%</td><td data-label="字重">Regular</td></tr>
-              </tbody>
-            </table>
-          </section>
-          <hr>
-          <section id="ks-benefits" class="part-topic" aria-labelledby="ks-benefits-link">
             <div class="topic-block">
-              <div class="ks-icon-strip" data-nav-surface>
-                <img width="24" height="24" data-src="assets/kuaishou/body/icon-authorization.svg?v=512b8749" alt="官方授权">
-                <img width="24" height="24" data-src="assets/kuaishou/body/icon-store.svg?v=7e0d3b81" alt="平台优选">
-                <img width="24" height="24" data-src="assets/kuaishou/body/icon-brand.svg?v=c806ce6c" alt="知名品牌">
-                <img width="24" height="24" data-src="assets/kuaishou/body/icon-aftercare.svg?v=7abf271b" alt="售后无忧">
-                <img width="24" height="24" data-src="assets/kuaishou/body/icon-proof.svg?v=344d8151" alt="用户举证">
-                <img width="24" height="24" data-src="assets/kuaishou/body/icon-review.svg?v=aff1a448" alt="平台审核">
-                <img width="24" height="24" data-src="assets/kuaishou/body/icon-payment.svg?v=0b3ec21b" alt="获得赔付">
-              </div>
-              <div class="ks-icon-strip ks-enlarged" data-nav-surface aria-hidden="true">
-                <img width="80" height="80" data-src="assets/kuaishou/body/authorization.svg?v=62303c11" alt="">
-                <img width="80" height="80" data-src="assets/kuaishou/body/store.svg?v=156d4f5b" alt="">
-                <img width="80" height="80" data-src="assets/kuaishou/body/brand.svg?v=40be5e9b" alt="">
-                <img width="80" height="80" data-src="assets/kuaishou/body/aftercare.svg?v=3c6422be" alt="">
-                <img width="80" height="80" data-src="assets/kuaishou/body/proof.svg?v=bec098d3" alt="">
-                <img width="80" height="80" data-src="assets/kuaishou/body/review.svg?v=334846d7" alt="">
-                <img width="80" height="80" data-src="assets/kuaishou/body/payment.svg?v=2df15769" alt="">
-              </div>
-            </div>
-          </section>
-        </div>
-      </section>
-      <section class="project-part" aria-labelledby="ks-components">
-        <nav class="part-index" aria-labelledby="ks-components">
-          <h2 id="ks-components"><span class="part-number">6.3</span> <span>组件</span></h2>
-          <div class="part-menu">
-            <div class="part-links">
-              <button type="button" id="ks-tops-link" aria-controls="ks-tops"><span>顶部</span></button>
-              <button type="button" id="ks-headlines-link" aria-controls="ks-headlines"><span>标题</span></button>
-              <button type="button" id="ks-badges-link" aria-controls="ks-badges"><span>图标点位</span></button>
-              <button type="button" id="ks-cards-link" aria-controls="ks-cards"><span>卡片</span></button>
-            </div>
-          </div>
-        </nav>
-        <div class="part-content">
-          <section id="ks-tops" class="part-topic" aria-labelledby="ks-tops-link">
-            <div class="ks-triptych">
-              <div class="topic-block">
-                <h3>标题与说明</h3>
-                <div class="ks-sample ks-ambient" data-nav-surface>
-                  <div class="ks-plaque">
-                    <img width="26" height="44" data-src="assets/kuaishou/body/laurel-left.svg?v=f5624442" alt="">
-                    <div>
-                      <img width="246" height="24" data-src="assets/kuaishou/body/nameplate.svg?v=20768b02" alt="快手旗舰 × 官方正品">
-                      <div class="ks-attribution">本店由<span><img width="6" height="19" data-src="assets/kuaishou/body/quote-start.svg?v=88eca219" alt=""><img width="16" height="16" data-src="assets/kuaishou/body/tommy.png?v=76f560cf" alt="">Tommy Hilfiger<img width="6" height="19" data-src="assets/kuaishou/body/quote-end.svg?v=2fd444a9" alt=""></span>品牌官方授权</div>
-                    </div>
-                    <img width="26" height="44" data-src="assets/kuaishou/body/laurel-right.svg?v=f5624442" alt="">
+              <h3>色彩规范</h3>
+              <div class="design-board ks-color-board" data-nav-surface>
+                <div class="ks-color-art">
+                  <div data-nav-clip>
+                    <img class="story-shot" width="2624" height="992" decoding="async" data-src="assets/kuaishou/body/palette.webp?v=189b61be" alt="强调色">
+                    <dl>
+                      <dt>HEX</dt><dd>FFF6E1</dd>
+                      <dt>RGB</dt><dd>255 246 225</dd>
+                      <dt>HSL</dt><dd>42° 100% 94%</dd>
+                    </dl>
+                  </div>
+                  <div data-nav-clip>
+                    <img class="story-shot" width="2624" height="992" decoding="async" data-src="assets/kuaishou/body/palette.webp?v=189b61be" alt="普通色">
+                    <dl>
+                      <dt>HEX</dt><dd>FDEACC</dd>
+                      <dt>RGB</dt><dd>253 234 204</dd>
+                      <dt>HSL</dt><dd>37° 92% 90%</dd>
+                    </dl>
+                  </div>
+                  <div data-nav-clip>
+                    <img class="story-shot" width="2624" height="992" decoding="async" data-src="assets/kuaishou/body/palette.webp?v=189b61be" alt="微光渐变色 FFF6E1 至 F2D2A1">
+                  </div>
+                  <div data-nav-clip>
+                    <img class="story-shot" width="2624" height="992" decoding="async" data-src="assets/kuaishou/body/palette.webp?v=189b61be" alt="卡片背景色 2C2517 至 201A0E">
+                  </div>
+                  <div data-nav-clip>
+                    <img class="story-shot" width="2624" height="992" decoding="async" data-src="assets/kuaishou/body/palette.webp?v=189b61be" alt="氛围背景色 5A4821 至 0E0B04">
                   </div>
                 </div>
               </div>
-              <div class="topic-block">
-                <h3>仅标题</h3>
-                <div class="ks-sample ks-ambient" data-nav-surface>
-                  <div class="ks-plaque">
-                    <img width="26" height="44" data-src="assets/kuaishou/body/laurel-left.svg?v=f5624442" alt="">
-                    <div>
-                      <img width="246" height="24" data-src="assets/kuaishou/body/nameplate.svg?v=20768b02" alt="快手旗舰 × 官方正品">
-                    </div>
-                    <img width="26" height="44" data-src="assets/kuaishou/body/laurel-right.svg?v=f5624442" alt="">
+            </div>
+            <div class="topic-block" id="ks-type">
+              <h3 id="ks-type-title">字体规范</h3>
+              <table class="story-table ks-type-scale" aria-labelledby="ks-type-title">
+                <thead>
+                  <tr><th scope="col">作用</th><th scope="col">字体</th><th scope="col">字号/行高</th><th scope="col">字重</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">标题1</th><td data-label="字体">DouyinSans</td><td data-label="字号/行高">28px/120%</td><td data-label="字重">Bold</td></tr>
+                  <tr><th scope="row">标题2</th><td data-label="字体">DouyinSans</td><td data-label="字号/行高">22px/120%</td><td data-label="字重">Bold</td></tr>
+                  <tr><th scope="row">标题3</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">16px/120%</td><td data-label="字重">Medium</td></tr>
+                  <tr><th scope="row">标题4</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">14px/120%</td><td data-label="字重">Regular</td></tr>
+                  <tr><th scope="row">正文</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">14px/150%</td><td data-label="字重">Regular</td></tr>
+                  <tr><th scope="row">补充</th><td data-label="字体">PingFang SC</td><td data-label="字号/行高">12px/150%</td><td data-label="字重">Regular</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <hr>
+          <section id="ks-components" class="part-topic" aria-labelledby="ks-components-link">
+            <div class="topic-block" id="ks-benefits">
+              <h3>权益图标</h3>
+              <img class="ks-benefits-art story-shot" width="2944" height="368" decoding="async"
+                data-src="assets/kuaishou/body/benefits.png?v=b38c424d"
+                alt="官方授权、平台优选、知名品牌、售后无忧、用户举证、平台审核、赔付保障">
+            </div>
+            <div class="topic-block" id="ks-tops">
+              <h3>顶部栏</h3>
+              <div class="screen-grid">
+                <figure>
+                  <img class="ks-sample story-shot" width="480" height="270" decoding="async"
+                    data-src="assets/kuaishou/body/top-wreath.svg?v=3344222a" alt="金色麦穗装饰">
+                  <figcaption>氛围营造</figcaption>
+                </figure>
+                <figure>
+                  <img class="ks-sample story-shot" width="480" height="270" decoding="async"
+                    data-src="assets/kuaishou/body/top-brand.svg?v=e5459dc6" alt="快手旗舰 × 官方正品，带有和不带品牌授权说明的两种样式">
+                  <figcaption>官方Banner与品牌授权</figcaption>
+                </figure>
+                <figure>
+                  <img class="ks-sample story-shot" width="2880" height="1620" decoding="async"
+                    data-src="assets/kuaishou/body/top-sticky.webp?v=ec49b6ca" alt="吸顶后的快手旗舰与官方正品铭牌">
+                  <figcaption>滚动吸顶</figcaption>
+                </figure>
+              </div>
+            </div>
+            <div class="topic-block" id="ks-headlines">
+              <h3>标题</h3>
+              <div class="screen-grid">
+                <figure>
+                  <img class="ks-sample story-shot" width="480" height="270" decoding="async"
+                    data-src="assets/kuaishou/body/headline-caption.svg?v=8ffef87c" alt="快手商城认证旗舰店，品牌官方授权 · 100%正品">
+                  <figcaption>标题与说明</figcaption>
+                </figure>
+                <figure>
+                  <img class="ks-sample story-shot" width="480" height="270" decoding="async"
+                    data-src="assets/kuaishou/body/headline-number.svg?v=d7f218d2" alt="快手商城认证旗舰店，序号 01">
+                  <figcaption>标题与序号</figcaption>
+                </figure>
+                <figure>
+                  <img class="ks-sample story-shot" width="480" height="270" decoding="async"
+                    data-src="assets/kuaishou/body/headline.svg?v=1d566a4d" alt="快手商城认证旗舰店">
+                  <figcaption>仅标题</figcaption>
+                </figure>
+              </div>
+            </div>
+            <div class="topic-block" id="ks-cards">
+              <h3>卡片与变体</h3>
+              <div class="design-board ks-variants" data-nav-surface>
+                <div class="ks-card" role="group" aria-label="小标题与说明" data-parts="ks-heading ks-merchant"></div>
+                <div class="ks-card" role="group" aria-label="小标题与正文" data-parts="ks-heading ks-copy"></div>
+                <div class="ks-card" role="group" aria-label="小标题、说明与正文" data-parts="ks-heading ks-merchant ks-copy"></div>
+                <div class="ks-card" role="group" aria-label="图片" data-parts="ks-licenses"></div>
+                <div class="ks-card" role="group" aria-label="图标" data-parts="ks-services"></div>
+                <div class="ks-card" role="group" aria-label="图片与图标" data-parts="ks-licenses ks-services"></div>
+                <div class="ks-card" role="group" aria-label="文本与图片" data-parts="ks-heading ks-merchant ks-copy ks-licenses"></div>
+                <div class="ks-card" role="group" aria-label="文本与图标" data-parts="ks-heading ks-merchant ks-copy ks-services"></div>
+                <div class="ks-card" role="group" aria-label="文本、图片与图标" data-parts="ks-heading ks-merchant ks-copy ks-licenses ks-services"></div>
+              </div>
+              <template id="ks-card-parts" data-variants=".ks-variants">
+                <div class="ks-heading"><img width="20" height="20" data-src="assets/kuaishou/body/label-authorization.svg?v=f5df3047" alt="">官方授权，100%正品</div>
+                <div class="ks-merchant">本店由<span><img width="6" height="19" data-src="assets/kuaishou/body/label-start.svg?v=2bc17f43" alt=""><img width="16" height="16" data-nav-surface data-src="assets/kuaishou/body/tommy.png?v=76f560cf" alt="">Tommy Hilfiger<img width="6" height="19" data-src="assets/kuaishou/body/label-end.svg?v=d3809e5a" alt=""></span>品牌官方授权</div>
+                <p class="ks-copy">快手旗舰店是平台从品牌等级、消费体验、售后保障等维度精选的优质品牌商家，在各方面表现优异，专注为消费者提供旗舰级服务。</p>
+                <div class="ks-licenses">
+                  <div>资质认证<p>店铺运营资质已认证</p></div>
+                  <div class="ks-certificate" data-nav-clip><img width="100" height="75" data-nav-surface data-src="assets/kuaishou/body/document.webp?v=4333ba7a" alt=""><span><img width="12" height="12" data-src="assets/kuaishou/body/label-verified.svg?v=ae4944d4" alt="">品牌已认证</span></div>
+                  <div class="ks-certificate" data-nav-clip><img width="100" height="75" data-nav-surface data-src="assets/kuaishou/body/document.webp?v=4333ba7a" alt=""><span><img width="12" height="12" data-src="assets/kuaishou/body/label-verified.svg?v=ae4944d4" alt="">品牌已认证</span></div>
+                </div>
+                <div class="ks-services">
+                  <div class="ks-badges">
+                    <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-authorization.svg?v=6dc60497" alt=""></span>官方授权</div>
+                    <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-store.svg?v=3d239dbd" alt=""></span>平台优选</div>
+                    <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-brand.svg?v=f9790b76" alt=""></span>知名品牌</div>
+                    <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-aftercare.svg?v=852d5a8a" alt=""></span>售后无忧</div>
+                  </div>
+                  <div class="ks-badges ks-steps">
+                    <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-proof.svg?v=7e58c7fe" alt=""></span>用户举证</div>
+                    <img width="20" height="14" data-src="assets/kuaishou/body/step.svg?v=9b3c0000" alt="">
+                    <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-review.svg?v=3aa90cbb" alt=""></span>平台审核</div>
+                    <img width="20" height="14" data-src="assets/kuaishou/body/step.svg?v=9b3c0000" alt="">
+                    <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-payment.svg?v=a2d18294" alt=""></span>获得赔付</div>
                   </div>
                 </div>
-              </div>
-              <div class="topic-block">
-                <h3>滑动吸顶</h3>
-                <div class="ks-sample ks-pinned-sample" data-nav-surface>
-                  <img width="414" height="56" data-src="assets/kuaishou/title.webp?v=3fe4e320" alt="吸顶后的快手旗舰与官方正品铭牌">
-                </div>
-              </div>
+              </template>
             </div>
-          </section>
-          <hr>
-          <section id="ks-headlines" class="part-topic" aria-labelledby="ks-headlines-link">
-            <div class="ks-triptych">
-              <div class="topic-block">
-                <h3>标题与说明</h3>
-                <div class="ks-sample" data-nav-surface>
-                  <div class="ks-headline"><strong>快手商城认证旗舰店</strong><p>品牌官方授权 · 100%正品</p></div>
-                </div>
-              </div>
-              <div class="topic-block">
-                <h3>标题与序号</h3>
-                <div class="ks-sample" data-nav-surface>
-                  <div class="ks-headline"><strong>快手商城认证旗舰店</strong><img width="56" height="50" data-src="assets/kuaishou/body/number.svg?v=8355d28d" alt="01"></div>
-                </div>
-              </div>
-              <div class="topic-block">
-                <h3>仅标题</h3>
-                <div class="ks-sample" data-nav-surface>
-                  <div class="ks-headline"><strong>快手商城认证旗舰店</strong></div>
-                </div>
-              </div>
-            </div>
-          </section>
-          <hr>
-          <section id="ks-badges" class="part-topic" aria-labelledby="ks-badges-link">
-            <div class="ks-badge-tray" data-nav-surface>
-              <div class="ks-badges">
-                <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-authorization.svg?v=6dc60497" alt=""></span>官方授权</div>
-                <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-store.svg?v=3d239dbd" alt=""></span>平台优选</div>
-                <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-brand.svg?v=f9790b76" alt=""></span>知名品牌</div>
-                <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-aftercare.svg?v=852d5a8a" alt=""></span>售后无忧</div>
-              </div>
-              <div class="ks-badges ks-steps">
-                <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-proof.svg?v=7e58c7fe" alt=""></span>用户举证</div>
-                <img width="20" height="14" data-src="assets/kuaishou/body/step.svg?v=9b3c0000" alt="">
-                <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-review.svg?v=3aa90cbb" alt=""></span>平台审核</div>
-                <img width="20" height="14" data-src="assets/kuaishou/body/step.svg?v=9b3c0000" alt="">
-                <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-payment.svg?v=a2d18294" alt=""></span>获得赔付</div>
-              </div>
-            </div>
-          </section>
-          <hr>
-          <section id="ks-cards" class="part-topic" aria-labelledby="ks-cards-link">
-            <div class="ks-variants" data-nav-surface>
-              <div class="ks-card" role="group" aria-label="小标题与说明" data-parts="ks-heading ks-merchant"></div>
-              <div class="ks-card" role="group" aria-label="小标题与正文" data-parts="ks-heading ks-copy"></div>
-              <div class="ks-card" role="group" aria-label="小标题、说明与正文" data-parts="ks-heading ks-merchant ks-copy"></div>
-              <div class="ks-card" role="group" aria-label="图片" data-parts="ks-licenses"></div>
-              <div class="ks-card" role="group" aria-label="图标" data-parts="ks-services"></div>
-              <div class="ks-card" role="group" aria-label="图片与图标" data-parts="ks-licenses ks-services"></div>
-              <div class="ks-card" role="group" aria-label="文本与图片" data-parts="ks-heading ks-merchant ks-copy ks-licenses"></div>
-              <div class="ks-card" role="group" aria-label="文本与图标" data-parts="ks-heading ks-merchant ks-copy ks-services"></div>
-              <div class="ks-card" role="group" aria-label="文本、图片与图标" data-parts="ks-heading ks-merchant ks-copy ks-licenses ks-services"></div>
-            </div>
-            <template id="ks-card-parts" data-variants=".ks-variants">
-              <div class="ks-heading"><img width="20" height="20" data-src="assets/kuaishou/body/label-authorization.svg?v=f5df3047" alt="">官方授权，100%正品</div>
-              <div class="ks-merchant ks-attribution">本店由<span><img width="6" height="19" data-src="assets/kuaishou/body/label-start.svg?v=2bc17f43" alt=""><img width="16" height="16" data-src="assets/kuaishou/body/tommy.png?v=76f560cf" alt="">Tommy Hilfiger<img width="6" height="19" data-src="assets/kuaishou/body/label-end.svg?v=d3809e5a" alt=""></span>品牌官方授权</div>
-              <p class="ks-copy">快手旗舰店是平台从品牌等级、消费体验、售后保障等维度精选的优质品牌商家，在各方面表现优异，专注为消费者提供旗舰级服务。</p>
-              <div class="ks-licenses">
-                <div>资质认证<p>店铺运营资质已认证</p></div>
-                <div class="ks-certificate"><img width="100" height="75" data-src="assets/kuaishou/body/document.webp?v=4333ba7a" alt=""><span><img width="12" height="12" data-src="assets/kuaishou/body/label-verified.svg?v=ae4944d4" alt="">品牌已认证</span></div>
-                <div class="ks-certificate"><img width="100" height="75" data-src="assets/kuaishou/body/document.webp?v=4333ba7a" alt=""><span><img width="12" height="12" data-src="assets/kuaishou/body/label-verified.svg?v=ae4944d4" alt="">品牌已认证</span></div>
-              </div>
-              <div class="ks-services">
-                <div class="ks-badges">
-                  <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-authorization.svg?v=6dc60497" alt=""></span>官方授权</div>
-                  <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-store.svg?v=3d239dbd" alt=""></span>平台优选</div>
-                  <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-brand.svg?v=f9790b76" alt=""></span>知名品牌</div>
-                  <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-aftercare.svg?v=852d5a8a" alt=""></span>售后无忧</div>
-                </div>
-                <div class="ks-badges ks-steps">
-                  <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-proof.svg?v=7e58c7fe" alt=""></span>用户举证</div>
-                  <img width="20" height="14" data-src="assets/kuaishou/body/step.svg?v=9b3c0000" alt="">
-                  <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-review.svg?v=3aa90cbb" alt=""></span>平台审核</div>
-                  <img width="20" height="14" data-src="assets/kuaishou/body/step.svg?v=9b3c0000" alt="">
-                  <div class="ks-benefit"><span><img width="32" height="32" data-src="assets/kuaishou/body/badge-payment.svg?v=a2d18294" alt=""></span>获得赔付</div>
-                </div>
-              </div>
-            </template>
           </section>
         </div>
       </section>
       <section class="project-part" aria-labelledby="ks-delivery">
         <nav class="part-index" aria-labelledby="ks-delivery">
-          <h2 id="ks-delivery"><span class="part-number">6.4</span> <span>交付稿件</span></h2>
+          <h2 id="ks-delivery"><span class="part-number">6.3</span> <span>需求交付</span></h2>
           <div class="part-menu">
             <div class="part-links">
-              <button type="button" id="ks-flow-link" aria-controls="ks-flow"><span>正品保障方案</span></button>
-              <button type="button" id="ks-anatomy-link" aria-controls="ks-anatomy"><span>页面拆解</span></button>
+              <button type="button" id="ks-flow-link" aria-controls="ks-flow"><span>设计稿件</span></button>
             </div>
           </div>
         </nav>
         <div class="part-content">
-          <section id="ks-flow" class="part-topic" aria-labelledby="ks-flow-link">
-            <div class="ks-triptych ks-screens">
-              <div class="topic-block">
-                <h3>商品详情页</h3>
-                <div class="ks-snapshot" role="img" aria-label="商品详情页的品牌授权入口">
-                  <img class="story-shot" width="414" height="896" decoding="async" fetchpriority="low" alt=""
-                    data-srcset="assets/kuaishou/product-828.webp?v=7104b069 828w, assets/kuaishou/product-1242.webp?v=bbf18f90 1242w"
-                    data-src="assets/kuaishou/product-828.webp?v=7104b069">
-                </div>
-              </div>
-              <div class="topic-block">
-                <h3>打开旗舰页</h3>
-                <div class="ks-snapshot" role="img" aria-label="旗舰页打开后展示官方授权、平台优选、知名品牌和售后无忧">
-                  <div class="ks-underlay" data-nav-surface>
-                    <img class="story-shot" width="414" height="896" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/product-828.webp?v=7104b069 828w, assets/kuaishou/product-1242.webp?v=bbf18f90 1242w"
-                      data-src="assets/kuaishou/product-828.webp?v=7104b069">
-                  </div>
-                  <div class="ks-flyout" data-nav-clip>
-                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
-                      data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
-                  </div>
-                </div>
-              </div>
-              <div class="topic-block">
-                <h3>上滑查看保障</h3>
-                <div class="ks-snapshot" role="img" aria-label="标题吸顶，显示资质认证、赔付流程和店铺售后权益">
-                  <div class="ks-underlay" data-nav-surface>
-                    <img class="story-shot" width="414" height="896" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/product-828.webp?v=7104b069 828w, assets/kuaishou/product-1242.webp?v=bbf18f90 1242w"
-                      data-src="assets/kuaishou/product-828.webp?v=7104b069">
-                  </div>
-                  <div class="ks-flyout ks-scrolled" data-nav-clip>
-                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
-                      data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
-                    <img width="414" height="56" data-src="assets/kuaishou/title.webp?v=3fe4e320" alt="">
-                  </div>
-                </div>
+          <section id="ks-flow" class="part-topic ks-delivery" aria-labelledby="ks-flow-link">
+            <div class="topic-block">
+              <h3>快手旗舰页正品保障强化方案</h3>
+              <div class="ks-screens">
+                <figure>
+                  <img class="ks-snapshot story-shot" width="654" height="1415" decoding="async" alt="商品详情页的品牌授权入口" data-src="assets/kuaishou/body/product.webp?v=3f3de2ad">
+                  <figcaption>商品详情页</figcaption>
+                </figure>
+                <figure>
+                  <img class="ks-snapshot story-shot" width="654" height="1415" decoding="async" alt="从授权入口打开旗舰页，查看平台背书和资质" data-src="assets/kuaishou/body/opened.webp?v=682a740d">
+                  <figcaption>打开旗舰页</figcaption>
+                </figure>
+                <figure>
+                  <img class="ks-snapshot story-shot" width="654" height="1415" decoding="async" alt="标题吸顶，显示赔付流程和店铺售后权益" data-src="assets/kuaishou/body/scrolled.webp?v=2abfa50d">
+                  <figcaption>上滑查看保障</figcaption>
+                </figure>
               </div>
             </div>
-          </section>
-          <hr>
-          <section id="ks-anatomy" class="part-topic" aria-labelledby="ks-anatomy-link">
-            <div class="ks-map">
-              <div class="ks-long-page" aria-hidden="true">
-                <div class="ks-underlay" data-nav-surface>
-                  <img class="story-shot" width="414" height="896" decoding="async" fetchpriority="low" alt=""
-                    data-srcset="assets/kuaishou/product-828.webp?v=7104b069 828w, assets/kuaishou/product-1242.webp?v=bbf18f90 1242w"
-                    data-src="assets/kuaishou/product-828.webp?v=7104b069">
+            <div class="topic-block" id="ks-anatomy">
+              <h3>设计说明</h3>
+              <div class="ks-map">
+                <div class="ks-long-page">
+                  <div class="ks-detail-top" data-nav-clip>
+                    <img class="story-shot" width="654" height="1415" decoding="async" data-src="assets/kuaishou/body/opened.webp?v=682a740d" alt="">
+                  </div>
+                  <img class="story-shot" width="414" height="1263" decoding="async" data-src="assets/kuaishou/body/panel.webp?v=17fcae54" alt="快手旗舰页完整正品保障面板">
                 </div>
-                <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                  data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
-                  data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
-              </div>
-              <div class="ks-note ks-note-mast">
-                <div class="ks-excerpt" data-nav-clip aria-hidden="true">
-                  <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                    data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
-                    data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
-                </div>
-                <div class="topic-block">
-                  <h3>顶部铭牌</h3>
-                  <div>
-                    <p>用光线和麦穗衬托“快手旗舰 × 官方正品”。大字号标题配合浅金渐变，呈现金属铭牌的质感。</p>
+                <div class="ks-outline" aria-hidden="true" data-nav-surface></div>
+                <div class="ks-note ks-note-mast">
+                  <div class="ks-excerpt" data-nav-clip aria-hidden="true">
+                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
+                      data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
+                      data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
+                  </div>
+                  <div class="topic-block">
+                    <h4>顶部铭牌</h4>
+                    <div>
+                      <p>用光线和麦穗衬托“快手旗舰 × 官方正品”。大字号标题配合浅金渐变，呈现金属铭牌的质感。</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="ks-note ks-note-endorsement">
-                <div class="ks-excerpt" data-nav-clip aria-hidden="true">
-                  <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                    data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
-                    data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
-                </div>
-                <div class="topic-block">
-                  <h3>平台认证</h3>
-                  <div>
-                    <p>将快手标志做成一枚奖牌。下方用盾牌、勾选等图标，分别呈现官方授权、平台优选、知名品牌和售后无忧。</p>
+                <div class="ks-note ks-note-endorsement">
+                  <div class="ks-excerpt" data-nav-clip aria-hidden="true">
+                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
+                      data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
+                      data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
+                  </div>
+                  <div class="topic-block">
+                    <h4>平台认证</h4>
+                    <div>
+                      <p>将快手标志做成一枚奖牌。下方用盾牌、勾选等图标，分别呈现官方授权、平台优选、知名品牌和售后无忧。</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="ks-note ks-note-protection">
-                <div class="ks-excerpt" data-nav-clip aria-hidden="true">
-                  <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                    data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
-                    data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
-                </div>
-                <div class="topic-block">
-                  <h3>平台如何保障正品？</h3>
-                  <div>
-                    <p>店铺标志与名称再次出现，营业执照和认证标签说明商品的授权来源。</p>
-                    <p>平台优选说明列出品牌等级、消费体验、售后保障等筛选依据。</p>
-                    <p>用户举证、平台审核、获得赔付三个步骤依次排列，说明出现问题后如何申请赔付。</p>
+                <div class="ks-note ks-note-protection">
+                  <div class="ks-excerpt" data-nav-clip aria-hidden="true">
+                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
+                      data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
+                      data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
+                  </div>
+                  <div class="topic-block">
+                    <h4>平台如何保障正品？</h4>
+                    <div>
+                      <p>店铺标志与名称再次出现，营业执照和认证标签说明商品的授权来源。平台优选说明列出品牌等级、消费体验、售后保障等筛选依据。用户举证、平台审核、获得赔付三个步骤依次排列，说明出现问题后如何申请赔付。</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="ks-note ks-note-policies">
-                <div class="ks-excerpt" data-nav-clip aria-hidden="true">
-                  <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                    data-srcset="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
-                    data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
-                </div>
-                <div class="topic-block">
-                  <h3>本店提供哪些保障？</h3>
-                  <div>
-                    <p>将运费险、假一赔十、退货包运费等店铺服务集中展示，注明具体适用范围以商品详情页为准。</p>
+                <div class="ks-note ks-note-policies">
+                  <div class="ks-excerpt" data-nav-clip aria-hidden="true">
+                    <img class="story-shot" width="414" height="1263" decoding="async" fetchpriority="low" alt=""
+                      data-src="assets/kuaishou/body/panel.webp?v=17fcae54">
+                  </div>
+                  <div class="topic-block">
+                    <h4>本店提供哪些保障？</h4>
+                    <div>
+                      <p>将运费险、假一赔十、退货包运费等店铺服务集中展示，注明具体适用范围以商品详情页为准。</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1816,7 +1707,7 @@
       </section>
       <section class="project-part" aria-labelledby="ks-validation">
         <nav class="part-index" aria-labelledby="ks-validation">
-          <h2 id="ks-validation"><span class="part-number">6.5</span> <span>验证</span></h2>
+          <h2 id="ks-validation"><span class="part-number">6.4</span> <span>设计验证</span></h2>
           <div class="part-menu">
             <div class="part-links">
               <button type="button" id="ks-testing-link" aria-controls="ks-testing"><span>可用性测试</span></button>
@@ -1825,19 +1716,22 @@
         </nav>
         <div class="part-content">
           <section id="ks-testing" class="part-topic" aria-labelledby="ks-testing-link">
-            <div class="ks-photos">
-              <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在办公桌前查看旗舰页的品牌授权入口"
-                data-srcset="assets/kuaishou/body/test-1-480.webp?v=1f43be3c 480w, assets/kuaishou/body/test-1-1080.webp?v=c8426bfc 1080w"
-                data-src="assets/kuaishou/body/test-1-480.webp?v=1f43be3c">
-              <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在笔记本电脑旁操作正品保障面板"
-                data-srcset="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda 480w, assets/kuaishou/body/test-2-1080.webp?v=b82e3136 1080w"
-                data-src="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda">
-              <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在手机上查看平台认证与保障信息"
-                data-srcset="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5 480w, assets/kuaishou/body/test-3-1080.webp?v=510d394a 1080w"
-                data-src="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5">
-              <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="双手持机浏览旗舰页的保障说明"
-                data-srcset="assets/kuaishou/body/test-4-480.webp?v=7fffff96 480w, assets/kuaishou/body/test-4-1080.webp?v=6c222bc3 1080w"
-                data-src="assets/kuaishou/body/test-4-480.webp?v=7fffff96">
+            <div class="topic-block">
+              <h3>验证</h3>
+              <div class="ks-photos">
+                <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在办公桌前查看旗舰页的品牌授权入口"
+                  data-srcset="assets/kuaishou/body/test-1-480.webp?v=1f43be3c 480w, assets/kuaishou/body/test-1-1080.webp?v=c8426bfc 1080w"
+                  data-src="assets/kuaishou/body/test-1-480.webp?v=1f43be3c">
+                <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在笔记本电脑旁操作正品保障面板"
+                  data-srcset="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda 480w, assets/kuaishou/body/test-2-1080.webp?v=b82e3136 1080w"
+                  data-src="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda">
+                <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在手机上查看平台认证与保障信息"
+                  data-srcset="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5 480w, assets/kuaishou/body/test-3-1080.webp?v=510d394a 1080w"
+                  data-src="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5">
+                <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="双手持机浏览旗舰页的保障说明"
+                  data-srcset="assets/kuaishou/body/test-4-480.webp?v=7fffff96 480w, assets/kuaishou/body/test-4-1080.webp?v=6c222bc3 1080w"
+                  data-src="assets/kuaishou/body/test-4-480.webp?v=7fffff96">
+              </div>
             </div>
           </section>
         </div>

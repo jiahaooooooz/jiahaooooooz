@@ -6,15 +6,12 @@
   --ks-paper: #0e0b04;
   --ks-card: linear-gradient(120deg, #2c2517 25.53%, #201a0e 59.79%);
 }
-.ks-goals {
-  margin: 0;
-  padding-inline-start: 1.32em;
+.ks-goal-row { display: flex; flex-wrap: wrap; gap: var(--margin); }
+.ks-goal-row .strategy { line-height: 24px; }
+@container (width < 456px) {
+  .ks-goal-row .strategy { padding-inline: 12px; font-size: min(16px, (100cqi - 52px) / 24); }
 }
-.ks-goals li + li { margin-top: 8px; }
 :is(.ks-objectives, .ks-type-scale) :is(th, td):not(:last-child) { padding-right: var(--margin); }
-.ks-objectives thead th:first-child { width: 16.667%; }
-.ks-type-scale thead th:first-child { width: 21%; }
-.ks-type-scale thead th:last-child { width: max(12%, 5em); }
 .ks-type-scale :is(th, td) { white-space: nowrap; }
 
 @container (width < 720px) {
@@ -25,9 +22,8 @@
   .ks-objectives td { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: var(--margin); }
   .ks-objectives td::before { content: attr(data-label); color: var(--hover-color); }
 }
-@container (width < 470px) {
+@container (width < 500px) {
   .ks-type-scale { table-layout: auto; }
-  .ks-type-scale thead th:is(:first-child, :last-child) { width: auto; }
   .ks-type-scale :is(th, td):not(:last-child) { padding-right: 8px; }
 }
 @container (width < 356px) {
@@ -39,157 +35,82 @@
   .ks-type-scale td::before { content: attr(data-label); color: var(--hover-color); }
 }
 
-/* 6.2  The two gold surfaces use the original light, grain and ray layers. */
-.ks-palette, .ks-triptych, .ks-variants, .ks-photos {
+/* 6.2  Use the same board and padding as the Insta360 handoff. */
+.ks-color-board { background: black; }
+.ks-color-art {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--margin);
+}
+/* Each window shows one swatch of the same 2624 × 992 export.
+   Exclude its 32px gutters so only the grid controls the spacing. */
+.ks-color-art > div {
+  grid-column: span 2;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.ks-color-art .story-shot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% * 2624 * 3 / 2560);
+  max-width: none;
+}
+.ks-color-art > :nth-child(2) img { left: 50%; translate: -50%; }
+.ks-color-art > :nth-child(3) img, .ks-color-art > :last-child img { left: auto; right: 0; }
+.ks-color-art > :nth-child(n+4) { grid-column: span 3; aspect-ratio: 1296 / 480; }
+.ks-color-art > :nth-child(n+4) img {
+  top: auto;
+  bottom: 0;
+  width: calc(100% * 2624 / 1296);
+}
+/* One em is 40 source pixels. Extend the fill past the original lettering
+   so fractional pixel rounding cannot expose its edges on smaller screens. */
+.ks-color-art dl {
+  position: absolute;
+  inset: auto 1em .5em .5em;
+  padding: .5em 0 .5em .5em;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: .5em;
+  font-size: 4.6875cqi;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #252525;
+  background: var(--ks-ivory);
+}
+.ks-color-art > :nth-child(2) dl { background: var(--ks-gold); }
+
+.ks-variants, .ks-photos {
   display: grid;
   gap: var(--margin);
   grid-template-columns: minmax(0, 1fr);
 }
-.ks-triptych, .ks-variants, .ks-map { max-width: 520px; }
-.ks-swatch, .ks-icon-strip, .ks-ambient {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.ks-swatch {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
-  min-height: 176px;
-  padding: var(--margin);
-  border-radius: 20px;
-  color: #252525;
-}
-.ks-swatch > div p { opacity: .6; margin-top: 8px; }
-.ks-swatch dl { display: grid; grid-template-columns: max-content 1fr; column-gap: 8px; }
-.ks-accent { background: var(--ks-ivory); }
-.ks-primary { background: var(--ks-gold); }
-.ks-shine { background: var(--ks-metal); }
-.ks-brown { color: var(--ks-ivory); background: linear-gradient(152deg, #2c2517 25.53%, #201a0e 59.79%); }
-.ks-blend { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.ks-blend img { flex: 1; min-width: 0; height: 1px; }
-.ks-ambient {
-  color: var(--ks-ivory);
-  background: linear-gradient(178deg, #4b463c0d, #0e0b040d 40%),
-    linear-gradient(2deg, transparent 40%, #0e0b04cc),
-    linear-gradient(178deg, #5a4821, var(--ks-paper) 40%);
-}
-.ks-ambient::before, .ks-ambient::after, .ks-icon-strip::before, .ks-icon-strip::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-}
-.ks-ambient::before {
-  background: url("assets/kuaishou/body/light.svg?v=f19774ca") 28px -30px / 162px 72px no-repeat,
-    url("assets/kuaishou/body/glow.svg?v=264fc611") -100px -132px / 407px 264px no-repeat,
-    url("assets/kuaishou/body/texture.webp?v=33143a24") center / cover;
-  background-blend-mode: screen, screen, multiply;
-  mix-blend-mode: soft-light;
-}
-.ks-ambient::after {
-  width: 326px;
-  height: 145px;
-  background: url("assets/kuaishou/body/rays.svg?v=e3bd0ed9") no-repeat;
-  -webkit-mask: url("assets/kuaishou/body/ray-mask.svg?v=28365916") no-repeat;
-  mask: url("assets/kuaishou/body/ray-mask.svg?v=28365916") no-repeat;
-}
-.ks-icon-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: min(100%, 414px);
-  padding: clamp(12px, 4cqw, 20px);
-  border-radius: 20px;
-  background: linear-gradient(119deg, #755f2e 1%, #5a4821);
-}
-.ks-icon-strip::before {
-  background: url("assets/kuaishou/body/brass.webp?v=d4d0b5a1") bottom / cover;
-  mix-blend-mode: multiply;
-  opacity: .5;
-}
-.ks-icon-strip::after { background: url("assets/kuaishou/body/grain.webp?v=00132536") 0 0 / 299px; opacity: .15; }
-.ks-icon-strip img { width: min(24px, 12%); }
-.ks-enlarged {
-  width: 100%;
-  padding: clamp(20px, 3cqw, 24px) 7.14%;
-  background: linear-gradient(132deg, #755f2e 1%, #5a4821);
-}
-.ks-enlarged img { width: min(80px, 10%); }
-@container desktop-content (width >= 840px) {
-  .ks-palette { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .ks-swatch { grid-column: span 2; min-height: clamp(216px, 19cqw, 240px); padding: 20px; }
-  .ks-swatch:nth-child(n+4) { grid-column: span 3; }
-}
 
-/* 6.3  Scale each example with its own column, using the 414px app grid. */
-.ks-triptych { align-items: start; }
-.ks-sample, .ks-badge-tray, .ks-variants {
-  color: var(--ks-ivory);
-  font-family: "PingFang SC", "Work MiSans", sans-serif;
-  letter-spacing: -.02em;
-}
-.ks-sample {
-  min-height: 144px;
-  display: grid;
-  place-items: center;
-  container-type: inline-size;
-}
-.ks-pinned-sample img { border-radius: 4.83% 4.83% 0 0 / 35.71% 35.71% 0 0; }
-.ks-plaque {
-  width: 90.34%;
-  display: grid;
-  grid-template-columns: 6.95% minmax(0, 1fr) 6.95%;
-  align-items: center;
-}
-.ks-plaque:has(.ks-attribution) { align-items: end; }
-.ks-plaque > img, .ks-pinned-sample img { width: 100%; }
-.ks-plaque > div {
-  display: grid;
-  justify-items: center;
-  gap: 2.42cqw;
-}
-.ks-plaque > div > img { width: 76.4%; }
-.ks-attribution, .ks-attribution > span {
+/* The six exported boards follow the same grid and captions as Insta360. */
+.ks-benefits-art, .ks-sample { min-height: 0; overflow: clip; object-fit: contain; }
+.ks-benefits-art { aspect-ratio: 8 / 1; }
+.ks-sample { aspect-ratio: 16 / 9; background: #000; }
+.ks-merchant, .ks-merchant > span {
   display: flex;
   align-items: center;
   gap: 2cqw;
   white-space: nowrap;
   line-height: 1.2;
-  font-size: 3.38cqw;
-  color: var(--ks-gold);
 }
-.ks-attribution > span { gap: 1cqw; }
-.ks-attribution img { width: 1.45cqw; }
-.ks-attribution img[width="16"] {
-  width: 3.86cqw;
+.ks-merchant > span { gap: 1cqw; }
+.ks-merchant img { width: 1.68cqw; }
+.ks-merchant img[width="16"] {
+  width: 3.91cqw;
   padding: .5cqw;
   background: white;
   border-radius: .5cqw;
 }
-.ks-attribution img:last-child { transform: rotate(180deg); }
-.ks-headline { width: 90.34%; position: relative; }
-.ks-headline strong {
-  display: inline-block;
-  font-weight: 600;
-  font-size: 5.31cqw;
-  line-height: 1.2;
-  background: var(--ks-metal);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.ks-headline p { margin-top: 2.42cqw; font-size: 3.38cqw; color: #fff6e180; }
-.ks-headline img { width: 13.45cqw; position: absolute; bottom: 0; right: 0; }
+.ks-merchant img:last-child { transform: rotate(180deg); }
 
-.ks-badge-tray {
-  display: grid;
-  gap: 32px;
-  padding: 32px clamp(12px, 6cqw, 64px);
-  background: var(--ks-card);
-  container-type: inline-size;
-}
 .ks-badges {
   display: flex;
   align-items: flex-start;
@@ -199,15 +120,15 @@
 .ks-benefit {
   display: grid;
   justify-items: center;
-  gap: min(8px, 2.24cqw);
-  font-size: min(14px, 4cqw);
+  gap: 2.24cqw;
+  font-size: max(3.35cqw, min(10px, 4.2cqw));
   color: var(--ks-gold);
   white-space: nowrap;
 }
 .ks-benefit > span {
   display: grid;
   place-items: center;
-  width: min(64px, 16cqw);
+  width: 15.64cqw;
   aspect-ratio: 1;
   background: linear-gradient(173deg, #ffffff0d 5%, #0000001a 68%);
   border: 1px solid #ffffff4d;
@@ -215,12 +136,14 @@
   box-shadow: inset 0 8px 8px #ffffff1a;
 }
 .ks-benefit img { width: 57.14%; }
-.ks-steps > img { width: min(20px, 5.6cqw); margin-top: min(24px, 6cqw); transform: rotate(90deg); }
+.ks-steps > img { width: 5.59cqw; margin-top: 5.83cqw; transform: rotate(90deg); }
 .ks-steps .ks-benefit { color: #fff6e199; }
 .ks-variants {
-  align-items: start;
-  padding: clamp(8px, 3.5cqw, var(--margin));
-  gap: 32px var(--margin);
+  color: var(--ks-ivory);
+  font-family: "PingFang SC", "Work MiSans", sans-serif;
+  letter-spacing: -.02em;
+  width: 100%;
+  place-items: start stretch;
 }
 .ks-card {
   container-type: inline-size;
@@ -241,13 +164,11 @@
   font-size: max(4.47cqw, min(13px, 5.5cqw));
   line-height: 1.25;
 }
-.ks-card .ks-heading img[width] { width: 5.59cqw; height: auto; }
+.ks-card .ks-heading img[width] { width: 5.59cqw; height: 5.59cqw; }
 .ks-merchant, .ks-merchant > span, .ks-copy {
   font-size: max(3.91cqw, min(11px, 4.55cqw));
   color: #fff6e1ad;
 }
-.ks-merchant img { width: 1.68cqw; }
-.ks-merchant img[width="16"] { width: 3.91cqw; }
 .ks-licenses {
   display: grid;
   grid-template-columns: 1fr 29.24% 29.24%;
@@ -275,90 +196,183 @@
 }
 .ks-certificate span img { width: 3.35cqw; }
 .ks-services { display: grid; gap: 4.47cqw; }
-.ks-card .ks-benefit { font-size: max(3.35cqw, min(10px, 4.2cqw)); gap: 2.24cqw; }
-.ks-card .ks-benefit > span { width: 15.64cqw; }
-.ks-card .ks-steps > img { width: 5.59cqw; margin-top: 5.83cqw; }
-@container desktop-content (width >= 824px) {
-  .ks-badge-tray { grid-template-columns: 1.35fr 1fr; column-gap: 10%; }
-}
 @container desktop-content (width >= 944px) {
-  .ks-triptych, .ks-variants, .ks-map { max-width: none; }
-  .ks-triptych, .ks-variants { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ks-sample { min-height: max(144px, 12cqw); }
+  .ks-variants { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* 6.4  The three states and the annotated page share the cover's two images. */
-.ks-screens { row-gap: 32px; }
-.ks-snapshot, .ks-long-page, .ks-excerpt { position: relative; overflow: hidden; }
-.ks-snapshot { aspect-ratio: 414/896; border-radius: 7.73% / 3.57%; }
-.ks-snapshot::after, .ks-long-page::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px #1a1a1a24;
-  pointer-events: none;
+/* 6.3  The flow and the long page share a column, as in the match matrix. */
+.ks-delivery {
+  --ks-column: 217.8125px;
+  --ks-screen: calc((100cqi - 2 * var(--margin)) / 3);
 }
-:is(.ks-snapshot, .ks-long-page, .ks-excerpt, .ks-photos) img { width: 100%; }
-.ks-underlay { aspect-ratio: 414/222; overflow: hidden; background: #000; }
-.ks-underlay img { opacity: .5; }
-.ks-flyout { position: absolute; inset: 24.7768% 0 0; overflow: hidden; }
-.ks-scrolled .story-shot { position: absolute; bottom: 0; }
-.ks-scrolled img:last-child { position: absolute; top: 0; }
-.ks-map { display: grid; gap: 64px; }
-.ks-long-page { display: none; }
+.ks-screens {
+  display: grid;
+  grid-template-columns: repeat(3, var(--ks-screen));
+  gap: var(--margin);
+}
+.ks-screens figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: min-content auto;
+  align-items: start;
+  gap: var(--margin);
+  margin: 0;
+}
+.ks-snapshot, .ks-map, .ks-map img, .ks-photos img { width: 100%; }
+.ks-snapshot { min-height: 0; overflow: clip; }
+.ks-snapshot, .ks-detail-top img { aspect-ratio: 414 / 896; }
+.ks-map { position: relative; display: grid; gap: var(--margin); }
+.ks-long-page, .ks-outline, .ks-copy-measure, .ks-leaders { display: none; }
 .ks-note { display: grid; gap: var(--margin); }
-.ks-note p + p { margin-top: var(--margin); }
-/* Cut only within the breathing space between modules of the 414 × 1168 sheet. */
-.ks-excerpt { aspect-ratio: 414 / var(--height); }
+.ks-note .topic-block { gap: 0; }
+.ks-excerpt { position: relative; overflow: hidden; aspect-ratio: 414 / var(--height); }
+.ks-note-mast .ks-excerpt { border-radius: 4.83% 4.83% 0 0 / 17.54% 17.54% 0 0; }
 .ks-excerpt .story-shot {
-  display: block;
   position: absolute;
   top: 0;
-  transform: translateY(calc(-100% * var(--start) / 1168));
+  aspect-ratio: 414 / var(--sheet, 1168);
+  transform: translateY(calc(-100% * var(--start) / var(--sheet, 1168)));
 }
-.ks-note-mast { --start: 0; --height: 114; --center: 20.76%; }
-.ks-note-mast .ks-excerpt { border-radius: 4.83% 4.83% 0 0 / 17.54% 17.54% 0 0; }
-.ks-note-endorsement { --start: 114; --height: 250; --center: 33.56%; }
-.ks-note-protection { --start: 364; --height: 620; --center: 64.86%; }
-.ks-note-policies { --start: 984; --height: 184; --center: 93.9%; }
+/* Crop in the gaps between modules. The last card extends past the cover
+   sheet, so its excerpt comes from the complete 414 × 1263 panel. */
+.ks-note-mast        { --start: 0;   --height: 114; --y: 40;   --span: 53; }
+.ks-note-endorsement { --start: 114; --height: 250; --y: 149;  --span: 191; }
+.ks-note-protection  { --start: 364; --height: 620; --y: 396;  --span: 567; }
+/* The last border ends at y=1171. Keep the same 8px inset as both sides. */
+.ks-note-policies    { --start: 984; --height: 195; --y: 1019; --span: 152; --sheet: 1263; }
 
-@container desktop-content (width >= 944px) {
+/* Three 217.8125px screens and two 16px gaps fit from 686px.
+   Keep the screenshot and all four source bands fixed in both desktop layouts. */
+@container desktop-content (width >= 686px) {
+  .ks-delivery { --ks-screen: var(--ks-column); }
   .ks-map {
-    --screen: calc((100% - 2 * var(--margin)) / 3);
-    position: relative;
-    display: block;
+    --leader: calc(var(--ks-screen) + 2 * var(--margin));
+    --band: 32px;
+    min-height: calc(var(--ks-screen) * 1485 / 414);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
   }
   .ks-long-page {
     display: block;
-    width: var(--screen);
-    border-radius: 7.73% / 2.3%;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: var(--ks-screen);
+    aspect-ratio: 414 / 1485;
   }
   .ks-excerpt { display: none; }
   .ks-note {
-    position: absolute;
-    left: var(--screen);
-    right: 0;
-    top: var(--center);
-    transform: translateY(-50%);
-    grid-template-columns: 21% minmax(0, 1fr);
-    align-items: center;
+    --band-top: calc(var(--ks-screen) * (222 + var(--y)) / 414);
+    --band-height: calc(var(--ks-screen) * var(--span) / 414);
   }
-  .ks-note::before { content: ""; height: 1px; background: #ccc; }
-  .ks-note .topic-block { max-width: 36em; }
+  .ks-note::before {
+    content: "";
+    width: var(--band);
+    height: var(--band-height);
+    background: #f4f4f4;
+    border-right: 1px solid currentColor;
+  }
+  /* In the middle layout the headings start under the third screen. */
+  .ks-delivery:not(.is-diagram) .ks-note { margin-left: calc(var(--ks-screen) + var(--leader)); }
+  .ks-delivery:not(.is-diagram) .ks-note .topic-block {
+    position: relative;
+    top: var(--copy-shift, 0px);
+  }
+  .ks-delivery:not(.is-diagram) .ks-note::before {
+    position: absolute;
+    left: var(--ks-screen);
+    top: var(--band-top);
+  }
+  .ks-delivery:not(.is-diagram) .ks-leaders {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: calc(var(--ks-screen) + var(--band));
+    width: calc(var(--leader) - var(--band) - var(--margin));
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1px;
+    pointer-events: none;
+  }
 }
-/* Sample the dark base behind the gradient when a fixed link crosses it. */
-#kuaishou-body [data-nav-surface]:not(.ks-underlay) { background-color: var(--ks-paper); }
 
-/* 6.5 */
+/* Measure the full remaining width, independent of the active layout.
+   The first leader is centred 40 + 53/2 design pixels below the panel top. */
+@container desktop-content (width >= 924px) {
+  /* Trim full-width punctuation in the nameplate caption and its exact
+     measuring copy. The glyph size and spacing of the text stay unchanged. */
+  .ks-copy-measure, .is-diagram .ks-note-mast p { font-feature-settings: "halt"; }
+  .ks-copy-measure {
+    display: block;
+    visibility: hidden;
+    position: absolute;
+    inset: 0 0 auto calc(3 * (var(--ks-column) + var(--margin)));
+    max-height: calc(var(--ks-column) * (2 * 40 + 53) / 414);
+    overflow: hidden;
+  }
+}
+
+.ks-detail-top { position: absolute; inset: 0 0 auto; height: calc(100% * 242 / 1485); overflow: hidden; }
+.ks-long-page > img {
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 414 / 1263;
+  /* The panel's 20px corners sit over the dimmed product photo. */
+  border-radius: 4.83% 4.83% 0 0 / 1.58% 1.58% 0 0;
+}
+.is-diagram .ks-map { display: block; }
+.is-diagram .ks-note {
+  position: absolute;
+  inset-inline: var(--ks-screen) 0;
+  top: var(--band-top);
+  height: var(--band-height);
+  grid-template-columns: var(--leader) var(--ks-screen) minmax(0, 1fr);
+  grid-template-rows: 100%;
+  align-items: center;
+  column-gap: 0;
+}
+.is-diagram .ks-note::before { grid-area: 1 / 1; }
+.is-diagram .ks-note::after {
+  content: "";
+  grid-area: 1 / 1;
+  margin-left: var(--band);
+  height: 1px;
+  background: currentColor;
+}
+.is-diagram .ks-outline {
+  position: absolute;
+  display: block;
+  inset: calc(100% * 222 / 1485) auto 0 calc(var(--ks-screen) + var(--leader));
+  width: var(--ks-screen);
+  background: linear-gradient(165deg, #4b463c0d, #0e0b040d 40%),
+    linear-gradient(15deg, transparent 40%, #0e0b04cc),
+    linear-gradient(165deg, #5a4821, var(--ks-paper) 40%);
+}
+.is-diagram .ks-note .topic-block { display: contents; }
+.is-diagram .ks-note h4 {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin-inline: 4.83%;
+  color: #f5f7fa;
+  background: #f5f7fa1a;
+  text-align: center;
+}
+.is-diagram .ks-note .topic-block > div { margin-left: var(--margin); }
+
+/* The fixed navigation samples the same background as the product specimens. */
+#kuaishou-body :is(.ks-variants, .ks-outline) { background-color: var(--ks-paper); }
+
+/* 6.4  The photos may be shorter than the phone. Let the last index reach
+   its sticky position without pushing the user to a second scroll stop. */
+.is-phone #ks-testing {
+  min-height: calc(var(--work-viewport) - var(--reading-top) - var(--frame-bottom, var(--margin)));
+}
 .ks-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ks-photos img { aspect-ratio: 3/4; object-fit: cover; border-radius: 6.58% / 4.93%; }
+.ks-photos img { aspect-ratio: 3/4; object-fit: cover; }
 @container desktop-content (width >= 776px) {
   .ks-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @container (width < 280px) {
   .ks-photos { grid-template-columns: minmax(0, 1fr); }
-  .ks-swatch { padding-inline: 8px; }
-  .ks-blend { flex-wrap: wrap; }
-  .ks-blend img { display: none; }
 }

@@ -134,11 +134,17 @@
   overflow: clip;
   background: linear-gradient(100deg, #f34805, #ff530c 42%, #ff9152);
 }
-#kuaishou-cover::before { content: none; }
+:root:not(.is-phone) #kuaishou-cover::before { content: none; }
+/* Figma 276:14548 rotates the -55.785° fill clockwise by 90°. */
+.is-phone #kuaishou-cover::before {
+  background: linear-gradient(34.214736deg, rgb(0 0 0 / 40%) 0%, transparent 60%);
+}
+#kuaishou-cover::before, .ks-stage {
+  height: calc(100% - var(--cover-inset, 0px));
+}
 .ks-stage {
   inset: 0 auto auto 50%;
   width: auto;
-  height: calc(100% - var(--cover-inset, 0px));
   aspect-ratio: 1080 / 1427;
   translate: -50% 0;
   overflow: clip;
@@ -434,6 +440,16 @@
 .topic-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
 .topic-block :is(h3, h4) { font: inherit; }
 .topic-block h3 { color: #A3A3A3; font-weight: var(--heading-weight, 600); }
+/* The handoff, product, palette and variant boards share two inset sizes. */
+.design-board {
+  display: grid;
+  place-items: center;
+  padding: var(--margin);
+  background: #e5e5e5;
+}
+@container desktop-content (width >= 944px) {
+  .design-board { padding: calc(2 * var(--margin)); }
+}
 .connect-photos, .connect-problems {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

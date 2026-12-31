@@ -62,6 +62,11 @@
   #glass-cover :is(h1, .project-intro) { color: CanvasText; background-color: Canvas; }
 }
 
+/* Fit six characters alongside the 20px marker and its 8px gap on narrow desktops. */
+:root:not(.is-phone) #glass-link {
+  font-size: min(16px, (var(--index-width) - 28px) / 6);
+}
+
 /* Work 3.1. The chapter owns the page margins. The preview and the inspector
    share one continuous scene but measure their insets independently. */
 #glass-experiment {

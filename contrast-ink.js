@@ -129,20 +129,24 @@
       }
     }
 
-    // Most of the chapter is white. Sample just the photos and dark labels
-    // that actually pass under a link, respecting the crop of each photo.
+    // Paint backgrounds before their nested artwork. Body text, borders and
+    // leaders are deliberately absent from the list of surfaces.
     function drawSurface(ctx, { frame, image, rect }) {
       const { left, top, width, height } = rect;
       if (image) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(left, top, width, height);
+        const radius = frame.hasAttribute("data-nav-clip") ? parseFloat(getComputedStyle(frame).borderTopLeftRadius) : 0;
+        ctx.roundRect(left, top, width, height, radius);
         ctx.clip();
         const style = getComputedStyle(image);
         ctx.globalAlpha = Number(style.opacity);
         // A long screen may be shifted inside a shorter, clipped viewport.
         // Draw it at its own offset, never stretch it into the visible slice.
         const source = frame === image ? rect : image.getBoundingClientRect();
+        // WebKit can alias small gold lettering into bright patches at fractional scroll offsets.
+        if (image.naturalWidth > 2 * source.width && image.matches(".ks-sample, .ks-color-art img"))
+          ctx.imageSmoothingQuality = "high";
         if (style.objectFit === "fill" && image.naturalWidth) {
           ctx.drawImage(image, source.left, source.top, source.width, source.height);
         } else drawCover(ctx, image, source);
@@ -156,13 +160,74 @@
       }
     }
 
+    // Smooth the small print inside screenshots, but keep a clean block edge
+    // at its actual position. Work in CSS pixels so zoom and DPR agree.
+    function smoothPrint(sample, light, luma) {
+      const { width, height } = sample.canvas;
+      const pixels = sample.getImageData(0, 0, width, height);
+      const { data } = pixels;
+      // Match #nav-contrast's sRGB coefficients and 70% threshold.
+      const threshold = 0.7 * 255000;
+      for (let i = 0; i < light.length; i++) {
+        const j = 4 * i;
+        luma[i] = 213 * data[j] + 715 * data[j+1] + 72 * data[j+2];
+        light[i] = luma[i] > threshold;
+      }
+      for (let row = 2; row < height - 2; row++) {
+        for (let col = 2; col < width - 2; col++) {
+          const i = row * width + col;
+          let count = 0, sum = 0, across = 0, down = 0;
+          for (let offset = -2; offset <= 2; offset++) {
+            const j = i + offset * width;
+            across += light[j+2] - light[j-2];
+            down += light[i+offset+2*width] - light[i+offset-2*width];
+            count += light[j-2] + light[j-1] + light[j] + light[j+1] + light[j+2];
+            sum += luma[j-2] + luma[j-1] + luma[j] + luma[j+1] + luma[j+2];
+          }
+          // Opposite, uniform sides indicate a boundary. A single 1px line
+          // covers at most five samples. Use mean luma for mixed lettering.
+          const edge = Math.abs(across) === 5 || Math.abs(down) === 5;
+          const bright = edge || count <= 5 || count >= 20 ? count >= 13 : sum > 25 * threshold;
+          data[4*i] = data[4*i+1] = data[4*i+2] = bright ? 255 : 0;
+        }
+      }
+      sample.putImageData(pixels, 0, 0);
+    }
+
+    function drawPanels(item, panels) {
+      const { ctx, x, y, w, h } = item;
+      const nearby = panels.filter(({rect: r}) => r.bottom > y && r.top < y+h && r.right > x && r.left < x+w);
+      if (location.protocol === "file:" || !nearby.some(panel => panel.image)) {
+        for (const panel of nearby) drawSurface(ctx, panel);
+        return;
+      }
+      const sample = item.sample ??= document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+      const width = w + 4, height = h + 4;
+      if (sample.canvas.width !== width || sample.canvas.height !== height) {
+        sample.canvas.width = width;
+        sample.canvas.height = height;
+        item.light = new Uint8Array(width * height);
+        item.luma = new Uint32Array(width * height);
+      }
+      sample.fillStyle = "white";
+      sample.fillRect(0, 0, width, height);
+      sample.save();
+      sample.translate(2 - x, 2 - y);
+      for (const panel of nearby) drawSurface(sample, panel);
+      sample.restore();
+      smoothPrint(sample, item.light, item.luma);
+      ctx.drawImage(sample.canvas, 2, 2, w, h, x, y, w, h);
+    }
+
     function paint() {
       if (dirty) measure();
       const cover = home.hidden && document.querySelector(".project-cover:not([hidden])");
       const box = cover && cover.getBoundingClientRect();
       const body = cover && cover.nextElementSibling;
-      const paperTop = body && body.matches(".project-body:not([hidden])")
-        ? body.getBoundingClientRect().top : Infinity;
+      const hasBody = body && body.matches(".project-body:not([hidden])");
+      // Work variants are composed on first entry, including from the home page.
+      if (hasBody && !surfaces.has(body)) observeSurfaces(body);
+      const paperTop = hasBody ? body.getBoundingClientRect().top : Infinity;
       const panels = paperTop <= 0 && surfaces.get(body);
       if (panels) {
         for (const panel of panels) panel.rect = panel.frame.getBoundingClientRect();
@@ -176,7 +241,8 @@
       const preview = cover && opacity < 1 && previewFor(frame || cover);
       const tint = cover && getComputedStyle(cover, "::before");
       const show = !forcedColors.matches && (home.hidden ? cover && box.bottom > 0 : artworkBox.width > 0);
-      for (const { link, ctx, mask, ready, x, y, w, h } of links) {
+      for (const item of links) {
+        const { link, ctx, mask, ready, x, y, w, h } = item;
         const active = Boolean(show && ready);
         link.classList.toggle("has-ink", active);
         if (!active) continue;
@@ -202,11 +268,7 @@
             ctx.fillRect(x, paperTop, w, y + h - paperTop);
           }
         } else if (panels) {
-          for (const panel of panels) {
-            const r = panel.rect;
-            if (r.bottom <= y || r.top >= y + h || r.right <= x || r.left >= x + w) continue;
-            drawSurface(ctx, panel);
-          }
+          drawPanels(item, panels);
         } else if (!cover) {
           // Only dots affect home navigation. Even overlapping lines stay out
           // of the contrast calculation, including at antialiased dot edges.
@@ -236,31 +298,27 @@
       observer.observe(link);
       for (const img of images) img.addEventListener("load", invalidate);
     }
-    for (const body of document.querySelectorAll(".project-body")) {
+    function observeSurfaces(body) {
       // A long case study can contain dozens of screens. Only measure surfaces
       // near the viewport when the transparent navigation needs repainting.
-      const visible = new Set();
       const entries = new Map();
       const inView = window.IntersectionObserver && new IntersectionObserver(changes => {
         for (const { target, isIntersecting } of changes) {
-          if (isIntersecting) visible.add(entries.get(target));
-          else visible.delete(entries.get(target));
+          entries.get(target).visible = isIntersecting;
         }
+        // Intersection callbacks can arrive in either order when scrolling back.
+        surfaces.set(body, Array.from(entries.values()).filter(panel => panel.visible));
         schedule();
-      }, { rootMargin: "160px 0px" });
-      surfaces.set(body, visible);
+      }, { root: document, rootMargin: "160px 0px" });
       const selector = ".connect-photos img, .strategy, .story-shot, .icon-options > div:first-child, .icon-wall, [data-nav-surface]";
       for (const element of body.querySelectorAll(selector)) {
         const image = element instanceof HTMLImageElement ? element : null;
-        if (image?.closest("[data-nav-surface]")) continue;
         image?.addEventListener("load", schedule);
         const frame = element.matches(".connect-photos img, [data-nav-clip] > img") ? element.parentElement : element;
-        const panel = { frame, image };
-        if (inView) {
-          entries.set(frame, panel);
-          inView.observe(frame);
-        } else visible.add(panel);
+        entries.set(frame, { frame, image });
+        inView?.observe(frame);
       }
+      surfaces.set(body, inView ? [] : Array.from(entries.values()));
     }
     for (const cover of document.querySelectorAll(".project-cover")) {
       observer.observe(cover);

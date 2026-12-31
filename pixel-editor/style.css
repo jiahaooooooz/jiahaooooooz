@@ -206,7 +206,8 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   --row-height: var(--button-height);
   grid-area: 3 / 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1px 140px;
+  /* Keep a full selection ring between adjacent swatch centers. */
+  grid-template-columns: minmax(0, 1fr) 1px 120px;
   gap: 6px;
   position: relative;
   font-size: 13px;
@@ -220,7 +221,10 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 }
 .colors-row {
   container-type: inline-size;
-  --color-gap: 4px;
+  --color-gap: 5px;
+  /* Only the left end meets a rounded corner. Give the rightmost ring
+     the same clearance from the divider as the action button. */
+  --end-trim: var(--inset);
   gap: var(--color-gap);
   margin-inline: calc(-1 * var(--inset));
 }
@@ -230,8 +234,11 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   --chip-size: 16px;
   --ring-stroke: 1px;
   --ring-gap: 3px;
+  --ring-size: calc(var(--chip-size) + 2 * (var(--ring-gap) + var(--ring-stroke)));
+  /* Equal horizontal and vertical insets keep the first chip, selection
+     ring and tray corner concentric, independently of the chip size. */
   --target-size: calc(var(--row-height) + 2 * var(--inset));
-  --pitch: calc((100cqw - var(--target-size) - 1px - 2 * var(--color-gap)) / 9);
+  --pitch: calc((100cqw - var(--target-size) + var(--end-trim) - 1px - 2 * var(--color-gap)) / 9);
   --edge: max(0px, (var(--target-size) - var(--pitch)) / 2);
   --corner-offset: calc(var(--row-height) / 2 - var(--control-radius));
   min-width: 0;
@@ -239,7 +246,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   justify-content: space-between;
 }
 #presets { flex: 6; margin-inline-start: var(--edge); }
-#custom { flex: 4; margin-inline-end: var(--edge); }
+#custom { flex: 4; margin-inline-end: calc(var(--edge) - var(--end-trim)); }
 .swatches button {
   flex: 1;
   min-width: 0;
@@ -250,7 +257,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 .swatches button::after {
   pointer-events: none;
   box-sizing: border-box;
-  width: calc(var(--chip-size) + 2 * (var(--ring-gap) + var(--ring-stroke)));
+  width: var(--ring-size);
   aspect-ratio: 1;
 }
 .swatches button::after, .swatches i {
@@ -298,6 +305,7 @@ button.primary:disabled { background: #d4d4d4; }
 }
 .model-bar { animation: bar-in .26s .14s both; }
 .model-options { color: #525252; }
+.model-options > .divider { margin-inline: var(--inset); }
 .model-options > button, .model-options > .picker, .turn-hint { flex: 1 0 auto; }
 .turn-hint { text-align: center; }
 .model-options > button, .model-options .picker, #thickness { height: 100%; }
@@ -389,6 +397,7 @@ button.primary:disabled { background: #d4d4d4; }
     grid-template-rows: var(--row-height) var(--button-height);
   }
   .colors-row, .model-options { height: 100%; }
+  .colors-row { --color-gap: 4px; --end-trim: 0px; }
   .bottom-bar > .divider, .turn-hint, .model-options .divider { display: none; }
   .model-options > button, .model-options > .picker { flex: 1; }
   .swatches { --chip-size: 18px; }
