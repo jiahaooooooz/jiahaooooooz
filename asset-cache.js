@@ -5,7 +5,21 @@
 const scope = self.registration.scope;
 const cacheName = "portfolio-assets:" + scope;
 
-self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+// Only immutable assets are intercepted, so an older tab can safely switch
+// workers without reloading or keeping the old favicon handler alive.
+self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate", event => {
+  event.waitUntil(self.clients.claim());
+  event.waitUntil(removeRetiredIcons().catch(() => {}));
+});
+
+async function removeRetiredIcons() {
+  if (!await caches.has(cacheName)) return;
+  const cache = await caches.open(cacheName);
+  const retired = ["assets/favicon-10.png", "assets/favicon-colors.svg"];
+  await Promise.all(retired.map(path => cache.delete(scope + path, { ignoreSearch: true })));
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET" || req.cache !== "default" || req.headers.has("range") ||
