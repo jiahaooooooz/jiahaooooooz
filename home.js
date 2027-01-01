@@ -143,12 +143,13 @@ function showRoute(moveFocus = false) {
 
 // Navigation ink works on direct project links without the home animation.
 let art, paintInk, loadingArtwork = false;
+let dotHover = "";
 function mountArtwork() {
   if (art || loadingArtwork || homeView.hidden) return;
   if (window.PortfolioArtwork) {
     art = window.PortfolioArtwork(canvas, paintInk);
     connectCanvas(art);
-    art.setButtonHovered(Boolean(document.querySelector(".is-hovered")));
+    art.setButtonHovered(Boolean(dotHover), dotHover === "mouse" && !reducedMotion.matches);
     return;
   }
   loadingArtwork = true;
@@ -164,17 +165,41 @@ function mountArtwork() {
 
 function connectLinks() {
   const linkSelector = ".site-header a, .project-list a, .detail a";
+  const menu = homeView.querySelector(".project-list");
   let highlightedLink = null;
+  let overMenu = false;
+  let releaseDots;
   let lastInput = null;
   let pressedTouchId = null;
 
-  function highlight(target) {
+  // Bridge the gap only where both neighboring titles reach the pointer.
+  // Hit-test the real links so their uneven ends stay open to the artwork.
+  function betweenTitles({ clientX, clientY }) {
+    const gap = parseFloat(getComputedStyle(menu).rowGap);
+    const rowAt = y => document.elementFromPoint(clientX, y)?.closest(".project-list a");
+    const above = rowAt(clientY - gap);
+    return above && rowAt(clientY + gap)?.previousElementSibling === above;
+  }
+
+  function highlight(target, event) {
     const link = target?.closest?.(linkSelector) ?? null;
+    const mouse = event?.pointerType === "mouse" && !root.classList.contains("is-phone") && !homeView.hidden;
+    // The header and directory share one fade. Only the directory bridges gaps.
+    overMenu = mouse && (link ? link.parentElement === menu :
+      target && overMenu && betweenTitles(event));
+    const next = link || overMenu ? (mouse ? "mouse" : "link") : "";
+    if (next !== dotHover) {
+      const fade = mouse && !reducedMotion.matches;
+      dotHover = next;
+      clearTimeout(releaseDots);
+      if (!next && fade) releaseDots = setTimeout(() => art?.setButtonHovered(false, true), 120);
+      else art?.setButtonHovered(Boolean(next), fade);
+    }
+
     if (link === highlightedLink) return;
     highlightedLink?.classList.remove("is-hovered");
     highlightedLink = link;
     link?.classList.add("is-hovered");
-    art?.setButtonHovered(Boolean(link));
   }
 
   function endTouchPress(event) {
@@ -199,7 +224,7 @@ function connectLinks() {
     }
     pressedTouchId = null;
     lastInput = "pointer";
-    highlight(event.target);
+    highlight(event.target, event);
   }
   document.addEventListener("pointerdown", usePointer, true);
   document.addEventListener("pointermove", usePointer, { passive: true });
@@ -210,7 +235,7 @@ function connectLinks() {
     if (lastInput !== "keyboard") usePointer(event);
   });
   document.addEventListener("pointerout", event => {
-    if (!event.relatedTarget && lastInput === "pointer") highlight(null);
+    if (!event.relatedTarget && lastInput === "pointer") highlight(null, event);
   });
   document.addEventListener("keydown", () => {
     pressedTouchId = null;

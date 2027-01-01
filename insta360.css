@@ -22,7 +22,7 @@
   margin-top: var(--margin);
   width: 20px;
   height: 20px;
-  background: url("assets/insta360/connect/flow-down.svg") no-repeat;
+  background: url("assets/insta360/connect/flow-down.svg?v=4fefb2d0") no-repeat;
 }
 @container (width < 193px) {
   .flow-modes .strategy { font-size: min(16px, (100cqi - 52px) / 8); }

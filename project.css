@@ -610,6 +610,8 @@
   backdrop-filter: blur(16px);
 }
 .action-toast[aria-hidden="true"] { visibility: hidden; opacity: 0; }
+/* Keep the hidden 8s hint from requesting MiSans before the first frame. */
+.project-content[data-type="pending"] ~ .cover-toast { display: none; }
 /* Figma 297:1425. Centre in the full cover, independent of the intro column. */
 .cover-toast {
   position: absolute;
