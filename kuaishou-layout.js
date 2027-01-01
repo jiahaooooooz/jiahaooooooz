@@ -1,6 +1,36 @@
-// Measure at the full diagram's copy width, independent of the current view.
 (() => {
   const flow = document.querySelector("#ks-flow");
+  const demo = flow.querySelector(".ks-flagship");
+  // Reuse the decoded 2x/3x artwork selected by the cover. The complete
+  // export below it retains the bottom of the last card and the safe area.
+  const print = document.querySelector("#kuaishou-cover .ks-scroll img");
+  function sharePrint() {
+    if (print.naturalWidth) flow.style.setProperty("--ks-print", `url("${print.currentSrc}")`);
+  }
+  print.addEventListener("load", sharePrint);
+  sharePrint();
+
+  // The centre of the original nameplate meets the 56pt compact bar at 38pt.
+  function pinTitle() {
+    demo.classList.toggle("is-pinned", demo.scrollTop > demo.clientWidth * 38 / 414);
+  }
+  demo.addEventListener("scroll", pinTitle, { passive: true });
+  new ResizeObserver(pinTitle).observe(demo);
+
+  // Touch, wheel and keyboard use native scrolling, including handoff at the
+  // ends. Mouse dragging is the only gesture the browser doesn't supply.
+  demo.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    const origin = demo.scrollTop + event.clientY;
+    demo.setPointerCapture(event.pointerId);
+    function drag(move) {
+      if (move.pointerId === event.pointerId) demo.scrollTop = origin - move.clientY;
+    }
+    demo.addEventListener("pointermove", drag);
+    demo.addEventListener("lostpointercapture", () => demo.removeEventListener("pointermove", drag), { once: true });
+  });
+
+  // Measure at the full diagram's copy width, independent of the current view.
   const map = flow.querySelector(".ks-map");
   const measure = document.createElement("div");
   measure.className = "ks-copy-measure";

@@ -10,7 +10,10 @@
   function element(parent, className, tag = "div") {
     const node = document.createElement(tag);
     node.className = className;
-    if (tag === "img") node.alt = "";
+    if (tag === "img") {
+      node.alt = "";
+      node.fetchPriority = "high";
+    }
     node.setAttribute("aria-hidden", "true");
     parent.append(node);
     return node;
@@ -243,6 +246,7 @@
     if (window.PixelArtworks) return window.PixelArtworks;
     return pixelSource ??= new Promise((resolve, reject) => {
       const script = document.createElement("script");
+      script.fetchPriority = "high";
       script.src = src;
       script.onload = () => resolve(window.PixelArtworks);
       script.onerror = () => { pixelSource = null; reject(new Error("Pixel artwork unavailable")); };
@@ -300,23 +304,27 @@
   }
 
   async function tools(scene) {
-    const prints = await loadPixels(scene.cover.dataset.motionPreload);
-    if (scene !== active) return;
     const art = scene.cover.querySelector(".pixel-cards");
+    const sources = Array.from(art.children);
+    // Reuse the decoded poster. Starting five more image requests while
+    // the originals are in flight can queue the flip behind all the fonts.
+    const [prints] = await Promise.all([
+      loadPixels(scene.cover.dataset.motionPreload),
+      ...sources.map(projects.decodeImage)
+    ]);
+    if (scene !== active) return;
     // The CSS stacking order is different from the order across the screen.
     const row = ["burger", "earth", "dino", "alien", "jelly"]
       .map(name => art.querySelector(".pixel-" + name));
     scene.steps = 4;
     scene.interval = 2800;
     scene.poster = art;
+    scene.dispose = () => art.append(...sources);
     const deck = scene.layer(scene.cover, "cover-photo pixel-cards pixel-flips is-ready");
-    for (const source of art.children) {
+    for (const source of sources) {
       const slot = element(deck, source.className + " pixel-slot");
       const rotor = element(slot, "flip-rotor");
-      const image = element(element(rotor, "flip-face"), "", "img");
-      image.sizes = source.sizes;
-      if (source.srcset) image.srcset = source.srcset;
-      else image.src = source.src;
+      element(rotor, "flip-face").append(source);
       const back = element(rotor, "flip-face flip-back");
       pixelPrint(back, prints.find(item => source.classList.contains("pixel-" + item.id)));
       scene.tracks.push([rotor, turnFrames(scene, row.indexOf(source))]);
@@ -335,6 +343,7 @@
     return async scene => {
       ready ??= new Promise((resolve, reject) => {
         const script = document.createElement("script");
+        script.fetchPriority = "high";
         script.src = scene.cover.dataset.motionScript;
         script.onload = resolve;
         script.onerror = () => { ready = null; reject(new Error(name + " unavailable")); };
@@ -350,7 +359,6 @@
     kuaishou: renderer("buildKuaishouCover")
   };
   const portrait = matchMedia("(max-width: 540px) and (max-aspect-ratio: 3/4)");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let active;
   let timer;
 
@@ -445,18 +453,13 @@
   portrait.addEventListener("change", () => active?.reframe?.());
 
   if (!preview) {
-    let current;
     window.showCoverMotion = route => {
-      current = route;
       const project = route?.split("/")[1];
-      const connection = navigator.connection;
-      if (!Object.hasOwn(build, project) || reduce.matches || connection?.saveData ||
-          /2g/.test(connection?.effectiveType) || !Element.prototype.animate) return dispose();
+      if (!Object.hasOwn(build, project) || !playCovers()) return dispose();
       if (active?.project !== project) {
         return start({project, playing: true});
       }
     };
-    reduce.addEventListener("change", () => window.showCoverMotion(current));
     return;
   }
 

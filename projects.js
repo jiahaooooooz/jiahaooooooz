@@ -9,6 +9,7 @@ const projects = (() => {
   let fontDeadline;
   let sections;
   let navigation;
+  let viewedDetails = false;
 
   for (const cover of document.querySelectorAll(".project-cover[data-route]")) {
     const next = cover.nextElementSibling;
@@ -27,10 +28,22 @@ const projects = (() => {
   function prepareFonts(block) {
     if (!document.fonts?.load) return Promise.resolve(false);
     if (fonts.has(block)) return fonts.get(block);
-    const labels = Array.from(block.querySelectorAll("h1, h2, h3, strong, button, .next-work"), heading => heading.textContent).join(" ");
-    const columns = Array.from(block.querySelectorAll("[data-label]"), cell => cell.dataset.label).join("");
-    const jobs = [document.fonts.load('330 16px "Work MiSans"', block.textContent + columns)];
-    if (labels) jobs.push(document.fonts.load('450 20px "Work MiSans"', labels));
+    // A heading does not need a second download of its Regular characters.
+    const copy = Array.from(block.querySelectorAll("[data-label]"), cell => cell.dataset.label);
+    const headings = [];
+    const nodes = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    while (nodes.nextNode()) {
+      const { parentElement, data } = nodes.currentNode;
+      if (!data.trim()) continue;
+      const heading = parentElement.closest("h1, h2, h3, strong, button, .next-work");
+      (heading ? headings : copy).push(data);
+    }
+    const labels = headings.join(" ");
+    const face = getComputedStyle(block).getPropertyValue("--work-face").trim();
+    if (!face) return Promise.resolve(false);
+    const jobs = [];
+    if (copy.length) jobs.push(document.fonts.load("330 16px " + face, copy.join("")));
+    if (labels) jobs.push(document.fonts.load("450 20px " + face, labels));
     // A missing shard only needs system glyphs for that range. Keep all
     // successfully loaded ranges in MiSans, including after a slow connection.
     const ready = Promise.allSettled(jobs).then(() => true);
@@ -75,15 +88,20 @@ const projects = (() => {
     return job;
   }
 
-  // Keep the real frame's crop, filters and card borders on slow phones.
+  // Keep the real frame's crop, filters and card borders on slow connections.
   // These small prints are never used by the player or downloaded at home.
   function firstFrame(view) {
     const { cover, artwork } = view;
-    if (!root.classList.contains("is-phone") || !artwork.querySelector("[data-thumb]")) return;
     const sources = firstPrints.get(workPath(cover.dataset.route));
+    if (!sources) return;
     const frame = artwork.cloneNode(true);
     // Share the original clip paths, never duplicate SVG ids.
     frame.querySelector(":scope > svg")?.remove();
+    // The animated opening only shows the product, not the sheet below it.
+    if (cover.hasAttribute("data-starting")) {
+      frame.querySelector(".ks-panel")?.remove();
+      frame.querySelector(".ks-scrim")?.remove();
+    }
     frame.classList.add("first-frame");
     const prints = Array.from(frame.querySelectorAll("img[data-thumb]"), img => {
       img.removeAttribute("data-src");
@@ -96,14 +114,30 @@ const projects = (() => {
     const shown = Promise.all(prints).then(() => {
       if (!artwork.classList.contains("is-ready")) artwork.after(frame);
     }, () => {});
-    // On a tap, give the opening images a short head start before the browser
-    // prioritises all the CJK font files. A stalled image must not block text.
-    view.prints = Promise.race([shown, new Promise(resolve => setTimeout(resolve, 240))]);
-    return frame;
+    return { frame, shown };
   }
 
   function coverFonts(view) {
-    return view.prints ? view.prints.then(() => prepareFonts(view.content)) : prepareFonts(view.content);
+    if (!view.opening) return prepareFonts(view.content);
+    return view.opening.then(() => {
+      if (view !== active && !view.warmLink?.getClientRects().length) return false;
+      return prepareFonts(view.content);
+    });
+  }
+
+  // A cold CJK font request can jump ahead of every image in the player.
+  // Release fonts on the first playable frame, with a short limit in case
+  // a large image stalls. Cached covers never have to wait for the timer.
+  function prioritizeMotion(view) {
+    if (view.opening || fonts.has(view.content)) return;
+    view.opening = new Promise(resolve => {
+      view.releaseFonts = () => {
+        clearTimeout(limit);
+        view.releaseFonts = null;
+        resolve();
+      };
+      const limit = setTimeout(view.releaseFonts, 1200);
+    });
   }
 
   // Choose the exact same crop when warming a hidden cover and when displaying it.
@@ -113,21 +147,33 @@ const projects = (() => {
       // Keep responsive sources live across resizes and reveal all layers together.
       const images = cover.querySelectorAll("img[data-srcset]");
       if (!images.length) return;
-      const frame = firstFrame(view);
+      const preview = firstFrame(view);
+      // Every card is required before the first flip can run.
+      for (const img of images) {
+        if (!img.hasAttribute("fetchpriority")) img.fetchPriority = "high";
+      }
       prepareMedia(artwork);
       // The Kuaishou sheet starts below the fold. Show the complete device and
       // product as soon as they decode. The clock still waits for every layer.
       const opening = cover.hasAttribute("data-starting") ?
         Array.from(images).filter(img => !img.closest(".ks-scroll")) : images;
-      Promise.all(Array.from(opening, decodeImage)).then(() => {
-        if (frame?.isConnected) {
+      const ready = Promise.all(Array.from(opening, decodeImage)).then(() => {
+        if (preview?.frame.isConnected) {
           artwork.style.transition = "none";
-          frame.remove();
+          preview.frame.remove();
         }
         artwork.classList.add("is-ready");
       }, () => {}); // Keep the intact smaller frame if full resolution fails.
+      if (preview && !view.opening) {
+        // Static covers can start typesetting as soon as their still is visible.
+        const first = artwork.classList.contains("pixel-cards") ? ready : preview.shown;
+        view.opening = Promise.race([first, new Promise(resolve => setTimeout(resolve, 240))]);
+      }
       return;
     }
+    // On desktop the first frame is made of the actual motion layers. Keep
+    // the small aligned preview underneath until the entire board is ready.
+    if (view.layered) return;
     const header = document.documentElement.classList.contains("is-phone") ? document.querySelector(".site-header").offsetHeight : 0;
     const height = cover.clientHeight || ((isIphone ? Math.max(innerHeight, screen.height) : innerHeight) - header);
     const portrait = cover.dataset.portrait && (cover.clientWidth || innerWidth) <= height * 0.75;
@@ -155,15 +201,16 @@ const projects = (() => {
   function prepareCover(view) {
     const { cover } = view;
     if (!cover) return;
-    const motion = root.dataset.coverPreview || (!root.dataset.preview &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData &&
-      !/2g/.test(navigator.connection?.effectiveType) && Element.prototype.animate);
+    const motion = playCovers();
     view.useBoard = motion && root.classList.contains("is-phone");
+    view.layered = motion && !!cover.dataset.board && !view.useBoard;
+    if (cover.dataset.motionScript) cover.toggleAttribute("data-starting", motion);
     if (motion) {
+      // The glass renderer has no photo layers competing with the type.
+      if (!view.artwork?.classList.contains("glass-art")) prioritizeMotion(view);
       loadCoverMotion();
       const src = cover.dataset.motionScript || cover.dataset.motionPreload;
       if (src) preloadAsset(src, "script");
-      if (!root.dataset.coverPreview && cover.dataset.motionScript) cover.setAttribute("data-starting", "");
     }
     preparePhoto(view);
   }
@@ -248,14 +295,26 @@ const projects = (() => {
 
   function prepareSection(section) {
     const body = section.parentElement;
+    // A fixed hint never intersects the iPhone article's own scrollport.
+    // Prepare its icon with the chapter, before the heading sticks.
+    const icon = section.querySelector(".action-toast:not([data-completed]) img[data-icon]");
+    if (icon) {
+      icon.addEventListener("error", () => retryImage(icon), { once: true });
+      icon.src = icon.dataset.icon;
+      delete icon.dataset.icon;
+    }
     if (body.dataset.chapterScript) {
       body.dataset.script = body.dataset.chapterScript;
       delete body.dataset.chapterScript;
       loadScript(body);
     }
-    if (section.dataset.type === "ready") return;
-    prepareFonts(section).then(ready => {
-      section.dataset.type = ready ? "ready" : "fallback";
+    typeset(section);
+  }
+
+  function typeset(block) {
+    if (!block || block.dataset.type === "ready") return;
+    prepareFonts(block).then(ready => {
+      block.dataset.type = ready ? "ready" : "fallback";
     });
   }
 
@@ -295,19 +354,34 @@ const projects = (() => {
       }
       resume();
     }, { root: isIphone ? body : document, rootMargin: Math.min(800, Math.round(innerHeight * .8)) + "px 0px" });
-    // Keep the next screen's media and fonts out of the cover's critical path.
-    // An early scroll or a chapter jump always takes priority over the cover.
+    // A cover can loop for a long time without the reader entering the article.
+    // Start looking ahead on scroll intent, including keyboard and touch.
     const scroller = isIphone ? body : window;
-    let started = false;
+    const intent = new AbortController();
+    const options = { passive: true, signal: intent.signal };
     function start() {
-      if (started) return;
-      started = true;
-      scroller.removeEventListener("scroll", start);
+      if (intent.signal.aborted) return;
+      intent.abort();
       for (const section of body.children) observer.observe(section);
       for (const element of media) observer.observe(element);
     }
-    if (body.hasAttribute("data-route")) start();
-    else scroller.addEventListener("scroll", start, { once: true, passive: true });
+    if (body.hasAttribute("data-route")) {
+      start();
+    } else {
+      scroller.addEventListener("scroll", () => {
+        if (isIphone ? body.scrollTop > 0 : scrollY > 0) start();
+      }, options);
+      scroller.addEventListener("wheel", event => {
+        if (!event.ctrlKey && event.deltaY > 0) start();
+      }, options);
+      scroller.addEventListener("touchstart", event => {
+        if (event.touches.length === 1 && !event.target.closest("a")) start();
+      }, options);
+      window.addEventListener("keydown", event => {
+        if (["ArrowDown", "PageDown", "End", " "].includes(event.key)) start();
+      }, options);
+      body.addEventListener("focusin", start, options);
+    }
     // Skip heavy artwork in chapters traversed only during a menu jump.
     function warmTopic(topic) {
       start();
@@ -317,10 +391,10 @@ const projects = (() => {
       }
     }
     function disconnect() {
-      scroller.removeEventListener("scroll", start);
+      intent.abort();
       observer.disconnect();
     }
-    return { start, disconnect, warmTopic, resume };
+    return { disconnect, warmTopic, resume };
   }
 
   // Keep one source of headings, links and IDs for the desktop and phone menus.
@@ -374,6 +448,122 @@ const projects = (() => {
     };
   }
 
+  function hideToast(toast) {
+    if (toast.getAttribute("aria-hidden") !== "false") return;
+    // Keep the current angle if a gesture interrupts a desktop nudge.
+    if (!root.classList.contains("is-phone") && !reducedMotion.matches) {
+      toast.style.rotate = getComputedStyle(toast).rotate;
+    }
+    toast.setAttribute("aria-hidden", "true");
+  }
+
+  // All covers share one lesson per page load, even if the reader scrolls
+  // before the first hint. A new work gets its own uninterrupted wait.
+  function trackCoverToast(cover, signal) {
+    if (viewedDetails) return;
+    const toast = document.getElementById("cover-toast").content.firstElementChild.cloneNode(true);
+    cover.append(toast);
+    let timer;
+    function schedule() {
+      clearTimeout(timer);
+      if (document.hidden || toast.getAttribute("aria-hidden") === "false") return;
+      timer = setTimeout(() => {
+        if (!document.hidden && window.scrollY <= 0) toast.setAttribute("aria-hidden", "false");
+      }, 8000);
+    }
+    function stop() {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", schedule);
+    }
+    function onScroll() {
+      if (window.scrollY <= 0) return;
+      viewedDetails = true;
+      stop();
+      hideToast(toast);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", schedule);
+    signal.addEventListener("abort", () => {
+      stop();
+      toast.remove();
+    }, { once: true });
+    schedule();
+  }
+
+  // The desktop hint travels with the demo once revealed. Only the fixed
+  // phone hint needs to track whether the demo is still on screen.
+  function trackScrollToast(body, { phone, reducedMotion, signal }) {
+    const toast = body.querySelector(".action-toast[data-scroll-target]");
+    if (!toast || toast.hasAttribute("data-completed")) return;
+    const target = document.getElementById(toast.dataset.scrollTarget);
+    const topic = target?.closest(".part-topic");
+    const index = toast.closest(".project-part")?.querySelector(".part-index");
+    if (!topic || !index) return;
+
+    // Share the demo's grid cell without putting the hint in its scrollport.
+    // Phone hints stay outside the size container, fixed below the sticky bar.
+    if (!phone && target.previousElementSibling !== toast) target.before(toast);
+    const header = document.querySelector(".site-header");
+    let markerReady = false;
+    let pending = 0;
+    function inView() {
+      const ready = phone
+        ? Math.abs(index.getBoundingClientRect().top - parseFloat(getComputedStyle(index).top)) <= 0.5
+        : markerReady;
+      if (!ready) return false;
+      const area = target.getBoundingClientRect();
+      const top = phone ? toast.getBoundingClientRect().top : header.getBoundingClientRect().bottom;
+      const bottom = window.visualViewport?.height || innerHeight;
+      // Measure the usable screen independently of the rocking hint.
+      return Math.min(area.bottom, bottom) - Math.max(area.top, top) >= toast.offsetHeight;
+    }
+    function hide() {
+      if (pending) {
+        clearTimeout(pending);
+        pending = 0;
+      }
+      hideToast(toast);
+    }
+    function update() {
+      if (toast.hasAttribute("data-completed")) return;
+      const shown = toast.getAttribute("aria-hidden") === "false";
+      if (!phone && shown) return;
+      if (!inView()) return hide();
+      if (pending || shown) return;
+      if (phone && !reducedMotion.matches) {
+        // A fast flick past the sticky point should not flash or use up a hint.
+        pending = setTimeout(() => {
+          pending = 0;
+          if (inView()) toast.setAttribute("aria-hidden", "false");
+        }, 80);
+      } else {
+        toast.setAttribute("aria-hidden", "false");
+      }
+    }
+    target.addEventListener("scroll", () => {
+      // Only scrolling the demo completes the hint for this page load.
+      if (toast.hasAttribute("data-completed") || target.scrollTop <= 0) return;
+      toast.setAttribute("data-completed", "");
+      hide();
+    }, { passive: true, signal });
+    if (phone) signal.addEventListener("abort", hide, { once: true });
+    return {
+      onMarker(destination, motion) {
+        if (toast.hasAttribute("data-completed")) return;
+        markerReady = destination === topic && !motion;
+        if (destination !== topic) return;
+        if (!motion) return update();
+        motion.addEventListener("finish", () => {
+          if (motion.playState !== "finished") return;
+          markerReady = true;
+          update();
+        }, { once: true, signal });
+      },
+      update
+    };
+  }
+
   // All gestures, index tracking and chapter jumps use the same scroll area.
   function trackParts(body, nextLink) {
     const phone = document.documentElement.classList.contains("is-phone");
@@ -398,6 +588,9 @@ const projects = (() => {
       return { links, index, heading: index.querySelector("h2"), section: links.closest(".project-part"), items };
     });
     const lastTopic = parts.at(-1)?.items.at(-1)?.topic;
+    const events = new AbortController();
+    if (!phone && active.cover) trackCoverToast(active.cover, events.signal);
+    const toast = trackScrollToast(body, { phone, reducedMotion, signal: events.signal });
     const combined = !phone && parts.length ? combineIndexes(parts) : null;
     let activeItem;
     let slide;
@@ -427,6 +620,7 @@ const projects = (() => {
         { transform: `translate(${x}px, ${y}px)` },
         { transform: "none" }
       ], { duration, easing: "cubic-bezier(0.22, 0.68, 0.22, 1)" });
+      return slide;
     }
 
     function select(part, item, animate) {
@@ -447,7 +641,8 @@ const projects = (() => {
 
       activeItem = item;
       combined?.select(part, item.button, animate);
-      moveMarker(item.button, from, part.items.includes(previous) ? 340 : 420);
+      const motion = moveMarker(item.button, from, part.items.includes(previous) ? 340 : 420);
+      toast?.onMarker(item.topic, motion);
     }
 
     function followScroll(event, clickedPart) {
@@ -482,6 +677,7 @@ const projects = (() => {
         if (scrollingUp && previous >= 0 && part.items.indexOf(current) > previous) continue;
         select(part, current, event?.type !== "resize");
       }
+      toast?.update();
     }
 
     function goTo(part, item) {
@@ -535,7 +731,6 @@ const projects = (() => {
       animation = requestAnimationFrame(step);
     }
 
-    const events = new AbortController();
     watchShotZoom(body, scroller, events.signal);
     if (isIphone && !body.hasAttribute("data-route")) {
       // A downward swipe can finish with a sliver of white paper visible only
@@ -577,16 +772,13 @@ const projects = (() => {
   }
 
   const sizeObserver = new ResizeObserver(fit);
-  function prepareStyles(body) {
-    if (!body?.dataset.stylesheet) return;
+  function prepareStyles(route) {
+    const href = workStyles.get(route);
+    if (!href || document.head.querySelector('link[rel="stylesheet"][href="' + href + '"]')) return;
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = body.dataset.stylesheet;
-    link.onerror = () => {
-      body.dataset.stylesheet = link.href;
-      link.remove();
-    };
-    delete body.dataset.stylesheet;
+    link.href = href;
+    link.onerror = () => link.remove();
     document.head.append(link);
   }
 
@@ -633,7 +825,7 @@ const projects = (() => {
       prepareCover(active);
     }
     if (body) {
-      prepareStyles(body);
+      prepareStyles(route);
       composeVariants(body);
       loadScript(body);
       body.hidden = false;
@@ -657,15 +849,31 @@ const projects = (() => {
   }
 
   function warmOnIntent(link, view) {
+    let pending;
+    function cancel() {
+      clearTimeout(pending);
+      if (view.warmLink === link) view.warmLink = null;
+    }
     function warm() {
-      if (view === active) return;
+      cancel();
+      if (view === active || document.hidden || !link.getClientRects().length) return;
+      view.warmLink = link;
       prepareCover(view);
-      prepareStyles(view.body);
+      prepareStyles(link.hash);
       coverFonts(view);
     }
-    for (const type of ["pointerenter", "pointerdown", "focus"]) {
-      link.addEventListener(type, warm, { passive: true });
+    // Skimming the index should not download a stack of unrelated covers.
+    function hover(event) {
+      if (event.pointerType === "touch" || saveBandwidth()) return;
+      cancel();
+      pending = setTimeout(warm, 120);
     }
+    link.addEventListener("pointerenter", hover);
+    link.addEventListener("pointerleave", cancel);
+    link.addEventListener("focus", hover);
+    link.addEventListener("blur", cancel);
+    link.addEventListener("pointerdown", warm, { passive: true });
+    link.addEventListener("pointercancel", cancel, { passive: true });
   }
 
   // Follow the directory order, skipping placeholders and wrapping at the end.
@@ -765,7 +973,29 @@ const projects = (() => {
   }
 
   function coverReady(cover) {
-    if (cover === active?.cover) sections?.start();
+    if (!cover || cover !== active?.cover) return;
+    active.releaseFonts?.();
+    // A blocked player, an unavailable layer or a mid-visit preference change
+    // must still reveal the full static artwork.
+    if (active.layered && !cover.querySelector(".motion-planes")) {
+      active.layered = false;
+      preparePhoto(active);
+    }
+    // The first visible heading and paragraph should not wait for the fonts
+    // of an entire chapter. Keep later text, images and tools on approach.
+    if (!active.body || saveBandwidth()) return;
+    coverFonts(active).then(() => {
+      if (cover !== active?.cover) return;
+      const first = active.body.firstElementChild;
+      if (first.dataset.type === "ready") return;
+      // Desktop combines the entire menu into the first chapter. Loading
+      // that container would include the headings of every later chapter.
+      const index = first.querySelector(".part-index:not([hidden])");
+      const intro = first.querySelector(".topic-block");
+      typeset(index?.querySelector("h2"));
+      typeset(intro?.querySelector("h3"));
+      typeset(intro?.querySelector("p"));
+    });
   }
 
   return { show, fit, connect, coverReady, decodeImage };

@@ -50,6 +50,7 @@ function loadCoverMotion() {
     const job = new Promise(resolve => {
       const css = src.includes(".css?");
       const asset = document.createElement(css ? "link" : "script");
+      asset.fetchPriority = "high";
       if (css) {
         asset.rel = "stylesheet";
         asset.href = src;
@@ -79,6 +80,7 @@ function showRoute(moveFocus = false) {
   const detail = Boolean(project || resume);
   const heading = projects.show(project?.hash);
   homeView.hidden = detail;
+  if (!detail) mountArtwork();
   root.classList.remove("opening-work");
   detailView.hidden = !detail || Boolean(heading);
   root.classList.toggle("is-work", Boolean(project));
@@ -91,7 +93,7 @@ function showRoute(moveFocus = false) {
     window.parent.postMessage({ type: "portfolio-preview-route", hash }, location.protocol === "file:" ? "*" : location.origin);
   };
   const cover = heading?.closest(".project-cover");
-  if (cover && (!root.dataset.preview || root.dataset.coverPreview || cover.dataset.motionScript)) {
+  if (cover && playCovers()) {
     // Keep the entry screen visible while a lazy renderer loads, even when
     // the directory has already warmed the static cover.
     const opening = cover.dataset.motionScript && !root.dataset.coverPreview;
@@ -122,7 +124,28 @@ function showRoute(moveFocus = false) {
   }
 }
 
-function connectCanvas(art) {
+// Navigation ink works on direct project links without the home animation.
+let art, paintInk, loadingArtwork = false;
+function mountArtwork() {
+  if (art || loadingArtwork || homeView.hidden) return;
+  if (window.PortfolioArtwork) {
+    art = window.PortfolioArtwork(canvas, paintInk);
+    connectCanvas(art);
+    art.setButtonHovered(Boolean(document.querySelector(".is-hovered")));
+    return;
+  }
+  loadingArtwork = true;
+  const script = document.createElement("script");
+  script.src = artworkFile;
+  script.onload = () => {
+    loadingArtwork = false;
+    if (window.PortfolioArtwork) mountArtwork();
+  };
+  script.onerror = () => { loadingArtwork = false; script.remove(); };
+  document.head.append(script);
+}
+
+function connectLinks() {
   const linkSelector = ".site-header a, .project-list a, .detail a";
   let highlightedLink = null;
   let lastInput = null;
@@ -134,7 +157,7 @@ function connectCanvas(art) {
     highlightedLink?.classList.remove("is-hovered");
     highlightedLink = link;
     link?.classList.add("is-hovered");
-    art.setButtonHovered(Boolean(link));
+    art?.setButtonHovered(Boolean(link));
   }
 
   function endTouchPress(event) {
@@ -189,7 +212,13 @@ function connectCanvas(art) {
   window.addEventListener("focus", () => {
     if (lastInput === "keyboard") highlight(document.activeElement);
   });
+  window.addEventListener("blur", () => {
+    pressedTouchId = null;
+    highlight(null);
+  });
+}
 
+function connectCanvas(art) {
   const contacts = new Map();
   let lastHover = null;
   let pinch = null;
@@ -358,8 +387,6 @@ function connectCanvas(art) {
   }, { passive: false });
 
   window.addEventListener("blur", () => {
-    pressedTouchId = null;
-    highlight(null);
     cancelAnimationFrame(pinchFrame);
     pinchFrame = 0;
     contacts.clear();
@@ -468,18 +495,24 @@ function waitForStyles() {
   });
 }
 
-// A direct link to a work can render before the canvas scripts finish.
-const pageReady = waitForStyles().then(() => {
+waitForStyles().then(() => {
   fitBrandToHeader();
+  connectLinks();
+  paintInk = window.PortfolioContrastInk?.(artworkFrame);
   projects.connect(projectLinks);
   showRoute();
   window.addEventListener("hashchange", () => showRoute(true));
+  // Load a player on demand if the visitor re-enables motion mid-visit.
+  reducedMotion.addEventListener("change", async () => {
+    const cover = document.querySelector(".project-cover:not([hidden])");
+    if (!cover) return;
+    if (playCovers()) {
+      if (!await loadCoverMotion() || cover.hidden) return;
+    }
+    await window.showCoverMotion?.(cover.dataset.route);
+    projects.coverReady(cover);
+  });
 });
-
-document.addEventListener("DOMContentLoaded", async () => {
-  await pageReady;
-  connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(artworkFrame)));
-}, { once: true });
 
 // Leave local previews untouched. No prefetch or installation UI.
 if (location.protocol === "https:" && !root.dataset.preview && "serviceWorker" in navigator) {

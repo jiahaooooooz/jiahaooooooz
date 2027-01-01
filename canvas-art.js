@@ -593,6 +593,11 @@
         }
         dirty = true;
         render(performance.now() / 1000, 0);
+      } else if (layoutChanged) {
+        // Keep the zoom, particle positions and clock, but release both
+        // full-resolution bitmaps while a project occupies the screen.
+        canvas.width = backing.width = 1;
+        canvas.height = backing.height = 1;
       }
       if (!width || !height || !frame) updatePlayback();
     }
