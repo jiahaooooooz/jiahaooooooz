@@ -4,10 +4,9 @@ const canvas = document.querySelector("#artwork");
 const artworkFrame = canvas.parentElement;
 const homeView = document.querySelector("#home-view");
 const root = document.documentElement;
-const isIphone = !root.dataset.preview && /iPhone/.test(navigator.userAgent);
+const isIphone = root.classList.contains("is-iphone");
 const floatingSafari = isIphone && !navigator.standalone &&
   Number(navigator.userAgent.match(/\bVersion\/(\d+).* Safari\//)?.[1]) >= 26;
-root.classList.toggle("is-iphone", isIphone);
 const detailView = document.querySelector("#detail-view");
 const detailTitle = document.querySelector("#detail-title");
 const detailNote = document.querySelector("#detail-note");

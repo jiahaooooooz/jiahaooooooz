@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=ed32dbc3">
   <script defer fetchpriority="high" src="projects.js?v=4a2ec6e2"></script>
   <script defer fetchpriority="high" src="contrast-ink.js?v=3258b329"></script>
-  <script defer fetchpriority="high" src="home.js?v=54050fe6"></script>
+  <script defer fetchpriority="high" src="home.js?v=d232573c"></script>
   <script>
     // Published URLs are descriptive. The renderer and frame inspector keep
     // their original internal IDs so older bookmarks still open the same work.
@@ -79,15 +79,26 @@
         "assets/match/cover-1824.avif?v=662a5ca4 1824w, assets/match/cover.avif?v=ea1f1a17 3648w";
       document.head.append(link);
     }
+    // Safari can identify a phone as a Mac. Check the screen's short side
+    // so rotation, browser bars and narrow desktop windows don't change modes.
+    function phoneKind(agent, display, coarsePointer) {
+      const { userAgent, userAgentData, platform, maxTouchPoints } = agent;
+      const shortSide = Math.min(display.width, display.height);
+      const iosBrowser = typeof agent.standalone === "boolean";
+      const smallTouch = shortSide > 0 && shortSide <= 540 &&
+        (maxTouchPoints > 0 || coarsePointer || iosBrowser);
+      if (/iPhone/i.test(userAgent) || platform === "iPhone" ||
+          (smallTouch && (iosBrowser || platform === "MacIntel" || /Macintosh/i.test(userAgent)))) return "iphone";
+      if (!smallTouch && !userAgentData?.mobile && !/iPod|Android.*Mobile/i.test(userAgent)) return null;
+      return userAgentData?.platform === "Android" || /Android/i.test(userAgent) ? "android" : "phone";
+    }
     {
       const page = document.documentElement;
       if (location.hash.startsWith("#work/")) page.classList.add("opening-work");
-      if (navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)) {
-        page.classList.add("is-phone");
-        if (navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent)) {
-          page.classList.add("is-android-phone");
-        }
-      }
+      const phone = phoneKind(navigator, screen, matchMedia("(pointer: coarse)").matches);
+      if (phone) page.classList.add("is-phone");
+      if (phone === "iphone") page.classList.add("is-iphone");
+      if (phone === "android") page.classList.add("is-android-phone");
       if (page.classList.contains("opening-work")) {
         const route = workPath(location.hash);
         // Only this sheet contains a cover preview. Chapter-only styles
