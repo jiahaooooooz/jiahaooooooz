@@ -27,9 +27,23 @@
   }
 
   // Projected centers and print sizes on the 1920 × 984 board.
-  const planeVersions = {
-    components: "5c390573", connect: "6967d2af", controls: "015a6c9c", devices: "bd24016e",
-    icons: "84766ffa", remote: "85904d3e", requests: "b02355c9", settings: "cd37f9e0"
+  const planeSources = {
+    components: ["assets/insta360/cover-layers/components.avif?v=de4a3e3f",
+      "assets/insta360/cover-layers/components.webp?v=5c390573"],
+    connect: ["assets/insta360/cover-layers/connect.avif?v=a6549368",
+      "assets/insta360/cover-layers/connect.webp?v=6967d2af"],
+    controls: ["assets/insta360/cover-layers/controls.avif?v=af32e62c",
+      "assets/insta360/cover-layers/controls.webp?v=015a6c9c"],
+    devices: ["assets/insta360/cover-layers/devices.avif?v=83d9ed51",
+      "assets/insta360/cover-layers/devices.webp?v=bd24016e"],
+    icons: ["assets/insta360/cover-layers/icons.avif?v=87aea27d",
+      "assets/insta360/cover-layers/icons.webp?v=84766ffa"],
+    remote: ["assets/insta360/cover-layers/remote.avif?v=6fe81ede",
+      "assets/insta360/cover-layers/remote.webp?v=85904d3e"],
+    requests: ["assets/insta360/cover-layers/requests.avif?v=e48bb52a",
+      "assets/insta360/cover-layers/requests.webp?v=b02355c9"],
+    settings: ["assets/insta360/cover-layers/settings.avif?v=eb905a4f",
+      "assets/insta360/cover-layers/settings.webp?v=cd37f9e0"]
   };
   const planes = [
     ["controls", 135.25, 808.53, 423.484],
@@ -104,7 +118,8 @@
         const panel = element(sheet, "panel " + name);
         place(panel, x - w / 2, y - h / 2, w, h, 1920, 984);
         const print = element(panel, "print");
-        element(print, "", "img").src = "assets/insta360/cover-layers/" + name + ".webp?v=" + planeVersions[name];
+        const image = element(print, "", "img");
+        [image.srcset, image.src] = planeSources[name];
       }
     }
     focusBoard(scene, sheet);
@@ -112,9 +127,19 @@
 
   // Preserve the opening frame and both rear cards from Figma 207:5748.
   // Each handoff leaves four distinct portraits on screen.
-  const swipeVersions = {
-    beach: "cac6ba19", cap: "4df31aac", glasses: "787106d2",
-    headphones: "e4626e79", pink: "f069731d", street: "0971460c"
+  const swipeSources = {
+    beach: ["assets/match/swipe/beach-480.avif?v=b200fcae 480w, assets/match/swipe/beach.avif?v=a573a01d 640w",
+      "assets/match/swipe/beach.webp?v=cac6ba19"],
+    cap: ["assets/match/swipe/cap-480.avif?v=9479dae0 480w, assets/match/swipe/cap.avif?v=daf2973e 610w",
+      "assets/match/swipe/cap.webp?v=4df31aac"],
+    glasses: ["assets/match/swipe/glasses-600.avif?v=2eff28cd 600w, assets/match/swipe/glasses.avif?v=e124e1b2 720w",
+      "assets/match/swipe/glasses.webp?v=787106d2"],
+    headphones: ["assets/match/swipe/headphones-480.avif?v=25307da1 480w, assets/match/swipe/headphones.avif?v=d61c45a7 640w",
+      "assets/match/swipe/headphones.webp?v=e4626e79"],
+    pink: ["assets/match/swipe/pink-600.avif?v=8e80eb6b 600w, assets/match/swipe/pink.avif?v=47b08187 720w",
+      "assets/match/swipe/pink.webp?v=f069731d"],
+    street: ["assets/match/swipe/street-480.avif?v=44f5bf80 480w, assets/match/swipe/street.avif?v=56d011d3 640w",
+      "assets/match/swipe/street.webp?v=0971460c"]
   };
   const decks = [
     ["headphones", "beach", "cap"], ["cap", "glasses", "pink"],
@@ -149,8 +174,11 @@
     const cards = decks[index].map(asset => {
       const card = element(lane, "swipe-card");
       const image = element(card, "", "img");
-      image.src = "assets/match/swipe/" + asset + ".webp?v=" + swipeVersions[asset];
-      if (asset === "pink" || asset === "glasses") image.style.objectPosition = "center top";
+      const widePhoto = asset === "pink" || asset === "glasses";
+      if (widePhoto) image.style.objectPosition = "center top";
+      image.sizes = widePhoto ? "(max-width: 540px) min(24vmax, 200px), 24vw"
+        : "(max-width: 540px) min(18vmax, 160px), 18vw";
+      [image.srcset, image.src] = swipeSources[asset];
       if (stacked) element(card, "swipe-shade");
       place(card, 8, top, 414, height, 430, 932);
       return card;

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="font-credit" content="本作品集使用小米 MiSans 字体。">
   <title>Jiahao's Design</title>
-  <link rel="icon" id="favicon" type="image/png" href="assets/favicon-10.png?v=3cdf924c">
-  <script defer fetchpriority="high" src="projects.js?v=2091812b"></script>
+  <link rel="icon" id="favicon" type="image/png" sizes="64x64" href="assets/favicon-union.png?v=d497443c">
+  <script defer fetchpriority="high" src="projects.js?v=44e76d20"></script>
   <script defer fetchpriority="high" src="contrast-ink.js?v=3258b329"></script>
   <script defer fetchpriority="high" src="home.js?v=5a00ec3f"></script>
   <script>
@@ -25,7 +25,7 @@
       [workPath("#work/insta360"), "insta360.css?v=fdc2eb4e"],
       [workPath("#work/liquid-glass"), "glass.css?v=3ac037ff"],
       [workPath("#work/match"), "match.css?v=b4b91bb8"],
-      [workPath("#work/kuaishou"), "kuaishou.css?v=06b2880f"]
+      [workPath("#work/kuaishou"), "kuaishou.css?v=801314c9"]
     ]);
     const firstPrints = new Map([
       [workPath("#work/tools"), {
@@ -41,8 +41,9 @@
         assurance: "assets/kuaishou/assurance-preview.webp?v=714f577b"
       }]
     ]);
-    const motionFiles = ["cover-motion.css?v=66f25818", "cover-motion.js?v=8c4f488d"];
+    const motionFiles = ["cover-motion.css?v=66f25818", "cover-motion.js?v=18ba7439"];
     const artworkFile = "canvas-art.js?v=a05a85cf";
+    const instaLayer = "assets/insta360/cover-layers/requests.avif?v=e48bb52a";
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     function saveBandwidth() {
       return !!navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType);
@@ -52,13 +53,28 @@
     }
     // Start the tiny shared player alongside the page resources on a deep link.
     // The home page never downloads another project's images.
-    function preloadAsset(href, as) {
+    function preloadAsset(href, as, type) {
       if (location.protocol === "file:" || document.head.querySelector('link[rel="preload"][href="' + href + '"]')) return;
       const link = document.createElement("link");
       link.rel = "preload";
       link.as = as;
+      if (type) link.type = type;
       link.fetchPriority = "high";
       link.href = href;
+      document.head.append(link);
+    }
+    // Let the browser choose the same crop and density as the cover image.
+    // No href fallback: older browsers should wait for the actual image.
+    function preloadMatchCover() {
+      const link = document.createElement("link");
+      if (location.protocol === "file:" || !("imageSrcset" in link)) return;
+      link.rel = "preload";
+      link.as = "image";
+      link.type = "image/avif";
+      link.fetchPriority = "high";
+      link.imageSizes = "(max-width: 540px) and (max-aspect-ratio: 3/4) min(608px, 100vh - 52px), 100vw";
+      link.imageSrcset = "assets/match/cover-912.avif?v=28b5b279 912w, " +
+        "assets/match/cover-1824.avif?v=662a5ca4 1824w, assets/match/cover.avif?v=ea1f1a17 3648w";
       document.head.append(link);
     }
     {
@@ -85,6 +101,17 @@
         if (playCovers() && (prints || /^#work\/(insta360|liquid-glass|dating-match)$/.test(route))) {
           preloadAsset(motionFiles[0], "style");
           preloadAsset(motionFiles[1], "script");
+          // Start just the active cover's slowest dependency alongside its player.
+          if (route === "#work/liquid-glass") {
+            preloadAsset("glass-cover.js?v=af63eed8", "script");
+          } else if (route === "#work/dating-match") {
+            preloadMatchCover();
+          } else if (route === "#work/insta360") {
+            const board = page.classList.contains("is-phone") ? "assets/insta360/cover.avif?v=c5e6246b" : instaLayer;
+            preloadAsset(board, "image", "image/avif");
+          } else if (route === "#work/kuaishou-flagship") {
+            preloadAsset("assets/kuaishou/mockup.avif?v=742a40a2", "image", "image/avif");
+          }
         }
       } else if (!location.hash || location.hash === "#home") {
         preloadAsset(artworkFile, "script");
@@ -94,7 +121,6 @@
   <link rel="stylesheet" href="home.css?v=cdb0dd18">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=87697f25">
   <link rel="stylesheet" href="project.css?v=66b61c20">
-  <script async fetchpriority="low" src="favicon.js?v=91f01008"></script>
 </head>
 <body>
   <!-- White at or below 70% luma, #1A1A1A above it. -->
@@ -167,7 +193,7 @@
 
     <article id="insta360-view" class="project-cover" data-route="#work/insta360"
       data-full="assets/insta360/cover.webp?v=b1256175"
-      data-board="assets/insta360/cover.avif?v=dbb0bc8f"
+      data-board="assets/insta360/cover.avif?v=c5e6246b"
       data-portrait="assets/insta360/cover-portrait.webp?v=99c12643"
       aria-labelledby="insta360-title" hidden>
       <div class="project-content">
@@ -744,7 +770,7 @@
     </div>
 
     <article id="glass-cover" class="project-cover light-cover" data-route="#work/liquid-glass"
-      aria-labelledby="glass-cover-title" data-motion-script="glass-cover.js?v=376595af" hidden>
+      aria-labelledby="glass-cover-title" data-motion-script="glass-cover.js?v=af63eed8" hidden>
       <div class="cover-photo glass-art" aria-hidden="true">
         <!-- Inline title-tall.svg and title-wide.svg for WebGL textures on local file previews. -->
         <picture>
@@ -841,7 +867,10 @@
     <article id="match-view" class="project-cover" data-route="#work/match" aria-labelledby="match-title" hidden>
       <div class="cover-frame" aria-hidden="true">
         <img class="cover-photo" alt="" decoding="async" sizes="(max-width: 540px) and (max-aspect-ratio: 3/4) min(608px, 100vh - 52px), 100vw"
-          data-srcset="assets/match/cover-912.webp?v=1521c261 912w,
+          data-srcset="assets/match/cover-912.avif?v=28b5b279 912w,
+                       assets/match/cover-1824.avif?v=662a5ca4 1824w,
+                       assets/match/cover.avif?v=ea1f1a17 3648w"
+          data-fallback="assets/match/cover-912.webp?v=1521c261 912w,
                        assets/match/cover-1824.webp?v=938c9706 1824w,
                        assets/match/cover.webp?v=5e4b4716 3648w">
       </div>
@@ -886,11 +915,11 @@
               </div>
               <div class="match-intro">
                 <div class="match-swipe horizontal">
-                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-a.avif?v=f46efbc4" data-src="assets/match/profile-a.webp?v=6fd7335d" decoding="async" fetchpriority="low" alt="左右滑动资料卡，表达喜欢或跳过">
+                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-a.avif?v=dd76fb62" data-src="assets/match/profile-a.webp?v=6fd7335d" decoding="async" fetchpriority="low" alt="左右滑动资料卡，表达喜欢或跳过">
                 </div>
                 <img width="20" height="20" data-src="assets/match/question.svg" alt="两种滑动方向的体验有何不同？">
                 <div class="match-swipe vertical">
-                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-a.avif?v=f46efbc4" data-src="assets/match/profile-a.webp?v=6fd7335d" decoding="async" fetchpriority="low" alt="上下滑动同一张资料卡">
+                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-a.avif?v=dd76fb62" data-src="assets/match/profile-a.webp?v=6fd7335d" decoding="async" fetchpriority="low" alt="上下滑动同一张资料卡">
                 </div>
               </div>
             </div>
@@ -915,19 +944,19 @@
               <p class="match-lead">主流约会产品匹配功能的关键因素是对象信息与交互方式。其中，各产品均以卡片平铺/堆叠方式展示具体资料信息，在核心匹配功能（喜欢/不喜欢）交互方式上存在滑动方向、点击按钮等差异。</p>
               <div class="match-profiles">
                 <figure>
-                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-a.avif?v=f46efbc4" data-src="assets/match/profile-a.webp?v=6fd7335d" decoding="async" fetchpriority="low" alt="以个人照片为主的堆叠资料卡">
+                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-a.avif?v=dd76fb62" data-src="assets/match/profile-a.webp?v=6fd7335d" decoding="async" fetchpriority="low" alt="以个人照片为主的堆叠资料卡">
                   <figcaption>堆叠形式<br>右滑喜欢｜左滑不喜欢｜上滑超级喜欢</figcaption>
                 </figure>
                 <figure>
-                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-b.avif?v=3ed0299d" data-src="assets/match/profile-b.webp?v=74233dd7" decoding="async" fetchpriority="low" alt="可左右滑动、上滑的资料卡界面">
+                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-b.avif?v=b5988935" data-src="assets/match/profile-b.webp?v=74233dd7" decoding="async" fetchpriority="low" alt="可左右滑动、上滑的资料卡界面">
                   <figcaption>堆叠形式<br>右滑喜欢｜左滑不喜欢｜上滑超级喜欢</figcaption>
                 </figure>
                 <figure>
-                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-network.avif?v=481c742a" data-src="assets/match/profile-network.webp?v=5a9364d0" decoding="async" fetchpriority="low" alt="以用户节点组成的力导向图">
+                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-network.avif?v=8a2dd2cb" data-src="assets/match/profile-network.webp?v=5a9364d0" decoding="async" fetchpriority="low" alt="以用户节点组成的力导向图">
                   <figcaption>力导向图形式<br>无固定方向自由滑动｜点击节点选择匹配</figcaption>
                 </figure>
                 <figure>
-                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-feed.avif?v=e1b43d5d" data-src="assets/match/profile-feed.webp?v=de56c38d" decoding="async" fetchpriority="low" alt="上下浏览资料并点击按钮表达意愿">
+                  <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-feed.avif?v=afc56ea2" data-src="assets/match/profile-feed.webp?v=de56c38d" decoding="async" fetchpriority="low" alt="上下浏览资料并点击按钮表达意愿">
                   <figcaption>平铺形式<br>上下滑动浏览资料｜按钮喜欢｜按钮不喜欢</figcaption>
                 </figure>
               </div>
@@ -1037,7 +1066,7 @@
                 </thead>
                 <tbody>
                   <tr style="--step: 0">
-                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/screening.avif?v=6f7320d7" data-src="assets/match/study/screening.webp?v=9f647401" decoding="async" fetchpriority="low" alt="预测试筛选的个人资料照片"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/screening.avif?v=2fd5de11" data-src="assets/match/study/screening.webp?v=9f647401" decoding="async" fetchpriority="low" alt="预测试筛选的个人资料照片"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>预测试设计</span>
@@ -1046,7 +1075,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 1">
-                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/prototypes.avif?v=5c80ee02" data-src="assets/match/study/prototypes.webp?v=990e85d1" decoding="async" fetchpriority="low" alt="滑动方向与展示方式交叉组合的四个原型"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/prototypes.avif?v=044a7ea4" data-src="assets/match/study/prototypes.webp?v=990e85d1" decoding="async" fetchpriority="low" alt="滑动方向与展示方式交叉组合的四个原型"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>原型设计与制作</span>
@@ -1055,7 +1084,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 2">
-                    <td><img class="story-shot" width="960" height="540" data-src="assets/match/study/groups.webp" decoding="async" fetchpriority="low" alt="各组用户体验原型的顺序与任务安排"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/groups.avif?v=4ca24ba8" data-src="assets/match/study/groups.webp?v=d477989e" decoding="async" fetchpriority="low" alt="各组用户体验原型的顺序与任务安排"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>测试分组与任务</span>
@@ -1073,7 +1102,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 4">
-                    <td><img class="story-shot" width="960" height="540" data-src="assets/match/study/interview.webp" decoding="async" fetchpriority="low" alt="半结构性访谈的提纲与记录"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/interview.avif?v=86455060" data-src="assets/match/study/interview.webp?v=acee5c36" decoding="async" fetchpriority="low" alt="半结构性访谈的提纲与记录"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>半结构性访谈</span>
@@ -1082,7 +1111,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 5">
-                    <td><img class="story-shot" width="960" height="540" data-src="assets/match/study/preparation.webp" decoding="async" fetchpriority="low" alt="按原型和测试顺序汇总的原始记录"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/preparation.avif?v=4715c820" data-src="assets/match/study/preparation.webp?v=38301bb0" decoding="async" fetchpriority="low" alt="按原型和测试顺序汇总的原始记录"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>数据处理</span>
@@ -1091,7 +1120,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 6">
-                    <td><img class="story-shot" width="960" height="540" data-src="assets/match/study/metrics.webp" decoding="async" fetchpriority="low" alt="用户满意度与停留时长的量化数据"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/metrics.avif?v=e0693dd7" data-src="assets/match/study/metrics.webp?v=cbf55af2" decoding="async" fetchpriority="low" alt="用户满意度与停留时长的量化数据"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>Y 值量化</span>
@@ -1374,41 +1403,41 @@
       <div class="cover-photo pixel-cards" aria-hidden="true">
         <img class="pixel-jelly" alt="" decoding="async" sizes="(max-width: 540px) min(23vmax, 170px), 23vw"
           data-thumb="jelly"
-          data-srcset="assets/23dpixel/jelly-512.avif?v=9a09b97d 512w,
-                       assets/23dpixel/jelly-1024.avif?v=946c1319 1024w,
-                       assets/23dpixel/jelly-2048.avif?v=f11130ef 2048w"
+          data-srcset="assets/23dpixel/jelly-512.avif?v=b2a36c85 512w,
+                       assets/23dpixel/jelly-1024.avif?v=2011c49b 1024w,
+                       assets/23dpixel/jelly-2048.avif?v=d13f2666 2048w"
           data-fallback="assets/23dpixel/jelly-512.webp?v=9dff1ea2 512w,
                          assets/23dpixel/jelly-1024.webp?v=41c494f2 1024w,
                          assets/23dpixel/jelly-2048.webp?v=8473fc76 2048w">
         <img class="pixel-alien" alt="" decoding="async" sizes="(max-width: 540px) min(23vmax, 170px), 23vw"
           data-thumb="alien"
-          data-srcset="assets/23dpixel/alien-512.avif?v=7ec3a9e0 512w,
-                       assets/23dpixel/alien-1024.avif?v=e1a464b6 1024w,
-                       assets/23dpixel/alien-2048.avif?v=7f9b4412 2048w"
+          data-srcset="assets/23dpixel/alien-512.avif?v=e4c3f677 512w,
+                       assets/23dpixel/alien-1024.avif?v=bc2fc05a 1024w,
+                       assets/23dpixel/alien-2048.avif?v=fa49aa0a 2048w"
           data-fallback="assets/23dpixel/alien-512.webp?v=190c4dc6 512w,
                          assets/23dpixel/alien-1024.webp?v=fb1013ca 1024w,
                          assets/23dpixel/alien-2048.webp?v=eaebbc89 2048w">
         <img class="pixel-earth" alt="" decoding="async" sizes="(max-width: 540px) min(23vmax, 170px), 23vw"
           data-thumb="earth"
-          data-srcset="assets/23dpixel/earth-512.avif?v=c2fd124c 512w,
-                       assets/23dpixel/earth-1024.avif?v=e00bb2ec 1024w,
-                       assets/23dpixel/earth-2048.avif?v=0a2a6654 2048w"
+          data-srcset="assets/23dpixel/earth-512.avif?v=b091c5ee 512w,
+                       assets/23dpixel/earth-1024.avif?v=2a98d0f3 1024w,
+                       assets/23dpixel/earth-2048.avif?v=b633ff12 2048w"
           data-fallback="assets/23dpixel/earth-512.webp?v=2634c4a9 512w,
                          assets/23dpixel/earth-1024.webp?v=8399b5e1 1024w,
                          assets/23dpixel/earth-2048.webp?v=c93923fe 2048w">
         <img class="pixel-dino" alt="" decoding="async" sizes="(max-width: 540px) min(23vmax, 170px), 23vw"
           data-thumb="dino"
-          data-srcset="assets/23dpixel/dino-512.avif?v=9c2d5918 512w,
-                       assets/23dpixel/dino-1024.avif?v=618f2ae0 1024w,
-                       assets/23dpixel/dino-2048.avif?v=46aa8c02 2048w"
+          data-srcset="assets/23dpixel/dino-512.avif?v=58bd9839 512w,
+                       assets/23dpixel/dino-1024.avif?v=ec26d9d1 1024w,
+                       assets/23dpixel/dino-2048.avif?v=fe2f0b31 2048w"
           data-fallback="assets/23dpixel/dino-512.webp?v=8c6f2723 512w,
                          assets/23dpixel/dino-1024.webp?v=1dfce342 1024w,
                          assets/23dpixel/dino-2048.webp?v=86bfe514 2048w">
         <img class="pixel-burger" alt="" decoding="async" sizes="(max-width: 540px) min(23vmax, 170px), 23vw"
           data-thumb="burger"
-          data-srcset="assets/23dpixel/burger-512.avif?v=fbb81960 512w,
-                       assets/23dpixel/burger-1024.avif?v=5c828365 1024w,
-                       assets/23dpixel/burger-2048.avif?v=e04f3aab 2048w"
+          data-srcset="assets/23dpixel/burger-512.avif?v=9ce77a3c 512w,
+                       assets/23dpixel/burger-1024.avif?v=c4592db9 1024w,
+                       assets/23dpixel/burger-2048.avif?v=daa7aa1b 2048w"
           data-fallback="assets/23dpixel/burger-512.webp?v=4e053176 512w,
                          assets/23dpixel/burger-1024.webp?v=9f279e63 1024w,
                          assets/23dpixel/burger-2048.webp?v=cfd424e4 2048w">
@@ -1508,20 +1537,21 @@
         <div class="ks-device">
           <img fetchpriority="high" class="ks-hand" width="1080" height="1427" alt="" decoding="async"
             data-thumb="mockup"
-            data-srcset="assets/kuaishou/mockup.webp?v=ff79f0e6" data-src="assets/kuaishou/mockup.png?v=dc083dfb">
+            data-srcset="assets/kuaishou/mockup.avif?v=742a40a2" data-fallback="assets/kuaishou/mockup.webp?v=ff79f0e6" data-src="assets/kuaishou/mockup.png?v=dc083dfb">
           <img class="ks-bounce" width="1080" height="1427" alt="" decoding="async"
             data-thumb="mockup"
-            data-srcset="assets/kuaishou/mockup.webp?v=ff79f0e6" data-src="assets/kuaishou/mockup.png?v=dc083dfb">
+            data-srcset="assets/kuaishou/mockup.avif?v=742a40a2" data-fallback="assets/kuaishou/mockup.webp?v=ff79f0e6" data-src="assets/kuaishou/mockup.png?v=dc083dfb">
           <img class="ks-shell" width="1080" height="1427" alt="" decoding="async"
             data-thumb="mockup"
-            data-srcset="assets/kuaishou/mockup.webp?v=ff79f0e6" data-src="assets/kuaishou/mockup.png?v=dc083dfb">
+            data-srcset="assets/kuaishou/mockup.avif?v=742a40a2" data-fallback="assets/kuaishou/mockup.webp?v=ff79f0e6" data-src="assets/kuaishou/mockup.png?v=dc083dfb">
           <div class="ks-screen">
             <div class="ks-detail">
               <img fetchpriority="high" class="ks-product" width="414" height="896" alt="" decoding="async"
-                sizes="(max-width: 540px) min(37vh, 276px), 37vh"
+                sizes="(max-width: 540px) min(37vh, 218px), 36vh"
                 data-thumb="product"
-                data-srcset="assets/kuaishou/product-828.avif?v=175953ad 828w,
-                             assets/kuaishou/product-1242.avif?v=a3209ef8 1242w"
+                data-srcset="assets/kuaishou/body/product.avif?v=0b958239 654w,
+                             assets/kuaishou/product-828.avif?v=eb94a530 828w,
+                             assets/kuaishou/product-1242.avif?v=386eabd9 1242w"
                 data-fallback="assets/kuaishou/product-828.webp?v=7104b069 828w,
                                assets/kuaishou/product-1242.webp?v=bbf18f90 1242w">
             </div>
@@ -1554,8 +1584,8 @@
                 <img fetchpriority="high" width="414" height="1168" alt="" decoding="async"
                   sizes="(max-width: 540px) min(37vh, 276px), 37vh"
                   data-thumb="assurance"
-                  data-srcset="assets/kuaishou/assurance-828.avif?v=21489ccb 828w,
-                               assets/kuaishou/assurance-1242.avif?v=41c9b567 1242w"
+                  data-srcset="assets/kuaishou/assurance-828.avif?v=200676f0 828w,
+                               assets/kuaishou/assurance-1242.avif?v=084a430f 1242w"
                   data-fallback="assets/kuaishou/assurance-828.webp?v=1c46e261 828w,
                                  assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w">
               </div>
@@ -1583,7 +1613,7 @@
       </div>
     </article>
 
-    <div id="kuaishou-body" class="project-body" data-script="kuaishou-layout.js?v=d41193d3" hidden>
+    <div id="kuaishou-body" class="project-body" data-script="kuaishou-layout.js?v=169c094d" hidden>
       <section class="project-part" aria-labelledby="ks-objectives">
         <nav class="part-index" aria-labelledby="ks-objectives">
           <h2 id="ks-objectives"><span class="part-number">6.1</span> <span>需求背景</span></h2>
@@ -1763,7 +1793,7 @@
             </div>
             <div class="topic-block" id="ks-cards">
               <h3>卡片与变体</h3>
-              <div class="design-board ks-variants" data-nav-surface>
+              <div class="design-board ks-variants" data-local-type data-nav-surface>
                 <div class="ks-card" role="group" aria-label="小标题与说明" data-parts="ks-heading ks-merchant"></div>
                 <div class="ks-card" role="group" aria-label="小标题与正文" data-parts="ks-heading ks-copy"></div>
                 <div class="ks-card" role="group" aria-label="小标题、说明与正文" data-parts="ks-heading ks-merchant ks-copy"></div>
@@ -1820,7 +1850,7 @@
                 <figure>
                   <div class="ks-snapshot ks-product-page">
                     <img class="story-shot" width="654" height="1415" decoding="async" alt="商品详情页的品牌授权入口"
-                      data-srcset="assets/kuaishou/body/product-436.avif?v=d0e16c9d 436w, assets/kuaishou/body/product.avif?v=9d9e5b3e 654w"
+                      data-srcset="assets/kuaishou/body/product-436.avif?v=3dfa6dc2 436w, assets/kuaishou/body/product.avif?v=0b958239 654w"
                       data-src="assets/kuaishou/body/product.webp?v=3f3de2ad">
                   </div>
                   <figcaption>商品详情页</figcaption>
@@ -1830,7 +1860,7 @@
                     <div class="ks-flagship-top" aria-hidden="true">
                       <div class="ks-detail-top" data-nav-clip>
                         <img class="story-shot" width="654" height="1415" decoding="async" alt=""
-                          data-srcset="assets/kuaishou/body/product-436.avif?v=d0e16c9d 436w, assets/kuaishou/body/product.avif?v=9d9e5b3e 654w"
+                          data-srcset="assets/kuaishou/body/product-436.avif?v=3dfa6dc2 436w, assets/kuaishou/body/product.avif?v=0b958239 654w"
                           data-src="assets/kuaishou/body/product.webp?v=3f3de2ad">
                       </div>
                       <div class="ks-flagship-title">
@@ -1843,7 +1873,7 @@
                     </div>
                     <div class="ks-flagship-sheet">
                       <img width="414" height="1263" decoding="async"
-                        data-srcset="assets/kuaishou/body/panel.avif?v=394bf69d" data-src="assets/kuaishou/body/panel.webp?v=17fcae54"
+                        data-srcset="assets/kuaishou/body/panel.avif?v=87e8b1f9" data-src="assets/kuaishou/body/panel.webp?v=17fcae54"
                         alt="快手商城认证旗舰店的品牌授权、资质认证、平台赔付流程和店铺售后保障">
                     </div>
                   </div>
@@ -1857,11 +1887,11 @@
                 <div class="ks-long-page">
                   <div class="ks-detail-top" data-nav-clip>
                     <img class="story-shot" width="654" height="1415" decoding="async" alt=""
-                      data-srcset="assets/kuaishou/body/product-436.avif?v=d0e16c9d 436w, assets/kuaishou/body/product.avif?v=9d9e5b3e 654w"
+                      data-srcset="assets/kuaishou/body/product-436.avif?v=3dfa6dc2 436w, assets/kuaishou/body/product.avif?v=0b958239 654w"
                       data-src="assets/kuaishou/body/product.webp?v=3f3de2ad">
                   </div>
                   <img class="story-shot" width="414" height="1263" decoding="async" alt="快手旗舰页完整正品保障面板"
-                    data-srcset="assets/kuaishou/body/panel.avif?v=394bf69d" data-src="assets/kuaishou/body/panel.webp?v=17fcae54">
+                    data-srcset="assets/kuaishou/body/panel.avif?v=87e8b1f9" data-src="assets/kuaishou/body/panel.webp?v=17fcae54">
                   <svg class="ks-panel-highlight" viewBox="0 0 414 242" preserveAspectRatio="none" aria-hidden="true">
                     <use href="#ks-rim"/>
                   </svg>
@@ -1869,8 +1899,8 @@
                 <div class="ks-outline" aria-hidden="true" data-nav-surface></div>
                 <div class="ks-note ks-note-mast">
                   <div class="ks-excerpt" data-nav-clip aria-hidden="true">
-                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/assurance-828.avif?v=21489ccb 828w, assets/kuaishou/assurance-1242.avif?v=41c9b567 1242w"
+                    <img class="story-shot" width="414" height="1168" data-max-dpr="2" decoding="async" fetchpriority="low" alt=""
+                      data-srcset="assets/kuaishou/assurance-828.avif?v=200676f0 828w, assets/kuaishou/assurance-1242.avif?v=084a430f 1242w"
                       data-fallback="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
                       data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
                   </div>
@@ -1883,8 +1913,8 @@
                 </div>
                 <div class="ks-note ks-note-endorsement">
                   <div class="ks-excerpt" data-nav-clip aria-hidden="true">
-                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/assurance-828.avif?v=21489ccb 828w, assets/kuaishou/assurance-1242.avif?v=41c9b567 1242w"
+                    <img class="story-shot" width="414" height="1168" data-max-dpr="2" decoding="async" fetchpriority="low" alt=""
+                      data-srcset="assets/kuaishou/assurance-828.avif?v=200676f0 828w, assets/kuaishou/assurance-1242.avif?v=084a430f 1242w"
                       data-fallback="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
                       data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
                   </div>
@@ -1897,8 +1927,8 @@
                 </div>
                 <div class="ks-note ks-note-protection">
                   <div class="ks-excerpt" data-nav-clip aria-hidden="true">
-                    <img class="story-shot" width="414" height="1168" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/assurance-828.avif?v=21489ccb 828w, assets/kuaishou/assurance-1242.avif?v=41c9b567 1242w"
+                    <img class="story-shot" width="414" height="1168" data-max-dpr="2" decoding="async" fetchpriority="low" alt=""
+                      data-srcset="assets/kuaishou/assurance-828.avif?v=200676f0 828w, assets/kuaishou/assurance-1242.avif?v=084a430f 1242w"
                       data-fallback="assets/kuaishou/assurance-828.webp?v=1c46e261 828w, assets/kuaishou/assurance-1242.webp?v=fb72092b 1242w"
                       data-src="assets/kuaishou/assurance-828.webp?v=1c46e261">
                   </div>
@@ -1912,7 +1942,7 @@
                 <div class="ks-note ks-note-policies">
                   <div class="ks-excerpt" data-nav-clip aria-hidden="true">
                     <img class="story-shot" width="414" height="1263" decoding="async" fetchpriority="low" alt=""
-                      data-srcset="assets/kuaishou/body/panel.avif?v=394bf69d" data-src="assets/kuaishou/body/panel.webp?v=17fcae54">
+                      data-srcset="assets/kuaishou/body/panel.avif?v=87e8b1f9" data-src="assets/kuaishou/body/panel.webp?v=17fcae54">
                   </div>
                   <div class="topic-block">
                     <h4>本店提供哪些保障？</h4>
@@ -1944,16 +1974,20 @@
               <h3>验证</h3>
               <div class="ks-photos">
                 <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在办公桌前查看旗舰页的品牌授权入口"
-                  data-srcset="assets/kuaishou/body/test-1-480.webp?v=1f43be3c 480w, assets/kuaishou/body/test-1-1080.webp?v=c8426bfc 1080w"
+                  data-srcset="assets/kuaishou/body/test-1-640.avif?v=3713ac97 640w, assets/kuaishou/body/test-1-1080.avif?v=a0322211 1080w"
+                  data-fallback="assets/kuaishou/body/test-1-480.webp?v=1f43be3c 480w, assets/kuaishou/body/test-1-1080.webp?v=c8426bfc 1080w"
                   data-src="assets/kuaishou/body/test-1-480.webp?v=1f43be3c">
                 <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在笔记本电脑旁操作正品保障面板"
-                  data-srcset="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda 480w, assets/kuaishou/body/test-2-1080.webp?v=b82e3136 1080w"
+                  data-srcset="assets/kuaishou/body/test-2-640.avif?v=6fa3faca 640w, assets/kuaishou/body/test-2-1080.avif?v=60217d31 1080w"
+                  data-fallback="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda 480w, assets/kuaishou/body/test-2-1080.webp?v=b82e3136 1080w"
                   data-src="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda">
                 <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在手机上查看平台认证与保障信息"
-                  data-srcset="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5 480w, assets/kuaishou/body/test-3-1080.webp?v=510d394a 1080w"
+                  data-srcset="assets/kuaishou/body/test-3-640.avif?v=0861304d 640w, assets/kuaishou/body/test-3-1080.avif?v=c10e99ba 1080w"
+                  data-fallback="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5 480w, assets/kuaishou/body/test-3-1080.webp?v=510d394a 1080w"
                   data-src="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5">
                 <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="双手持机浏览旗舰页的保障说明"
-                  data-srcset="assets/kuaishou/body/test-4-480.webp?v=7fffff96 480w, assets/kuaishou/body/test-4-1080.webp?v=6c222bc3 1080w"
+                  data-srcset="assets/kuaishou/body/test-4-640.avif?v=c44a84a7 640w, assets/kuaishou/body/test-4-1080.avif?v=2a1948d3 1080w"
+                  data-fallback="assets/kuaishou/body/test-4-480.webp?v=7fffff96 480w, assets/kuaishou/body/test-4-1080.webp?v=6c222bc3 1080w"
                   data-src="assets/kuaishou/body/test-4-480.webp?v=7fffff96">
               </div>
             </div>
