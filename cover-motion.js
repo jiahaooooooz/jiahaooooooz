@@ -5,7 +5,9 @@
   // when changing the viewport or scrubbing through the end of a loop.
   const origin = location.protocol === "file:" ? "*" : location.origin;
   const preview = document.documentElement.dataset.coverPreview === "true";
-  const glide = "cubic-bezier(.38, 0, .32, 1)";
+  const travel = [.38, .32];
+  const easingCSS = curve => curve ? `cubic-bezier(${curve[0]}, 0, ${curve[1]}, 1)` : "linear";
+  const glide = easingCSS(travel);
 
   function element(parent, className, tag = "div") {
     const node = document.createElement(tag);
@@ -57,6 +59,100 @@
     ["components", 1106.97, 686, 423.484]
   ];
 
+  // The camera's CSS curves all have horizontal tangents at both ends.
+  // Invert the time coordinate to evaluate the same curve on a canvas.
+  function cameraProgress(x, curve) {
+    if (!curve || x <= 0 || x >= 1) return x;
+    const [x1, x2] = curve;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 18; i++) {
+      const t = (lo + hi) / 2, u = 1 - t;
+      if (t * (3 * u * (u * x1 + t * x2) + t * t) < x) lo = t;
+      else hi = t;
+    }
+    const t = (lo + hi) / 2;
+    return t * t * (3 - 2 * t);
+  }
+
+  // Safari can expose a strip of the static poster when a moving, tiled
+  // image crosses the screen edge. Keep the surface stationary and opaque,
+  // and draw the entire visible crop in one pass, without clearing it first.
+  function phoneBoard(scene, canvas, path) {
+    const context = canvas.getContext("2d", {alpha: false});
+    if (!context) throw new Error("No canvas for the Insta360 cover");
+    const poster = scene.cover.querySelector("img.cover-photo");
+    let image = poster;
+    // Motion may be enabled after the portrait-only static image loaded.
+    if (image?.src !== new URL(scene.cover.dataset.full, document.baseURI).href) {
+      image = new Image();
+      image.fetchPriority = "high";
+      image.srcset = scene.cover.dataset.board;
+      image.src = scene.cover.dataset.full;
+    }
+    scene.images = [image];
+    scene.poster = poster;
+    scene.tracks.push([canvas, []]);
+    let frames, cropWidth, cropHeight, hold, request, lost = false;
+
+    function paint() {
+      if (scene !== active || lost) return;
+      const time = scene.animations[0].currentTime % scene.duration / scene.duration;
+      const i = frames.findIndex(frame => frame.offset > time);
+      const a = frames[i - 1], b = frames[i];
+      // The short hold before each push needs only one draw.
+      if (a !== hold) {
+        const t = cameraProgress((time - a.offset) / (b.offset - a.offset), a.curve);
+        const zoom = a.zoom + (b.zoom - a.zoom) * t;
+        const w = cropWidth / zoom, h = cropHeight / zoom;
+        const x = image.naturalWidth * (.5 - (a.x + (b.x - a.x) * t) / zoom) - w / 2;
+        const y = image.naturalHeight * (.5 - (a.y + (b.y - a.y) * t) / zoom) - h / 2;
+        context.drawImage(image, x, y, w, h, 0, 0, canvas.width, canvas.height);
+        hold = a.x === b.x && a.y === b.y && a.zoom === b.zoom ? a : null;
+      }
+      if (scene.playing && !document.hidden) request = requestAnimationFrame(paint);
+    }
+
+    function resize() {
+      cancelAnimationFrame(request);
+      if (scene !== active || !scene.duration || lost) return;
+      const width = canvas.clientWidth, height = canvas.clientHeight;
+      if (!width || !height) return;
+      // Keep the full 3× phone image and bound the backing store on larger screens.
+      const density = Math.min(devicePixelRatio, Math.sqrt(3600000 / (width * height)));
+      const w = Math.round(width * density), h = Math.round(height * density);
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      cropWidth = width / scale;
+      cropHeight = height / scale;
+      frames = path();
+      paint();
+    }
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    scene.sync = scene.reframe = resize;
+    canvas.addEventListener("contextlost", () => {
+      if (scene !== active) return;
+      lost = true;
+      cancelAnimationFrame(request);
+      canvas.style.visibility = "hidden";
+      if (poster) poster.style.visibility = "";
+    });
+    canvas.addEventListener("contextrestored", () => {
+      if (scene !== active) return;
+      lost = false;
+      resize();
+      canvas.style.visibility = "";
+      if (poster) poster.style.visibility = "hidden";
+    });
+    scene.dispose = () => {
+      cancelAnimationFrame(request);
+      observer.disconnect();
+      canvas.width = 0;
+    };
+  }
+
   function focusBoard(scene, sheet, phone) {
     // Aim at the detail within each print. In portrait the long board is
     // already tightly cropped. Pan further and zoom less to keep the subject.
@@ -65,8 +161,7 @@
     const tall = [[1345, 468, 1.32], [958, 724, 1.56], [381, 428, 1.39]];
     scene.steps = wide.length;
     scene.interval = 3100;
-    const push = "cubic-bezier(.6,0,.19,1)";
-    const pull = "cubic-bezier(.65,0,.24,1)";
+    const push = [.6, .19], pull = [.65, .24];
     const stage = sheet.parentElement;
     function path() {
       const [shots, pan] = portrait.matches ? [tall, .85] : [wide, .48];
@@ -77,15 +172,17 @@
       const scale = Math.max(width / 1920, height / 984);
       function offset(delta, zoom, span, viewport) {
         const target = delta * zoom;
-        if (!phone || !scale) return target * 100 / span;
+        if (!phone || !scale) return target / span;
         const limit = Math.max(0, (span * zoom - (viewport + 2) / scale) / 2);
-        return Math.max(-limit, Math.min(limit, target)) * 100 / span;
+        return Math.max(-limit, Math.min(limit, target)) / span;
       }
-      function camera(beat, x, y, zoom, easing = glide) {
+      function camera(beat, x, y, zoom, curve = travel) {
         const tx = offset(960 - x, zoom, 1920, width);
         const ty = offset(492 - y, zoom, 984, height);
-        frames.push({offset: beat / scene.steps, easing,
-          transform: `translate3d(${tx}%, ${ty}%, 0) scale(${zoom})`});
+        const at = beat / scene.steps;
+        frames.push(phone ? {offset: at, x: tx, y: ty, zoom, curve} :
+          {offset: at, easing: easingCSS(curve),
+            transform: `translate3d(${tx * 100}%, ${ty * 100}%, 0) scale(${zoom})`});
       }
       camera(0, 960, 492, 1);
       shots.forEach(([x, y, zoom], i) => {
@@ -94,30 +191,23 @@
         // Pan in the wide shot, push in, coast, then pull back before moving on.
         camera(i + .19, wideX, wideY, 1.08);
         camera(i + .24, wideX, wideY, 1.08, push);
-        camera(i + .38, x, y, zoom, "linear");
+        camera(i + .38, x, y, zoom, null);
         camera(i + .72, x, y, zoom * 1.035, pull);
         camera(i + .86, wideX, wideY, 1.08);
       });
       camera(scene.steps, 960, 492, 1);
       return frames;
     }
+    if (phone) return phoneBoard(scene, sheet, path);
     scene.tracks.push([sheet, path]);
-    if (phone) {
-      // Reframe on rotation, without restarting the clock. The phone keeps
-      // one fixed exposure throughout all three pushes and pulls.
-      const resize = new ResizeObserver(() => scene.reframe?.());
-      resize.observe(stage);
-      scene.dispose = () => resize.disconnect();
-      return;
-    }
     // A single lens falloff can move the eye to the subject without a
     // second full-size composited layer on every print.
     const focus = element(sheet.parentNode, "focus-falloff");
     const tones = [{opacity: 0, offset: 0}];
     for (let i = 0; i < scene.steps; i++) {
       const at = t => (i + t) / scene.steps;
-      tones.push({offset: at(.24), opacity: 0, easing: push},
-        {offset: at(.38), opacity: 1}, {offset: at(.72), opacity: 1, easing: pull},
+      tones.push({offset: at(.24), opacity: 0, easing: easingCSS(push)},
+        {offset: at(.38), opacity: 1}, {offset: at(.72), opacity: 1, easing: easingCSS(pull)},
         {offset: at(.86), opacity: 0});
     }
     // Hold the wide shot clear. An implicit last keyframe would fade back
@@ -129,13 +219,8 @@
   function insta360(scene) {
     const stage = scene.layer(scene.cover, "motion-art motion-planes");
     const phone = document.documentElement.classList.contains("is-phone");
-    // Animate the decoded image itself on mobile. Scaling a much larger
-    // container around it can expose unfinished tiles during a fast pan.
-    const sheet = element(stage, "sheet", phone ? "img" : "div");
-    if (phone) {
-      sheet.srcset = scene.cover.dataset.board;
-      sheet.src = scene.cover.dataset.full;
-    } else {
+    const sheet = phone ? element(stage, "board-frame", "canvas") : element(stage, "sheet");
+    if (!phone) {
       for (const [name, x, y, w] of planes) {
         const h = name === "requests" ? 586.571 : w;
         const panel = element(sheet, "panel " + name);
