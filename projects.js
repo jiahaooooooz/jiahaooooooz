@@ -615,12 +615,22 @@ const projects = (() => {
     if (!phone && active.cover) trackCoverToast(active.cover, events.signal);
     const updateToast = trackScrollToast(body, { phone, signal: events.signal });
     const combined = !phone && parts.length ? combineIndexes(parts) : null;
+    const stops = combined && !standalone && !root.dataset.coverPreview && !root.dataset.preview
+      ? parts.flatMap(part => part.items.map(item => ({ part, item }))) : [];
+    // Leave the final topic free unless it is also the entrance to the work.
+    if (stops.length > 1) stops.pop();
     let activeItem;
     let slide;
     let animation = 0;
     let lastY;
     let atJumpTarget = false;
     let returningToCover = false;
+    const gestureGap = 90;
+    let restTimer;
+    let aligning = false;
+    let wheel;
+    let pixelScale = 1;
+    let tail = 0;
 
     function readingPart(threshold) {
       // Treat the chapter rule just like every other rule in the right column.
@@ -667,6 +677,89 @@ const projects = (() => {
       moveMarker(item.button, from, part.items.includes(previous) ? 340 : 420);
     }
 
+    // Only aim at headings ahead of the reader. Once past one, never reverse
+    // the page to recover it, even if the browser already applied the input.
+    function stopAhead(direction, step = 0) {
+      const inset = parseFloat(getComputedStyle(stops[0].item.topic).scrollMarginTop);
+      for (const stop of stops) {
+        const offset = stop.item.topic.getBoundingClientRect().top - inset;
+        if (offset > step + 96) break;
+        const distance = direction * offset;
+        const range = stop === stops[0] ? 96 : 48;
+        if (distance < 1 || Math.abs(distance - step) > range) continue;
+        if (position() + offset <= port.scrollHeight - port.clientHeight + 1) {
+          return { ...stop, distance, range };
+        }
+      }
+    }
+
+    // Let the browser handle the whole swipe except for its last few steps.
+    // Ease into a nearby heading at the incoming speed instead of crossing it.
+    function approachHeading(event) {
+      if (animation && !aligning) return;
+      const inner = event.target.closest?.(".part-menu, .ks-flagship, .glass-controls");
+      if (!event.cancelable || event.defaultPrevented || reducedMotion.matches ||
+          event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+          (inner && inner.scrollHeight > inner.clientHeight)) {
+        cancelAlignment();
+        return;
+      }
+      const y = position();
+      const elapsed = event.timeStamp - (wheel?.time ?? -Infinity);
+      const continuing = elapsed < gestureGap && wheel.delta * event.deltaY > 0;
+      // Some scaled viewports report a smaller wheel delta than the actual
+      // scroll. Learn the units from a native step, never from our own glide.
+      if (continuing && wheel.native && !event.deltaMode && Math.abs(wheel.delta) >= 3) {
+        const moved = y - wheel.y;
+        if (Math.abs(moved - wheel.delta) < 1) pixelScale = 1;
+        else if (Math.abs(moved - wheel.delta * devicePixelRatio) < 1) pixelScale = devicePixelRatio;
+      }
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? port.clientHeight : pixelScale;
+      const delta = event.deltaY * unit;
+      const amount = Math.abs(delta);
+      const previous = Math.abs(wheel?.delta ?? 0) * unit;
+      const accelerating = continuing && amount > previous + 1;
+      wheel = { time: event.timeStamp, y, delta: event.deltaY, native: true };
+
+      // Only absorb the diminishing tail of the same gesture, within the
+      // original catch distance. A reversal or renewed push takes over now.
+      if (continuing && !accelerating && amount <= tail) {
+        tail -= amount;
+        wheel.native = false;
+        event.preventDefault();
+        return;
+      }
+      const pushingThrough = continuing && (aligning || tail > 0);
+      cancelAlignment();
+      if (pushingThrough || accelerating) return;
+      const stop = stopAhead(Math.sign(delta), amount);
+      if (!stop) return;
+      const { part, item, distance, range } = stop;
+      const notch = event.deltaMode !== 0 || (continuing && amount >= 80 && amount === previous);
+      // Project a few more steps of momentum. Skip fast swipes, and avoid
+      // pulling a slow reader forward from the far edge of the zone.
+      if (!notch && continuing && amount * 3.5 > distance + range) return;
+      if (distance * 3 < amount || distance > amount * 6 || (!continuing && amount < distance)) return;
+      event.preventDefault();
+      wheel.native = false;
+      tail = notch ? 0 : distance + range - amount;
+      // A cubic ease-out starts at 3 × distance / duration.
+      const interval = continuing ? Math.min(34, Math.max(8, elapsed)) : 24;
+      const duration = Math.min(270, Math.max(125, distance * .32, 3 * distance * interval / amount));
+      goTo(part, item, duration);
+    }
+
+    function cancelAlignment() {
+      clearTimeout(restTimer);
+      tail = 0;
+      if (!aligning) return;
+      cancelAnimationFrame(animation);
+      animation = 0;
+      aligning = false;
+      sections?.resume();
+      followScroll();
+    }
+
     function followScroll(event, clickedPart) {
       updateToast?.();
       // A click selects its destination directly, bypassing intervening rules.
@@ -678,9 +771,24 @@ const projects = (() => {
         lastTopic.classList.remove("is-jump-target");
       }
       const scrollingUp = event?.type === "scroll" && y < lastY;
-      if (event?.type === "scroll") returningToCover = scrollingUp;
+      if (event?.type === "scroll") {
+        returningToCover = scrollingUp;
+        if (stops.length && !reducedMotion.matches) {
+          // Keyboard scrolling and non-cancellable gestures can finish a
+          // little short. Complete only the remaining forward travel.
+          clearTimeout(restTimer);
+          restTimer = setTimeout(() => {
+            if (animation || reducedMotion.matches || document.hidden || y !== position() || y <= 0 || atBottom()) return;
+            const stop = stopAhead(scrollingUp ? -1 : 1);
+            if (stop) goTo(stop.part, stop.item, 180);
+          }, gestureGap);
+        }
+      }
       lastY = y;
       atJumpTarget = Boolean(clickedPart);
+      // Desktop shares a single marker. A short final chapter can never reach
+      // the normal threshold, so keep the selected row until the next scroll.
+      if (clickedPart && !phone) return;
       const viewportHeight = window.visualViewport?.height || innerHeight;
       // On tall desktops the last divider may never reach the one-third mark.
       // At the end of the work, include all remaining visible topics.
@@ -702,20 +810,26 @@ const projects = (() => {
       }
     }
 
-    function goTo(part, item) {
+    function goTo(part, item, glide = 0) {
+      clearTimeout(restTimer);
+      aligning = Boolean(glide);
       cancelAnimationFrame(animation);
       const last = item.topic === lastTopic;
       if (phone && last) lastTopic.classList.add("is-jump-target");
-      prepareSection(part.section);
-      sections?.warmTopic(item.topic);
+      if (!glide) {
+        tail = 0;
+        prepareSection(part.section);
+        sections?.warmTopic(item.topic);
+      }
       select(part, item, true);
 
       function finish() {
         animation = 0;
+        aligning = false;
         sections?.resume();
-        // Keep the clicked row selected while synchronizing the other indexes.
+        // Keep the destination selected while synchronizing the phone indexes.
         followScroll(null, part);
-        item.topic.querySelector("iframe")?.focus({ preventScroll: true });
+        if (!glide) item.topic.querySelector("iframe")?.focus({ preventScroll: true });
       }
 
       // At the desktop footer only the marker needs to move back up one row.
@@ -733,19 +847,22 @@ const projects = (() => {
         return !phone && last ? Math.min(top, port.scrollHeight - port.clientHeight) : top;
       }
       const distance = destination() - start;
-      const duration = Math.min(600, 260 + Math.abs(distance) * 0.16);
+      const duration = glide || Math.min(600, 260 + Math.abs(distance) * 0.16);
       const began = performance.now();
       let previous = start;
       function step(now) {
         animation = 0;
         // Yield immediately if a wheel, touch, keyboard or scrollbar takes over.
         if (Math.abs(position() - previous) > 1) {
+          aligning = false;
           sections?.resume();
           followScroll();
           return;
         }
         const t = reducedMotion.matches ? 1 : Math.min(1, Math.max(0, (now - began) / duration));
-        scroller.scrollTo(0, start + (destination() - start) * (1 - Math.pow(1 - t, 3)));
+        const next = start + (destination() - start) * (1 - Math.pow(1 - t, 3));
+        // A late font or image can shift a heading behind the moving page.
+        if (!glide || (next - previous) * distance >= 0) scroller.scrollTo(0, next);
         previous = position();
         if (t < 1) animation = requestAnimationFrame(step);
         else finish();
@@ -754,6 +871,13 @@ const projects = (() => {
     }
 
     watchShotZoom(body, scroller, events.signal);
+    if (stops.length) {
+      const options = { passive: true, signal: events.signal };
+      window.addEventListener("wheel", approachHeading, { passive: false, signal: events.signal });
+      for (const type of ["pointerdown", "keydown", "resize", "blur"]) {
+        window.addEventListener(type, cancelAlignment, options);
+      }
+    }
     if (isIphone && !body.hasAttribute("data-route")) {
       // A downward swipe can finish with a sliver of white paper visible only
       // through the toolbar. Finish that last bit after the gesture ends.
@@ -782,6 +906,7 @@ const projects = (() => {
     });
     followScroll();
     function disconnect() {
+      clearTimeout(restTimer);
       events.abort();
       nextWork?.disconnect();
       resize?.disconnect();
