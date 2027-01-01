@@ -34,7 +34,9 @@ const projects = (() => {
     const nodes = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     while (nodes.nextNode()) {
       const { parentElement, data } = nodes.currentNode;
-      if (!data.trim()) continue;
+      // Local-first product specimens choose their own font. Let CSS request
+      // the fallback only if the system face really lacks these glyphs.
+      if (!data.trim() || parentElement.closest("[data-local-type]")) continue;
       const heading = parentElement.closest("h1, h2, h3, strong, button, .next-work");
       (heading ? headings : copy).push(data);
     }
@@ -56,8 +58,6 @@ const projects = (() => {
   function retryImage(img) {
     if (img.dataset.fallback) {
       // Keep the measured width and pixel density when reverting to WebP.
-      // If this candidate also fails, fall back to the original JPG once.
-      img.addEventListener("error", () => retryImage(img), { once: true });
       img.srcset = img.dataset.fallback;
       delete img.dataset.fallback;
       return true;
@@ -74,16 +74,33 @@ const projects = (() => {
     return true;
   }
 
+  // A body image can retry on error. A cover must await the final candidate
+  // so it only removes the small preview once the replacement is ready.
+  function retryOnError({ currentTarget: img }) {
+    if (img.dataset.fallback) img.addEventListener("error", retryOnError, { once: true });
+    retryImage(img);
+  }
+
+  async function decodeCandidates(img) {
+    let retries = img.dataset.fallback ? 2 : 1;
+    for (;;) {
+      try {
+        await img.decode();
+        return;
+      } catch (error) {
+        if (img.naturalWidth) return;
+        // A resize may already have started a different candidate.
+        if (retries === 0 || (img.complete && !retryImage(img))) throw error;
+        retries--;
+      }
+    }
+  }
+
   // Static covers and their players may both be waiting for the same image.
   const decoding = new WeakMap();
   function decodeImage(img) {
     if (decoding.has(img)) return decoding.get(img);
-    const job = img.decode().catch(async error => {
-      if (img.naturalWidth) return;
-      // A resize may already have started a different candidate.
-      if (img.complete && !retryImage(img)) throw error;
-      await img.decode();
-    }).finally(() => decoding.delete(img));
+    const job = decodeCandidates(img).finally(() => decoding.delete(img));
     decoding.set(img, job);
     return job;
   }
@@ -209,6 +226,9 @@ const projects = (() => {
       // The glass renderer has no photo layers competing with the type.
       if (!view.artwork?.classList.contains("glass-art")) prioritizeMotion(view);
       loadCoverMotion();
+      // A directory visit can begin the largest desktop layer before the
+      // player finishes loading. Mobile already requests its single board.
+      if (view.layered) preloadAsset(instaLayer, "image", "image/avif");
       const src = cover.dataset.motionScript || cover.dataset.motionPreload;
       if (src) preloadAsset(src, "script");
     }
@@ -241,8 +261,12 @@ const projects = (() => {
   const lazySource = "[data-srcset], [data-poster], [data-src]";
   // Story grids switch column counts at container breakpoints. Measure the
   // actual slot before setting srcset so the browser can account for DPR.
-  function sizeShot(img, width) {
-    const size = Math.ceil(width) + "px";
+  function sizeShot(img, width, zoom = 1) {
+    // A crop of an already decoded 2x print needn't request a whole 3x
+    // sheet at reading size. Pinch zoom still gets the full resolution.
+    const density = Number(img.dataset.maxDpr) || devicePixelRatio;
+    const scale = zoom > 1 ? zoom : Math.min(1, density / devicePixelRatio);
+    const size = Math.ceil(width * scale) + "px";
     if (width > 0 && img.sizes !== size) img.sizes = size;
   }
   const shotSizes = new ResizeObserver(entries => {
@@ -264,7 +288,7 @@ const projects = (() => {
         for (const img of body.querySelectorAll("img.story-shot[srcset]")) {
           const r = img.getBoundingClientRect();
           if (r.bottom <= y || r.top >= y + height || r.right <= x || r.left >= x + width) continue;
-          if (r.width * scale > parseFloat(img.sizes)) sizeShot(img, r.width * scale);
+          if (r.width * scale > parseFloat(img.sizes)) sizeShot(img, r.width, scale);
         }
       }, 180);
     }
@@ -278,7 +302,7 @@ const projects = (() => {
     // Load the sources of a picture or video together with its visible element.
     for (const media of [element, ...element.querySelectorAll(lazySource)]) {
       if (media.matches("img") && !media.closest(".project-cover")) {
-        media.addEventListener("error", () => retryImage(media), { once: true });
+        media.addEventListener("error", retryOnError, { once: true });
       }
       if (media.matches("img.story-shot[data-srcset]") && /\d+w\s*(,|$)/.test(media.dataset.srcset)) {
         sizeShot(media, media.getBoundingClientRect().width);
@@ -299,7 +323,8 @@ const projects = (() => {
     // Prepare its icon with the chapter, before the heading sticks.
     const icon = section.querySelector(".action-toast:not([data-completed]) img[data-icon]");
     if (icon) {
-      icon.addEventListener("error", () => retryImage(icon), { once: true });
+      icon.addEventListener("error", retryOnError, { once: true });
+      icon.fetchPriority = "high";
       icon.src = icon.dataset.icon;
       delete icon.dataset.icon;
     }
@@ -340,19 +365,26 @@ const projects = (() => {
     // top-level root clips the margin at the edge of the preview iframe.
     const observer = new IntersectionObserver(entries => {
       if (body.hidden) return;
+      const chapters = [];
       for (const entry of entries) {
         const target = entry.target;
         if (target.parentElement === body) {
           if (entry.isIntersecting) {
             observer.unobserve(target);
-            prepareSection(target);
+            chapters.push(target);
           }
         } else if (media.has(target)) {
-          if (entry.isIntersecting) nearby.add(target);
-          else nearby.delete(target);
+          if (entry.isIntersecting) {
+            const { top, bottom } = entry.boundingClientRect;
+            if (target.matches("img.story-shot") && bottom > 0 && top < innerHeight) {
+              target.fetchPriority = "high";
+            }
+            nearby.add(target);
+          } else nearby.delete(target);
         }
       }
       resume();
+      chapters.forEach(prepareSection);
     }, { root: isIphone ? body : document, rootMargin: Math.min(800, Math.round(innerHeight * .8)) + "px 0px" });
     // A cover can loop for a long time without the reader entering the article.
     // Start looking ahead on scroll intent, including keyboard and touch.
@@ -387,7 +419,9 @@ const projects = (() => {
       start();
       const limit = topic.getBoundingClientRect().top + innerHeight + 300;
       for (const element of media) {
-        if (topic.contains(element) && element.getBoundingClientRect().top < limit) load(element);
+        if (!topic.contains(element)) continue;
+        const box = element.getBoundingClientRect();
+        if (box.width && box.top < limit) load(element);
       }
     }
     function disconnect() {

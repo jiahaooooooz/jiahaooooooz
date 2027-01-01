@@ -3,12 +3,16 @@
   const demo = flow.querySelector(".ks-flagship");
   // Reuse the decoded 2x/3x artwork selected by the cover. The complete
   // export below it retains the bottom of the last card and the safe area.
-  const print = document.querySelector("#kuaishou-cover .ks-scroll img");
-  function sharePrint() {
-    if (print.naturalWidth) flow.style.setProperty("--ks-print", `url("${print.currentSrc}")`);
+  function sharePrint(selector, variable) {
+    const img = document.querySelector("#kuaishou-cover .ks-stage:not(.first-frame) " + selector);
+    function share() {
+      if (img.naturalWidth) flow.style.setProperty(variable, `url("${img.currentSrc}")`);
+    }
+    img.addEventListener("load", share);
+    share();
   }
-  print.addEventListener("load", sharePrint);
-  sharePrint();
+  sharePrint(".ks-scroll img", "--ks-print");
+  sharePrint(".ks-product", "--ks-product");
 
   // The centre of the original nameplate meets the 56pt compact bar at 38pt.
   function pinTitle() {

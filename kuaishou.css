@@ -274,6 +274,12 @@
 .ks-snapshot, .ks-snapshot img, .ks-map, .ks-map img, .ks-photos img { width: 100%; }
 .ks-snapshot { position: relative; min-height: 0; }
 .ks-snapshot, .ks-product-page img, .ks-detail-top img { aspect-ratio: 414 / 896; }
+/* The same artwork is already visible on the cover. Keep it in place while
+   a different screen density or a zoomed-in view fetches another size. */
+.ks-product-page img, .ks-detail-top img {
+  background: var(--ks-product, none) center / 100% 100% no-repeat;
+  color: transparent;
+}
 /* Continue the panel colours underneath the cropped export's top edge. */
 .ks-flagship, .ks-long-page {
   background: linear-gradient(90deg, #2d2411, #392e19 25%, #261e0e 50%, #1d160a)
@@ -361,11 +367,16 @@
 .ks-note .topic-block { gap: 0; }
 .ks-excerpt { position: relative; overflow: hidden; aspect-ratio: 414 / var(--height); }
 .ks-note-mast .ks-excerpt { border-radius: 4.83% 4.83% 0 0 / 17.54% 17.54% 0 0; }
-.ks-excerpt .story-shot {
+.ks-note:not(.ks-note-policies) .ks-excerpt::before, .ks-excerpt .story-shot {
   position: absolute;
   top: 0;
+  width: 100%;
   aspect-ratio: 414 / var(--sheet, 1168);
   transform: translateY(calc(-100% * var(--start) / var(--sheet, 1168)));
+}
+.ks-note:not(.ks-note-policies) .ks-excerpt::before {
+  content: "";
+  background: var(--ks-print, none) center / 100% 100% no-repeat;
 }
 /* Crop in the gaps between modules. The last card extends past the cover
    sheet, so its excerpt comes from the complete 414 × 1263 panel. */
