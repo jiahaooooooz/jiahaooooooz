@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>像素 3D 编辑器</title>
+  <link rel="stylesheet" href="style.css?v=ede5b668">
+  <link rel="stylesheet" href="palette.css?v=59dc96ae">
+</head>
+<body>
+  <main class="workspace" aria-label="像素编辑器">
+    <div id="stage" class="stage">
+      <div class="studio">
+        <div class="tools bar" role="group" aria-label="绘图工具">
+          <div class="cluster" id="tools">
+            <button data-tool="brush" aria-label="画笔" aria-pressed="true">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8.27 8.13 6.31 6.4l6.17-6.06a1.12 1.12 0 0 1 1.61 1.55L8.27 8.13Zm-.85.61c1.97 1.94.3 5.39-1.94 5.94-1.53.39-3.31.17-4.48-.31-.52-.21-.43-.78-.02-1.04 1.1-.67 1.02-2.1 1.58-3.32.84-2.02 3.2-2.94 4.86-1.27Z"/></svg>
+            </button>
+            <button data-tool="eraser" aria-label="橡皮擦" aria-pressed="false">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="m8.66 1.9-7.3 7.29a1.4 1.4 0 0 0 0 1.98l3.09 3.09c.32.33.68.48 1.18.48h8.22a.87.87 0 1 0 0-1.74H9.34l5.23-5.23a1.4 1.4 0 0 0 0-1.98L10.65 1.9a1.4 1.4 0 0 0-1.99 0Z"/></svg>
+            </button>
+            <button data-tool="fill" aria-label="填充" aria-pressed="false">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M6.5 2.2c.47-.47 1.06-.47 1.52 0l5.12 5.13a.95.95 0 0 1 0 1.35L8.39 13.4a2.75 2.75 0 0 1-3.9 0l-3.05-3.05a2.72 2.72 0 0 1 0-3.84L6.5 2.2Zm7.7 8.64c-.65.92-1.3 1.67-1.3 2.38a1.33 1.33 0 0 0 2.66 0c0-.7-.65-1.46-1.36-2.38Z"/></svg>
+            </button>
+          </div>
+          <i class="divider"></i>
+          <div class="cluster">
+            <button id="undo" aria-label="撤销" disabled>
+              <svg viewBox="0 0 16 16"><path d="M5.6 2.9 2.7 5.8l2.9 2.9M3 5.8h7.12a3.8 3.8 0 0 1 0 7.6H8.3"/></svg>
+            </button>
+            <button id="redo" aria-label="重做" disabled>
+              <svg viewBox="0 0 16 16"><path d="m10.4 2.9 2.9 2.9-2.9 2.9M13 5.8H5.88a3.8 3.8 0 0 0 0 7.6H7.7"/></svg>
+            </button>
+            <button id="clear" aria-label="清空画布" disabled>
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.49 1.13c.42-.36 1.1-.39 2.51-.39 1.42 0 2.09.03 2.51.39.38.31.56.88.85 1.88h2.58a.85.85 0 0 1 0 1.7H2.06a.85.85 0 1 1 0-1.7h2.58c.29-1 .47-1.57.85-1.88Zm.92 1.88h3.18l-.2-.68H6.61l-.2.68ZM2.73 6.38a.67.67 0 0 1 .67-.73h9.2a.67.67 0 0 1 .67.73l-.64 6.83c-.12 1.34-.81 2.05-2.17 2.05H5.54c-1.36 0-2.05-.71-2.17-2.05l-.64-6.83Z" fill-rule="evenodd"/></svg>
+            </button>
+          </div>
+          <i class="divider"></i>
+          <div class="picker">
+            <button id="size" aria-label="画布尺寸" aria-expanded="false" aria-controls="sizes">
+              <span>16 × 16</span><svg viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.4 3.5-3.4"/></svg>
+            </button>
+            <div class="menu popup" id="sizes" role="group" aria-label="选择尺寸" hidden></div>
+          </div>
+        </div>
+
+        <div class="board">
+          <canvas id="grid" tabindex="0" aria-label="像素画布" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Space Enter"></canvas>
+          <canvas id="model" tabindex="0" aria-label="3D 模型，拖动或按方向键旋转，滚轮缩放，双击复位，按 0 查看正面" aria-keyshortcuts="0 ArrowUp ArrowDown ArrowLeft ArrowRight Escape" hidden></canvas>
+        </div>
+
+        <div class="palette bar bottom-bar" aria-label="调色板" role="group">
+          <div class="colors-row">
+            <div id="presets" class="swatches" role="group" aria-label="预设颜色"></div>
+            <i class="divider"></i>
+            <div id="custom" class="swatches" role="group" aria-label="自定义颜色"></div>
+          </div>
+          <i class="divider"></i>
+          <button id="make" class="primary" aria-keyshortcuts="Enter" disabled>生成 3D 模型</button>
+        </div>
+
+        <div class="model-bar bar bottom-bar" role="group" aria-label="模型工具" hidden>
+          <div class="model-options">
+            <span class="turn-hint">拖动即可旋转</span>
+            <i class="divider"></i>
+            <button id="reset" title="恢复初始视角，聚焦模型后按 0 查看正面">重置视图</button>
+            <div class="picker">
+              <button id="thickness" aria-expanded="false" aria-controls="thicknesses">厚度</button>
+              <div class="menu popup" id="thicknesses" role="group" aria-label="选择厚度" hidden></div>
+            </div>
+            <button id="export" aria-expanded="false" aria-controls="formats">导出</button>
+          </div>
+          <i class="divider"></i>
+          <button id="back" class="primary" aria-keyshortcuts="Escape">编辑像素</button>
+          <div class="menu popup" id="formats" role="group" aria-label="导出格式" hidden>
+            <button data-format="glb">GLB<span>保留光影和颜色</span></button>
+            <button data-format="obj">OBJ<span>需支持顶点色</span></button>
+            <button data-format="stl">STL<span>仅几何体，适合打印</span></button>
+            <button data-format="png">PNG<span>透明背景 · 1920 × 1920</span></button>
+          </div>
+        </div>
+      </div>
+
+      <form id="colors" class="popup" role="dialog" aria-label="自定义颜色" hidden>
+        <div id="saturation" tabindex="0" aria-label="饱和度和亮度"><i></i></div>
+        <input id="hue" type="range" aria-label="色相" min="0" max="360">
+        <div class="color-row">
+          <i id="preview"></i>
+          <label>#<input id="hex" aria-label="十六进制颜色值" maxlength="7" spellcheck="false" autocomplete="off" required pattern="#?([0-9a-fA-F]{6}|[0-9a-fA-F]{3})"></label>
+        </div>
+      </form>
+    </div>
+    <div class="examples" aria-label="示例图案" role="group"></div>
+  </main>
+  <div id="status" role="status" class="sr-only"></div>
+  <script src="examples.js?v=5817d457"></script>
+  <script src="volume.js?v=b8bd5980"></script>
+  <script src="export.js?v=0be2c41b"></script>
+  <script src="renderer.js?v=68bc4793"></script>
+  <script src="model.js?v=6d9f136e"></script>
+  <script src="palette.js?v=b7f6084d"></script>
+  <script src="editor.js?v=676e9282"></script>
+</body>
+</html>

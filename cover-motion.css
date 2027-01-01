@@ -1,0 +1,178 @@
+/* The original cover stays visible until the moving layers have decoded.
+   All layers share the site's tint and stay behind the content. */
+.motion-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.motion-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.motion-art .sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+/* Kuaishou. All three moving details are registered to the Figma layers. */
+.ks-pinned, .ks-entry, .ks-seal, :is(.ks-entry, .ks-seal) i {
+  position: absolute;
+  overflow: hidden;
+}
+.ks-pinned { inset: 0 0 auto; height: calc(100% * 56 / 674); }
+.ks-entry {
+  inset: calc(100% * 689 / 896) 3.865% auto;
+  height: calc(100% * 30 / 896);
+  border-radius: 1% / 13%;
+}
+.ks-entry i:first-child, .ks-seal i {
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, #fff3d04d 50%, transparent 70%);
+}
+.ks-entry i:last-child {
+  right: 3%;
+  top: 50%;
+  width: 8%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: #fff5da;
+}
+.ks-seal {
+  top: calc(100% * 123 / 1168);
+  left: calc(100% * 283.68 / 414);
+  width: calc(100% * 107 / 414);
+  height: calc(100% * 122 / 1168);
+  rotate: 15deg;
+  mask: url("assets/kuaishou/seal.svg?v=362558fa") center / contain no-repeat;
+}
+.ks-seal i {
+  background: linear-gradient(105deg, transparent 24%, #fff8 43%, white 52%, transparent 73%);
+}
+
+/* Figma 204:5427. The same centered, cover-sized 1920 × 984 plane as the
+   still, with independent artwork inside each projected frame. */
+.motion-planes { background: #595959; }
+.motion-planes .sheet {
+  width: max(100cqw, 100cqh * 1920 / 984);
+  aspect-ratio: 1920 / 984;
+  container-type: inline-size;
+}
+.motion-planes .panel { position: absolute; }
+.motion-planes .focus-falloff, .motion-planes::after {
+  position: absolute;
+  inset: 0;
+}
+.motion-planes .focus-falloff {
+  background: radial-gradient(ellipse 66% 67% at 52% 45%, transparent 38%, #0005);
+}
+.motion-planes::after {
+  content: "";
+  background: radial-gradient(ellipse 660px 545px at left bottom, #0009, transparent);
+}
+.motion-planes .print {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: matrix(.83205, -.5547, .83014, .557557, 0, 0);
+  box-shadow: 4.79167cqw 0 1.66667cqw #0006;
+}
+.motion-planes .devices img { position: absolute; left: -76.6%; top: -8.96%; width: 233.55%; height: 108.96%; }
+
+/* The original bezels, status bars and bottom tabs stay in place.
+   The entire phone composition turns together in the portrait layout. */
+.motion-phones .sheet {
+  width: max(100cqw, 100cqh * 1824 / 984);
+  aspect-ratio: 1824 / 984;
+}
+.motion-phones .strip { position: absolute; }
+.swipe-screen {
+  position: absolute;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12.09% / 5.58%;
+  container-type: inline-size;
+  background:
+    linear-gradient(white, white) 50% 9% / 22% 20% no-repeat,
+    linear-gradient(transparent 10.35%, white 10.35% 90.75%, transparent 90.75%);
+}
+.swipe-window {
+  --corner: calc(100cqw * 20 / 430);
+  position: absolute;
+  inset: 0;
+}
+/* Let tilted corners clear the header on sideways throws. Vertical
+   swipes pass behind the two fixed bars through a rounded aperture. */
+.swipe-window.vertical {
+  clip-path: inset(calc(100% * 107 / 932) calc(100% * 7 / 430) calc(100% * 130.5 / 932) round var(--corner));
+}
+.swipe-card, .swipe-shade, .swipe-action { position: absolute; }
+.swipe-card {
+  border-radius: var(--corner);
+  clip-path: inset(0 round var(--corner));
+  overflow: hidden;
+}
+.swipe-shade {
+  inset: 0 0 auto;
+  height: calc(100cqw * 62 / 430);
+  background: linear-gradient(transparent, white 65%);
+}
+.swipe-action {
+  z-index: 4;
+  width: calc(100% * 61 / 430);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transform-origin: center;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 .45cqw 1.5cqw #0002, 0 0 .4cqw #0001;
+}
+.swipe-action svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A local perspective per slot keeps the hinge through the middle of
+   each card. Both faces retain the original cover's 16px white edge. */
+.pixel-flips > .pixel-slot {
+  background: transparent;
+  border-color: transparent;
+  perspective: calc(var(--art-width) * .72 + 80px);
+}
+.flip-rotor {
+  position: absolute;
+  inset: calc(-1 * var(--card-edge));
+  transform-style: preserve-3d;
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  border: var(--card-edge) solid white;
+  background: #f4f4f4;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.flip-back { transform: rotateX(180deg); }
+.flip-face > :is(img, canvas) {
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 100%;
+  height: calc(100% * 440 / 720);
+  object-fit: contain;
+}
+.flip-back canvas { height: 55%; }
+@media (max-width: 540px) and (max-aspect-ratio: 3/4) {
+  /* The flat burger extends farther into the heading than its 3D print. */
+  .pixel-burger .flip-back canvas {
+    height: 50%;
+    translate: -50% calc(-50% - 16px);
+  }
+}

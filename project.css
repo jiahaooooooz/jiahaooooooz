@@ -1,0 +1,771 @@
+:root.is-work {
+  --work-viewport: 100vh;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+:root.is-work::-webkit-scrollbar { display: none; }
+.is-work :is(.project-cover, .detail) {
+  position: absolute;
+  inset: var(--media-top) 0 auto;
+  height: calc(var(--work-screen, var(--work-viewport)) - var(--media-top));
+  touch-action: pinch-zoom;
+}
+.is-work .detail {
+  --media-top: var(--header-height);
+  padding-inline: var(--left-margin) var(--right-margin);
+}
+#insta360-view {
+  --cover-preview: url("data:image/webp;base64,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");
+}
+.project-cover {
+  isolation: isolate;
+  background-image: var(--cover-preview, none);
+  background-color: #393939;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.project-content, .project-body {
+  font: 400 var(--body-size, 16px)/1.5 "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: -0.03em;
+}
+.project-content {
+  height: calc(var(--work-viewport) - var(--media-top));
+  padding: calc(var(--header-height) + var(--margin) - var(--media-top)) var(--right-margin)
+    max(var(--margin), env(safe-area-inset-bottom, 0px)) var(--left-margin);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--margin);
+  color: white;
+}
+.project-content > * { flex: none; }
+.project-content[data-type="pending"] { opacity: 0; }
+:is(.project-content, .project-body > *)[data-type="ready"] {
+  font-family: "Work MiSans", "PingFang SC", sans-serif;
+  font-weight: 330;
+  --heading-weight: 450;
+}
+
+/* Keep the preview in place behind the decoded photo, under one common mask. */
+.cover-photo, .project-cover::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cover-photo { z-index: -2; object-fit: cover; opacity: 0; }
+.cover-photo.is-ready, .cover-photo.first-frame { opacity: 1; }
+/* Size both compositions in the same space below the site navigation.
+   The backdrop still fills the scroll surface, including Safari's toolbar. */
+:is(#match-view, #tools-cover) {
+  container-type: size;
+  overflow: clip;
+  padding-bottom: var(--cover-inset, 0px);
+}
+.cover-frame, .pixel-cards {
+  inset: 50cqh auto auto 50%;
+  translate: -50% -50%;
+  --art-width: 100cqw;
+  --art-height: 100cqh;
+}
+/* Keep both compositions horizontal on tablets and tall desktop windows.
+   Use the whole viewport for the switch, including the phone header. */
+@media (max-width: 540px) and (max-aspect-ratio: 3/4) {
+  .cover-frame, .pixel-cards {
+    --art-width: 100cqh;
+    --art-height: 100cqw;
+    rotate: 90deg;
+  }
+  /* The match artwork's -55.785° gradient turns with the image. */
+  #match-view::before { --shade-angle: 34.215deg; --shade-inset: 0%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-photo { transition: opacity 160ms ease-out; }
+}
+.project-cover::before { content: ""; z-index: -1; background: #1a1a1a66; }
+
+.project-cover h1, .project-cover h2 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-weight: var(--heading-weight, 600);
+  letter-spacing: -0.03em;
+}
+.project-cover h1 { flex-wrap: wrap; gap: var(--margin); font-size: 20px; line-height: 1; outline: none; }
+.project-cover h1 span { max-width: 100%; overflow-wrap: anywhere; }
+.project-cover h1 span:first-child { min-inline-size: 0.6em; }
+.project-cover h2 { font-size: 16px; line-height: 1.5; }
+
+.project-intro {
+  width: min(100%, 400px);
+  display: grid;
+  gap: calc(2 * var(--margin));
+}
+.project-intro section { display: grid; gap: var(--margin); }
+.project-metrics {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: var(--margin);
+  margin: 0;
+}
+.project-metrics dt { white-space: nowrap; }
+/* Match the 79px label column at 16px, and let longer labels expand it. */
+#insta360-view .project-metrics dt { min-inline-size: calc(79em / 16); }
+.project-metrics dd { margin: 0; }
+.project-intro p { margin: 0; }
+.project-intro p, .part-content {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root.is-phone .project-intro { width: 100%; }
+.project-content.is-split .project-intro {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+}
+.project-content.is-compact { gap: 8px; line-height: 1.25; }
+
+/* Work 6, Figma 228:2899 and 228:2847. The PNG always fills the cover
+   height. Only the phone layout reserves space for the site header. */
+#kuaishou-cover {
+  overflow: clip;
+  background: linear-gradient(100deg, #f34805, #ff530c 42%, #ff9152);
+}
+:root:not(.is-phone) #kuaishou-cover::before { content: none; }
+/* Figma 276:14548 rotates the -55.785° fill clockwise by 90°. */
+.is-phone #kuaishou-cover::before {
+  background: linear-gradient(34.214736deg, rgb(0 0 0 / 50%) 0%, transparent 60%);
+}
+#kuaishou-cover::before, .ks-stage {
+  height: calc(100% - var(--cover-inset, 0px));
+}
+.ks-stage {
+  inset: 0 auto auto 50%;
+  width: auto;
+  aspect-ratio: 1080 / 1427;
+  translate: -50% 0;
+  overflow: clip;
+}
+.ks-device, .ks-device > img { position: absolute; inset: 0; }
+.ks-device img { display: block; width: 100%; height: 100%; }
+.ks-hand { clip-path: inset(49% 0 0); filter: url(#ks-skin); }
+/* Keep the reflected light clear of the translucent metal edge under the shell. */
+.ks-bounce {
+  clip-path: polygon(0 49%, 23.8% 49%, 23.8% 60.8%, 30% 61.7%, 30% 80.6%,
+    75.75% 80.6%, 75.75% 49%, 100% 49%, 100% 100%, 0 100%);
+  filter: url(#ks-bounce);
+}
+.ks-shell { clip-path: url(#ks-shell); }
+.ks-screen {
+  position: absolute;
+  /* Two pixels of bleed under the black inner rim hide the white placeholder. */
+  left: calc(100% * 276 / 1080);
+  top: calc(100% * 150 / 1427);
+  width: calc(100% * 526 / 1080);
+  height: calc(100% * 1122 / 1427);
+  clip-path: url(#ks-aperture);
+  overflow: hidden;
+  isolation: isolate;
+  /* Composite the moving layers together before antialiasing the aperture. */
+  will-change: opacity;
+  background: #131008;
+}
+.ks-screen::before {
+  /* Soft contact shadow just inside the three fingertips. */
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 6.05% 4.7% at -1.9% 72.28%, #210d0330 72%, transparent),
+    radial-gradient(ellipse 8.8% 5.75% at -3.9% 84.15%, #1d0f072c 70%, transparent),
+    linear-gradient(48deg, #1f0d0330 3.55%, transparent 4.5%);
+}
+.ks-screen::after {
+  content: "";
+  position: absolute;
+  /* Original mockup width, centred on the reference status symbols. */
+  inset: calc(100% * 33 / 2796) 35% auto;
+  height: calc(100% * 108 / 2796);
+  border-radius: 999px;
+  background: radial-gradient(circle at 86.5% 50%, #12141a 0%, #090a0e 3%, #020203 6%);
+}
+/* Fit the 852pt of product content below its baked-in 44pt bar into
+   the 873pt below the reference bar. The buy button remains anchored. */
+.ks-detail {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(100% * 873 / 932 * 896 / 852);
+}
+.ks-status {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(100% * 59 / 932);
+  background:
+    radial-gradient(ellipse 17% 160% at 46% 116%, #96989a, transparent 77%),
+    linear-gradient(95deg, #c2cbd1, #cdd1d4 30%, #cad0d1 66%, #c3c4c8);
+}
+.ks-scrim { position: absolute; inset: 0; background: #000; opacity: .5; }
+.ks-panel {
+  position: absolute;
+  inset: calc(100% * 222 / 896) 0 0;
+  overflow: hidden;
+  border-radius: 4.83% 4.83% 0 0 / 2.97% 2.97% 0 0;
+  background: #191309;
+}
+.ks-scroll {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% * 1168 / 674);
+}
+/* The still shows the flagship; start motion on the unobstructed product. */
+#kuaishou-cover[data-starting] :is(.ks-panel, .ks-scrim) { visibility: hidden; }
+
+/* Keep the cover in the flow while the white page travels above it. */
+.is-long-work main {
+  position: relative;
+  padding-top: var(--media-top);
+}
+.is-work.is-long-work .project-cover {
+  position: sticky;
+  top: var(--media-top);
+  touch-action: auto;
+}
+.project-body {
+  --part-top: calc(var(--header-height) + var(--margin));
+  /* 400px in the 1920px design, 300px for the longest label + dot at 1440px. */
+  --index-width: max(107px, 100vw * 400 / 1920);
+  position: relative;
+  z-index: 1;
+  display: flow-root;
+  background: white;
+}
+/* On iPhone the full photograph must stay in the document, including the
+   strip behind Safari's toolbar. Scroll only the paper above the photograph. */
+:root.is-iphone.is-long-work main { padding-top: 0; }
+:root.is-iphone.is-long-work .project-cover { position: absolute; }
+.is-iphone.is-long-work .project-content {
+  height: calc(min(100svh, var(--work-viewport)) - var(--media-top));
+}
+.is-iphone .project-body {
+  height: var(--work-screen);
+  overflow-y: auto;
+  overscroll-behavior-y: none;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  background: transparent;
+}
+.is-iphone .project-body::-webkit-scrollbar { display: none; }
+.is-iphone .project-body[data-route] { height: var(--work-viewport); }
+.is-iphone .project-body:not([data-route])::before {
+  content: "";
+  display: block;
+  height: 100%;
+  pointer-events: none;
+}
+.is-iphone .project-body > * { background-color: white; }
+/* Leave the final lines above the browser controls at the scroll limit. */
+.is-iphone .project-body:not([data-route])::after {
+  content: "";
+  display: block;
+  height: calc(var(--work-screen) - var(--work-viewport));
+  background: white;
+}
+.project-body :is(h1, h2, h3, h4, p, dl, dd) { margin: 0; }
+.project-body :is(img, video) { display: block; max-width: 100%; height: auto; }
+/* A translated alt label must not set the height while the icon is still deferred. */
+.project-body img[width="20"][height="20"] { height: 20px; }
+.project-body img[data-src] { visibility: hidden; }
+.is-phone .project-body .desktop-only,
+:root:not(.is-phone) .project-body .phone-only { display: none; }
+.project-part {
+  --section-gap: 128px;
+  /* Half the chapter gap. The desktop index switches at its midpoint. */
+  --rule-gap: 256px;
+  --reading-top: var(--part-top);
+  display: grid;
+  /* Reserve at least four characters, the 8px gap and the 20px marker. */
+  grid-template-columns: var(--index-width) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--margin);
+  padding: var(--part-top) var(--right-margin) 0 var(--left-margin);
+}
+/* The 68px header offset is reserved once, above the first chapter. */
+:root:not(.is-phone) .project-part + .project-part {
+  margin-top: calc(2 * var(--rule-gap));
+  padding-top: 0;
+}
+.part-index {
+  position: sticky;
+  z-index: 1;
+  top: var(--part-top);
+  min-width: 0;
+  font-weight: var(--heading-weight, 600);
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.part-index h2 {
+  display: flex;
+  gap: var(--margin);
+  min-width: 0;
+  font: inherit;
+}
+.part-number { flex: none; }
+.part-index h2 > span:last-child, .part-links button > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.part-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.03em;
+  position: relative;
+}
+/* The track spans the entire work, keeping the index pinned between chapters. */
+.work-index-track {
+  position: absolute;
+  inset: var(--part-top) auto 0 var(--left-margin);
+  width: var(--index-width);
+}
+.work-index-track .part-index {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--margin);
+  height: calc(var(--work-viewport) - var(--part-top) - var(--margin));
+}
+.work-index-track .part-menu {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.work-headings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+  overflow: hidden;
+  overflow: clip;
+}
+.work-headings h2 {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  transform: translateY(-100%);
+}
+.work-headings h2.is-current {
+  visibility: visible;
+  transform: translateY(0);
+}
+.work-headings h2.is-current ~ h2 { transform: translateY(100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .work-headings.can-slide h2 {
+    transition: transform 300ms cubic-bezier(0.22, 0.68, 0.22, 1), visibility 300ms;
+  }
+}
+.part-links button {
+  position: relative;
+  overflow: visible;
+  appearance: none;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:root:not(.is-phone) .part-links button[aria-current] { padding-right: 28px; }
+@media (hover: hover) {
+  .part-links button:enabled:hover,
+  .work-index-track .next-work:hover { color: var(--hover-color); }
+}
+.part-links button:enabled:is(:active, :focus-visible),
+.work-index-track .next-work:is(:active, :focus-visible) { color: var(--hover-color); }
+.part-links .part-marker {
+  position: absolute;
+  inset: 0 0 0 auto;
+  margin-block: auto;
+  height: 20px;
+  pointer-events: none;
+}
+.preview-seek :is(.part-links button, .work-headings h2) { transition: none !important; }
+.part-content, .part-topic-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  min-width: 0;
+}
+.part-content { grid-column: 2; container-type: inline-size; }
+/* Only a wide desktop can opt into rows. Each group must fit in full. */
+:root:not(.is-phone, .is-narrow-desktop) .part-content { container-name: desktop-content; }
+.part-content hr {
+  position: relative;
+  margin: 0;
+  height: 0;
+  border: 0;
+  overflow: visible;
+}
+.part-content hr::before {
+  content: "";
+  position: absolute;
+  inset: -0.5px 0 auto;
+  height: 1px;
+  background: url("assets/story/line.svg") repeat-x;
+}
+.part-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.part-content > :is(.part-topic, .part-topic-group) { scroll-margin-top: var(--reading-top); }
+.project-part:last-child { padding-bottom: var(--margin); }
+/* The phone's single-row menu can pin the final topic under the header. */
+.is-phone .part-content > .is-jump-target:last-child {
+  min-height: calc(var(--work-viewport) - var(--reading-top));
+}
+.topic-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
+.topic-block :is(h3, h4) { font: inherit; }
+.topic-block h3 { color: #A3A3A3; font-weight: var(--heading-weight, 600); }
+/* The handoff, product, palette and variant boards share two inset sizes. */
+.design-board {
+  display: grid;
+  place-items: center;
+  padding: var(--margin);
+  background: #e5e5e5;
+}
+@container desktop-content (width >= 944px) {
+  .design-board { padding: calc(2 * var(--margin)); }
+}
+.connect-photos, .connect-problems {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--margin);
+}
+.connect-photos > div {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #f5f5f5;
+}
+.connect-photos img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.connect-photos > div:first-child img { height: 197.53%; top: -26.21%; }
+.connect-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--margin);
+}
+.connect-steps > div { display: grid; gap: var(--margin); }
+.strategy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  max-width: 100%;
+  white-space: nowrap;
+  border-radius: 999px;
+  color: white;
+  background: #1a1a1a;
+}
+.strategy img { flex: none; }
+.strategy > span { overflow: hidden; text-overflow: ellipsis; }
+.connect-problems > div {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+}
+.connect-problems .strategy { justify-self: start; margin-top: var(--margin); }
+@container desktop-content (width > 536px) {
+  .connect-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container desktop-content (width >= 640px) {
+  .connect-steps { flex-direction: row; }
+}
+@container desktop-content (width >= 940px) {
+  .connect-problems {
+    grid-template-columns: minmax(0, 1fr) minmax(342px, 1fr) minmax(304px, 1fr);
+    gap: 32px;
+  }
+  .connect-problems > div + div::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -16.5px;
+    width: 1px;
+    background: url("assets/story/vertical.svg") repeat-y;
+  }
+  .connect-problems .strategy { justify-self: stretch; }
+}
+/* Preserve the existing narrow layouts for the Insta360 and Match diagrams.
+   Shared pills keep their normal padding even in a narrow reading column. */
+@container (width < 344px) {
+  :where(#insta360-view + .project-body, #match-body) .strategy { padding-inline: 12px; line-height: 24px; }
+  .connect-steps .strategy { font-size: min(16px, (100cqi - 52px) / 12); }
+  .connect-problems .strategy { font-size: min(16px, (100cqi - 52px) / 17.25); }
+}
+
+/* The phone index is a single line directly beneath the fixed navigation. */
+.is-phone .project-part {
+  --section-gap: 64px;
+  --rule-gap: 128px;
+  --index-line: 24px;
+  --index-height: calc(var(--index-line) + var(--margin));
+  --reading-top: calc(var(--header-height) + var(--index-height));
+  display: block;
+  padding-top: 0;
+}
+.is-phone .project-part:first-child { padding-top: var(--header-height); }
+/* Include the 256px chapter gap in the outgoing chapter so its heading stays pinned. */
+.is-phone .project-part:not(:last-child) .part-content { padding-bottom: calc(2 * var(--rule-gap)); }
+.is-phone .part-index {
+  top: var(--header-height);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--margin);
+  height: var(--index-height);
+  padding-bottom: var(--margin);
+  background: white;
+  font-size: 16px;
+  line-height: var(--index-line);
+}
+@media (max-width: 374px) {
+  /* Keep both labels on one line on smaller phones. */
+  .is-phone .part-index { gap: 8px; letter-spacing: -0.05em; }
+}
+.is-phone .part-menu {
+  flex: 1 0 4em;
+  min-width: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+.is-phone .part-links .part-marker { display: none; }
+.is-phone .part-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: end;
+  letter-spacing: inherit;
+}
+/* Earlier labels park above the clip, later ones below. Reversing a scroll
+   reverses the transition, even if the previous one is still running. */
+.is-phone .part-links button {
+  grid-area: 1 / 1;
+  text-align: right;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+.is-phone .part-links button[aria-current] {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.is-phone .part-links button[aria-current] ~ button { transform: translateY(100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-phone .part-links.can-slide button {
+    transition: transform 300ms cubic-bezier(0.22, 0.68, 0.22, 1), visibility 300ms;
+  }
+}
+
+/* Reserve the arrow slot so hover and the moving marker never shift the label. */
+.part-links .next-work {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  white-space: nowrap;
+  touch-action: manipulation;
+  --slide: cubic-bezier(.22, .68, .22, 1);
+}
+.part-links .next-work > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.part-links .next-work::before { content: ""; position: absolute; inset: 0 -16px 0 0; }
+.next-arrow {
+  position: relative;
+  flex: none;
+  pointer-events: none;
+}
+.next-arrow svg { display: block; }
+.next-arrow .part-marker { opacity: 0; }
+.work-index-track .part-menu:has(.next-work) {
+  padding-right: 16px;
+  margin-right: -16px;
+}
+.work-index-track .next-arrow svg { opacity: 0; }
+.work-index-track .next-work:not(.is-guiding):focus-visible svg { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .work-index-track .is-guiding .next-arrow svg { opacity: 1; }
+}
+@media (hover: hover) {
+  /* Keep the hover arrow grey through its fade-out, even as the label resets. */
+  .work-index-track .next-work:not(.is-guiding) svg { color: var(--hover-color); }
+  .work-index-track .next-work:not(.is-guiding):hover svg { opacity: 1; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .work-index-track .next-arrow svg { transition: opacity 140ms ease-out, transform 180ms ease-out; }
+  .work-index-track .next-work:not(.is-guiding, :hover, :focus-visible) svg { transform: translateX(-5px); }
+}
+
+/* Retain the phone title as a spacer while the link occupies its slot. */
+.is-phone .part-links .is-replaced > span { opacity: 0; }
+.is-phone .part-menu:has(.is-replaced) { overflow: visible; }
+.is-phone .part-links .next-work {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  font: 450 16px/24px "Work MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.is-phone .part-links .next-work::before { inset: 0 -8px -16px -8px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* After the index slide, the same rounded SVG stroke forms the dot,
+     the short line on the way back, and the finished arrow shaft. */
+  .part-links .is-guiding {
+    --arrival: 340ms;
+    --turn: 1320ms;
+    --return-ease: cubic-bezier(.36, 0, .24, 1);
+  }
+  .is-guiding .next-arrow {
+    animation: next-spring var(--turn) var(--return-ease) var(--arrival),
+      next-guide 2.4s ease-in-out calc(var(--arrival) + var(--turn) + 360ms) infinite;
+  }
+  .is-guiding .part-marker { animation: next-visible var(--arrival); }
+  .is-guiding .next-arrow svg {
+    transition: none;
+    animation: next-visible 0s var(--arrival) forwards;
+  }
+  .is-guiding .next-shaft {
+    animation: next-shaft var(--turn) var(--return-ease) var(--arrival) both;
+  }
+  .is-guiding .next-tip {
+    stroke-dasharray: 10;
+    animation: next-tip var(--turn) ease-in-out var(--arrival) both;
+  }
+
+  .is-phone .part-links .is-replaced > span { animation: next-out 200ms ease-in both; }
+  .is-phone .part-links .next-work { animation: next-wait 260ms; }
+  .is-phone .part-links .next-work > span:first-child { animation: next-in 340ms var(--slide) 165ms both; }
+  .is-phone .part-links .next-arrow { animation: next-in 320ms var(--slide) 220ms both; }
+  .is-phone .part-links .next-arrow svg { animation: next-sweep 2.4s 1s infinite; }
+}
+@keyframes next-visible { from, to { opacity: 1; } }
+@keyframes next-spring {
+  0% { transform: none; animation-timing-function: cubic-bezier(.32, 0, .24, 1); }
+  41% { transform: translateX(16px); }
+  75%, 100% { transform: none; }
+}
+@keyframes next-shaft {
+  /* In the 24-unit viewBox, a round cap at (12,12) fills the 20px slot. */
+  0%, 41% {
+    stroke-width: 24;
+    stroke-dasharray: 0 24;
+    transform: translateX(8px);
+  }
+  75% { stroke-width: 2; stroke-dasharray: 10 24; transform: none; animation-timing-function: ease-in-out; }
+  100% { stroke-width: 2; stroke-dasharray: 16 24; transform: none; }
+}
+@keyframes next-tip {
+  0%, 75% { visibility: hidden; stroke-dashoffset: 10; transform: translateX(-6px); }
+  100% { visibility: visible; stroke-dashoffset: 0; transform: none; }
+}
+@keyframes next-guide {
+  /* Nudge once, ease back more slowly, then let the arrow rest. */
+  0%, 32%, 100% { transform: none; }
+  13% { transform: translateX(6px); }
+}
+@keyframes next-wait { from, to { pointer-events: none; } }
+@keyframes next-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(12px); }
+}
+@keyframes next-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes next-sweep {
+  0%, 27%, 100% { opacity: 1; transform: none; }
+  12% { opacity: 0; transform: translateX(6px); }
+  12.1% { opacity: 0; transform: translateX(-6px); }
+}
+
+/* 23DPIXEL uses the normal page ink, without a photo tint. */
+.light-cover { background-color: white; }
+.light-cover::before { content: none; background: transparent; }
+.light-cover .project-content { color: inherit; }
+#tools-cover { background-color: #f4f4f4; }
+
+/* Size the artwork directly so the white edges stay 16px in both layouts. */
+.pixel-cards {
+  --card-edge: 16px;
+  --title-space: 138px;
+  width: var(--art-width);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  /* Keep the full middle card in view even in a letterbox window. */
+  max-width: calc((100cqmin - 2 * var(--card-edge)) * 1920 / 720);
+}
+.pixel-cards > :is(img, .pixel-slot) {
+  position: absolute;
+  top: 50%;
+  left: calc(100% * var(--center-x) / 1920);
+  translate: -50% -50%;
+  box-sizing: content-box;
+  border: var(--card-edge) solid white;
+  width: calc(100% * 520 / 1920);
+  /* A centered 440 × 440 print, including on the wider Earth card. */
+  height: calc(100% * 440 / 1080);
+  padding-block: calc(100% * 140 / 1920);
+  object-fit: contain;
+  background: #f4f4f4;
+}
+.pixel-jelly { --center-x: 1793.23; rotate: -10deg; }
+.pixel-alien { --center-x: 1344.83; rotate: 10deg; }
+.pixel-cards .pixel-earth { --center-x: 457.61; width: calc(100% * 540 / 1920); rotate: -30deg; }
+.pixel-dino { --center-x: 960; }
+.pixel-cards .pixel-burger {
+  --center-x: 25.46;
+  rotate: 15deg;
+  /* In portrait the burger extends 9% of the long axis left of center.
+     Give the title its 138px of space even on smaller phones. */
+  top: clamp(40%, 50% + 50cqw - 9cqh - var(--title-space), 50%);
+}
+
+/* Fill the space between the chapter heading and the lower safe area. */
+:is(#tools-view, #glass-view) .project-part {
+  --editor-bottom: max(var(--margin), env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--editor-bottom);
+}
+#glass-title { outline: none; }
+:is(#tools-experiment, #glass-experiment).is-jump-target { min-height: 0; }
+#pixel-editor {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: calc(var(--work-viewport) - var(--reading-top) - var(--editor-bottom));
+  min-height: 252px;
+}
+@container (width < 500px) {
+  #pixel-editor { min-height: calc(252px + 25cqw + 4px); }
+}
+/* Let the heading scroll clear when a landscape screen cannot fit both
+   the sticky heading and the editor's compact controls below navigation. */
+@media (orientation: landscape) and (height < 360px) {
+  .is-phone #tools-view .part-index { position: static; }
+}

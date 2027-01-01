@@ -1,0 +1,71 @@
+// Measure at the full diagram's copy width, independent of the current view.
+(() => {
+  const flow = document.querySelector("#ks-flow");
+  const map = flow.querySelector(".ks-map");
+  const measure = document.createElement("div");
+  measure.className = "ks-copy-measure";
+  measure.setAttribute("aria-hidden", "true");
+  measure.textContent = flow.querySelector(".ks-note-mast p").textContent;
+  map.append(measure);
+
+  new ResizeObserver(() => {
+    const fits = measure.clientHeight > 0 && measure.scrollHeight <= measure.clientHeight;
+    flow.classList.toggle("is-diagram", fits);
+  }).observe(measure);
+
+  // Move only the text in the middle layout. The bands stay on the phone.
+  const svg = name => document.createElementNS("http://www.w3.org/2000/svg", name);
+  const leaders = svg("svg");
+  leaders.classList.add("ks-leaders");
+  leaders.setAttribute("aria-hidden", "true");
+  const notes = Array.from(map.querySelectorAll(".ks-note"), note => {
+    const path = svg("path");
+    leaders.append(path);
+    return { note, path, title: note.querySelector("h4") };
+  });
+  map.append(leaders);
+
+  const lines = new ResizeObserver(() => {
+    const { width, top, height } = leaders.getBoundingClientRect();
+    if (!width) return;
+    const gap = parseFloat(getComputedStyle(map).rowGap);
+    const rows = notes.map(({ note, path, title }) => {
+      const band = getComputedStyle(note, "::before");
+      const start = parseFloat(band.top) + parseFloat(band.height) / 2;
+      const box = note.getBoundingClientRect();
+      const target = start - title.getBoundingClientRect().height / 2;
+      return { note, path, start, target, origin: box.top - top, height: box.height };
+    });
+
+    // Place the two middle captions first, reserving space for both ends.
+    // The grid's natural height already accounts for all four texts and gaps.
+    const [first, second, third, last] = rows;
+    function place(row, min, bottom) {
+      row.y = Math.max(min, Math.min(row.target, bottom - row.height));
+    }
+    const thirdBottom = height - last.height - gap;
+    place(second, first.height + gap, thirdBottom - third.height - gap);
+    place(third, second.y + second.height + gap, thirdBottom);
+    place(first, 0, second.y - gap);
+    place(last, third.y + third.height + gap, height);
+
+    const x = width / 2;
+    for (const { note, path, start, target, origin, y } of rows) {
+      note.style.setProperty("--copy-shift", (y - origin) + "px");
+      // Keep the 1px horizontal stroke crisp without flattening rounded turns.
+      path.style.shapeRendering = y === target ? "crispEdges" : "";
+      if (y === target) {
+        path.setAttribute("d", `M0 ${start} H${width}`);
+        continue;
+      }
+      const end = start + (y - target);
+      // Flatten shallow turns without pinching their horizontal radius.
+      const radius = 12;
+      const turn = Math.max(-radius, Math.min(radius, (end - start) / 2));
+      path.setAttribute("d", `M0 ${start} H${x - radius} Q${x} ${start} ${x} ${start + turn}
+        V${end - turn} Q${x} ${end} ${x + radius} ${end} H${width}`);
+    }
+  });
+  lines.observe(leaders);
+  for (const { note } of notes) lines.observe(note);
+})();

@@ -1,0 +1,402 @@
+/* Work 6 uses the portfolio type and grid outside the product specimens. */
+#kuaishou-body {
+  --ks-ivory: #fff6e1;
+  --ks-gold: #fdeacc;
+  --ks-metal: linear-gradient(90deg, var(--ks-ivory), #f2d2a1);
+  --ks-paper: #0e0b04;
+  --ks-card: linear-gradient(120deg, #2c2517 25.53%, #201a0e 59.79%);
+}
+.ks-goal-row { display: flex; flex-wrap: wrap; gap: var(--margin); }
+/* Only swap copy when the full sentence (440.5px) cannot fit the shared pill. */
+.ks-goal-row .short-label { display: none; }
+@container (width < 441px) {
+  .ks-goal-row .full-label { display: none; }
+  .ks-goal-row .short-label { display: block; }
+}
+:is(.ks-objectives, .ks-type-scale) :is(th, td):not(:last-child) { padding-right: var(--margin); }
+.ks-type-scale :is(th, td) { white-space: nowrap; }
+
+/* Figma 090. Match the outer rules on the phone, including in landscape. */
+.is-phone .ks-objectives tbody tr + tr { background-image: url("assets/story/line.svg"); }
+
+@container (width < 720px) {
+  .ks-objectives, .ks-objectives tbody { display: block; }
+  .ks-objectives thead { display: none; }
+  .ks-objectives tr { display: grid; gap: var(--margin); padding-block: var(--margin); }
+  .ks-objectives tr :is(th, td) { padding: 0; }
+  .ks-objectives td { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: var(--margin); }
+  .ks-objectives td::before { content: attr(data-label); color: var(--hover-color); }
+}
+@container (width < 500px) {
+  .ks-type-scale { table-layout: auto; }
+  .ks-type-scale :is(th, td):not(:last-child) { padding-right: 8px; }
+}
+@container (width < 356px) {
+  .ks-type-scale, .ks-type-scale tbody { display: block; }
+  .ks-type-scale thead { display: none; }
+  .ks-type-scale tr { display: grid; gap: 8px; padding-block: var(--margin); }
+  .ks-type-scale tr :is(th, td) { padding: 0; white-space: normal; }
+  .ks-type-scale td { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px; }
+  .ks-type-scale td::before { content: attr(data-label); color: var(--hover-color); }
+}
+
+/* 6.2  Use the same board and padding as the Insta360 handoff. */
+.ks-color-board { background: black; }
+.ks-color-art {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--margin);
+}
+/* Draw the swatches with the same colours as the specimens. The figures
+   and their fills paint together, even when the reader scrolls ahead. */
+.ks-color-art > div {
+  grid-column: span 2;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  color: #252525;
+  border-radius: 1.875% / 3.333%;
+  background-color: var(--ks-ivory);
+}
+.ks-color-art > :nth-child(2) { background-color: var(--ks-gold); }
+.ks-color-art > :nth-child(3) { background-image: var(--ks-metal); }
+.ks-color-art > :nth-child(n+4) {
+  grid-column: span 3;
+  aspect-ratio: 1296 / 480;
+  border-radius: 1.235% / 3.333%;
+  color: #f5f7fa;
+  background: var(--ks-card) #201a0e;
+}
+.ks-color-art > :nth-child(4) .ks-swatch { box-shadow: inset 0 0 0 .05em #ffffff30; }
+.ks-color-art > :last-child {
+  background: linear-gradient(178deg, transparent, var(--ks-paper) 42%),
+    radial-gradient(ellipse at 16% 0, #413521, transparent 33%),
+    linear-gradient(155deg, #312714, #20180c 65%) var(--ks-paper);
+}
+.ks-color-art > :last-child::before {
+  content: "";
+  position: absolute;
+  inset: 0 50% 40% 0;
+  background: repeating-linear-gradient(78deg, transparent 0, #ffffff24 .15cqi, transparent .34cqi 1.45cqi);
+  mask-image: radial-gradient(ellipse at 40% 60%, black, transparent 73%);
+}
+/* Each em corresponds to 40px of the original 480px-high artwork. */
+.ks-swatch {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1em;
+  border-radius: inherit;
+  font-size: 4.6875cqi;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.ks-color-art > :nth-child(n+4) .ks-swatch { font-size: 3.08642cqi; }
+.ks-swatch strong { font-weight: var(--heading-weight, 600); }
+.ks-swatch > span { margin-top: .4em; opacity: .5; }
+.ks-swatch dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: .5em;
+  line-height: 1.4;
+}
+.ks-color-art .ks-swatch :is(dl, .ks-range) { margin-top: auto; }
+.ks-range { display: flex; align-items: center; gap: .4em; word-spacing: .25em; }
+.ks-range i { flex: 1; background: currentColor; height: 1px; }
+
+.ks-variants, .ks-photos {
+  display: grid;
+  gap: var(--margin);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The six exported boards follow the same grid and captions as Insta360. */
+.ks-benefits-art, .ks-sample { min-height: 0; overflow: clip; object-fit: contain; }
+.ks-benefits-art { aspect-ratio: 8 / 1; }
+.ks-sample { aspect-ratio: 16 / 9; background: #000; }
+.ks-merchant, .ks-merchant > span {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.ks-merchant > span { gap: 1cqw; }
+.ks-merchant img { width: 1.68cqw; }
+.ks-merchant img[width="16"] {
+  width: 3.91cqw;
+  padding: .5cqw;
+  background: white;
+  border-radius: .5cqw;
+}
+.ks-merchant img:last-child { transform: rotate(180deg); }
+
+.ks-badges {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+.ks-benefit {
+  display: grid;
+  justify-items: center;
+  gap: 2.24cqw;
+  font-size: max(3.35cqw, min(10px, 4.2cqw));
+  color: var(--ks-gold);
+  white-space: nowrap;
+}
+.ks-benefit > span {
+  display: grid;
+  place-items: center;
+  width: 15.64cqw;
+  aspect-ratio: 1;
+  background: linear-gradient(173deg, #ffffff0d 5%, #0000001a 68%);
+  border: 1px solid #ffffff4d;
+  border-radius: 50%;
+  box-shadow: inset 0 8px 8px #ffffff1a;
+}
+.ks-benefit img { width: 57.14%; }
+.ks-steps > img { width: 5.59cqw; margin-top: 5.83cqw; transform: rotate(90deg); }
+.ks-steps .ks-benefit { color: #fff6e199; }
+.ks-variants {
+  color: var(--ks-ivory);
+  font-family: "PingFang SC", "Work MiSans", sans-serif;
+  letter-spacing: -.02em;
+  width: 100%;
+  place-items: start stretch;
+}
+.ks-card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--ks-card);
+  min-width: 0;
+  border-radius: 12px;
+  padding: clamp(10px, 4cqw, 20px);
+  box-shadow: inset 0 0 0 1px #ffffff30;
+}
+.ks-card > * + :is(div, p) { margin-top: 4.47cqw; }
+.ks-heading {
+  display: flex;
+  align-items: center;
+  gap: 1.12cqw;
+  font-weight: 500;
+  font-size: max(4.47cqw, min(13px, 5.5cqw));
+  line-height: 1.25;
+}
+.ks-card .ks-heading img[width] { width: 5.59cqw; height: 5.59cqw; }
+.ks-merchant, .ks-merchant > span, .ks-copy {
+  font-size: max(3.91cqw, min(11px, 4.55cqw));
+  color: #fff6e1ad;
+}
+.ks-licenses {
+  display: grid;
+  grid-template-columns: 1fr 29.24% 29.24%;
+  gap: 2.24cqw;
+  align-items: center;
+  background: linear-gradient(169deg, #5a4839 18.78%, #453e30 62.49%);
+  padding: 2.24cqw;
+  border-radius: 3.35cqw;
+  font-size: 3.91cqw;
+  line-height: 1.2;
+}
+.ks-licenses p { margin-top: 1.12cqw; font-size: 3.35cqw; color: #fff6e199; }
+.ks-certificate { position: relative; overflow: hidden; border-radius: 1.12cqw; }
+.ks-certificate > img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.ks-certificate span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+  align-items: center;
+  color: #4e4134;
+  background: var(--ks-metal);
+  padding: .56cqw 1.12cqw .56cqw .56cqw;
+  border-bottom-right-radius: 1.12cqw;
+  font-size: 2.24cqw;
+}
+.ks-certificate span img { width: 3.35cqw; }
+.ks-services { display: grid; gap: 4.47cqw; }
+@container desktop-content (width >= 944px) {
+  .ks-variants { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* 6.3  The flow and the long page share a column, as in the match matrix. */
+.ks-delivery {
+  --ks-column: 217.8125px;
+  --ks-screen: calc((100cqi - 2 * var(--margin)) / 3);
+}
+.ks-screens {
+  display: grid;
+  grid-template-columns: repeat(3, var(--ks-screen));
+  gap: var(--margin);
+}
+.ks-screens figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: min-content auto;
+  align-items: start;
+  gap: var(--margin);
+  margin: 0;
+}
+.ks-snapshot, .ks-map, .ks-map img, .ks-photos img { width: 100%; }
+.ks-snapshot { min-height: 0; overflow: clip; }
+.ks-snapshot, .ks-detail-top img { aspect-ratio: 414 / 896; }
+.ks-map { position: relative; display: grid; gap: var(--margin); }
+.ks-long-page, .ks-outline, .ks-copy-measure, .ks-leaders { display: none; }
+.ks-note { display: grid; gap: var(--margin); }
+.ks-note .topic-block { gap: 0; }
+.ks-excerpt { position: relative; overflow: hidden; aspect-ratio: 414 / var(--height); }
+.ks-note-mast .ks-excerpt { border-radius: 4.83% 4.83% 0 0 / 17.54% 17.54% 0 0; }
+.ks-excerpt .story-shot {
+  position: absolute;
+  top: 0;
+  aspect-ratio: 414 / var(--sheet, 1168);
+  transform: translateY(calc(-100% * var(--start) / var(--sheet, 1168)));
+}
+/* Crop in the gaps between modules. The last card extends past the cover
+   sheet, so its excerpt comes from the complete 414 × 1263 panel. */
+.ks-note-mast        { --start: 0;   --height: 114; --y: 40;   --span: 53; }
+.ks-note-endorsement { --start: 114; --height: 250; --y: 149;  --span: 191; }
+.ks-note-protection  { --start: 364; --height: 620; --y: 396;  --span: 567; }
+/* The last border ends at y=1171. Keep the same 8px inset as both sides. */
+.ks-note-policies    { --start: 984; --height: 195; --y: 1019; --span: 152; --sheet: 1263; }
+
+/* Three 217.8125px screens and two 16px gaps fit from 686px.
+   Keep the screenshot and all four source bands fixed in both desktop layouts. */
+@container desktop-content (width >= 686px) {
+  .ks-delivery { --ks-screen: var(--ks-column); }
+  .ks-map {
+    --leader: calc(var(--ks-screen) + 2 * var(--margin));
+    --band: 32px;
+    min-height: calc(var(--ks-screen) * 1485 / 414);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+  }
+  .ks-long-page {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: var(--ks-screen);
+    aspect-ratio: 414 / 1485;
+  }
+  .ks-excerpt { display: none; }
+  .ks-note {
+    --band-top: calc(var(--ks-screen) * (222 + var(--y)) / 414);
+    --band-height: calc(var(--ks-screen) * var(--span) / 414);
+  }
+  .ks-note::before {
+    content: "";
+    width: var(--band);
+    height: var(--band-height);
+    background: #f4f4f4;
+    border-right: 1px solid currentColor;
+  }
+  /* In the middle layout the headings start under the third screen. */
+  .ks-delivery:not(.is-diagram) .ks-note { margin-left: calc(var(--ks-screen) + var(--leader)); }
+  .ks-delivery:not(.is-diagram) .ks-note .topic-block {
+    position: relative;
+    top: var(--copy-shift, 0px);
+  }
+  .ks-delivery:not(.is-diagram) .ks-note::before {
+    position: absolute;
+    left: var(--ks-screen);
+    top: var(--band-top);
+  }
+  .ks-delivery:not(.is-diagram) .ks-leaders {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: calc(var(--ks-screen) + var(--band));
+    width: calc(var(--leader) - var(--band) - var(--margin));
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1px;
+    pointer-events: none;
+  }
+}
+
+/* Measure the full remaining width, independent of the active layout.
+   The first leader is centred 40 + 53/2 design pixels below the panel top. */
+@container desktop-content (width >= 924px) {
+  /* Trim full-width punctuation in the nameplate caption and its exact
+     measuring copy. The glyph size and spacing of the text stay unchanged. */
+  .ks-copy-measure, .is-diagram .ks-note-mast p { font-feature-settings: "halt"; }
+  .ks-copy-measure {
+    display: block;
+    visibility: hidden;
+    position: absolute;
+    inset: 0 0 auto calc(3 * (var(--ks-column) + var(--margin)));
+    max-height: calc(var(--ks-column) * (2 * 40 + 53) / 414);
+    overflow: hidden;
+  }
+}
+
+.ks-detail-top { position: absolute; inset: 0 0 auto; height: calc(100% * 242 / 1485); overflow: hidden; }
+.ks-long-page > img {
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 414 / 1263;
+  /* The panel's 20px corners sit over the dimmed product photo. */
+  border-radius: 4.83% 4.83% 0 0 / 1.58% 1.58% 0 0;
+}
+.is-diagram .ks-map { display: block; }
+.is-diagram .ks-note {
+  position: absolute;
+  inset-inline: var(--ks-screen) 0;
+  top: var(--band-top);
+  height: var(--band-height);
+  grid-template-columns: var(--leader) var(--ks-screen) minmax(0, 1fr);
+  grid-template-rows: 100%;
+  align-items: center;
+  column-gap: 0;
+}
+.is-diagram .ks-note::before { grid-area: 1 / 1; }
+.is-diagram .ks-note::after {
+  content: "";
+  grid-area: 1 / 1;
+  margin-left: var(--band);
+  height: 1px;
+  background: currentColor;
+}
+.is-diagram .ks-outline {
+  position: absolute;
+  display: block;
+  inset: calc(100% * 222 / 1485) auto 0 calc(var(--ks-screen) + var(--leader));
+  width: var(--ks-screen);
+  background: linear-gradient(165deg, #4b463c0d, #0e0b040d 40%),
+    linear-gradient(15deg, transparent 40%, #0e0b04cc),
+    linear-gradient(165deg, #5a4821, var(--ks-paper) 40%);
+}
+.is-diagram .ks-note .topic-block { display: contents; }
+.is-diagram .ks-note h4 {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin-inline: 4.83%;
+  color: #f5f7fa;
+  background: #f5f7fa1a;
+  text-align: center;
+}
+.is-diagram .ks-note .topic-block > div { margin-left: var(--margin); }
+
+/* The fixed navigation samples the same background as the product specimens. */
+#kuaishou-body :is(.ks-variants, .ks-outline) { background-color: var(--ks-paper); }
+
+/* 6.4  The photos may be shorter than the phone. Let the last index reach
+   its sticky position without pushing the user to a second scroll stop. */
+.is-phone #ks-testing {
+  min-height: calc(var(--work-viewport) - var(--reading-top) - var(--frame-bottom, var(--margin)));
+}
+.ks-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ks-photos img { aspect-ratio: 3/4; object-fit: cover; }
+@container desktop-content (width >= 776px) {
+  .ks-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (width < 280px) {
+  .ks-photos { grid-template-columns: minmax(0, 1fr); }
+}

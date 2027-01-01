@@ -1,0 +1,319 @@
+/* Work 3. The two outlines have different letter spacing as well as direction.
+   Keep the actual SVG under the lenses, even at high device pixel ratios. */
+#glass-cover {
+  overflow: clip;
+}
+/* Only glass passes behind the phone navigation. The title and project
+   copy still start below it, and the chapter scrolls over the whole cover. */
+:root.is-phone:has(#glass-cover:not([hidden])) main { --media-top: 0px; }
+:root.is-phone:has(#glass-cover:not([hidden])) .site-header { background: transparent; }
+.glass-art {
+  height: var(--work-viewport);
+  height: 100dvh;
+}
+.glass-art picture { position: absolute; inset: 0; }
+.is-phone .glass-art picture { top: var(--header-height); }
+/* Keep the desktop navigation legible over the rotating glass. */
+:root:not(.is-phone):has(#glass-cover:not([hidden])) .site-header { mix-blend-mode: difference; }
+:root:not(.is-phone):has(#glass-cover:not([hidden])) .nav-ink { display: none; }
+:root:not(.is-phone):has(#glass-cover:not([hidden])) .nav-link .normal {
+  visibility: visible;
+  filter: brightness(0) invert(calc(229 / 255));
+}
+:root:not(.is-phone):has(#glass-cover:not([hidden])) .nav-link.is-hovered .normal {
+  filter: brightness(0) invert(calc(92 / 255));
+}
+.glass-art img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+/* Anchor the portrait artwork to the frame, even during a preview switch
+   when a resized desktop document still occupies a phone-sized iframe. */
+@media (aspect-ratio < 1/1) {
+  .glass-art picture { top: var(--header-height); }
+  /* The lettering and glass share a paint area behind Safari's toolbar.
+     The parent still measures the visible viewport for the lens centre. */
+  .is-iphone.is-long-work .glass-art picture {
+    min-height: calc(var(--work-screen) - var(--cover-inset) - var(--header-height));
+  }
+  .is-iphone.is-long-work .glass-art canvas {
+    min-height: calc(var(--work-screen) - var(--cover-inset));
+  }
+  .glass-art img {
+    height: 100%;
+    width: auto;
+    inset: 0 0 auto auto;
+    translate: none;
+  }
+}
+.glass-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The heading and copy use the same fixed ink as all light covers. */
+@media (forced-colors: active) {
+  #glass-cover :is(h1, .project-intro) { color: CanvasText; background-color: Canvas; }
+}
+
+/* Fit six characters alongside the 20px marker and its 8px gap on narrow desktops. */
+:root:not(.is-phone) #glass-link {
+  font-size: min(16px, (var(--index-width) - 28px) / 6);
+}
+
+/* Work 3.1. The chapter owns the page margins. The preview and the inspector
+   share one continuous scene but measure their insets independently. */
+#glass-experiment {
+  --panel-left: var(--margin);
+  --panel-top: 0px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 2fr minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  height: calc(var(--work-viewport) - var(--reading-top) - var(--editor-bottom));
+  min-height: 248px;
+  overflow: hidden;
+  background: #7b679a;
+}
+#glass-scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.glass-stage {
+  --inset: 128px;
+  container-type: size;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-stage:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+.glass-bounds {
+  position: absolute;
+  inset: var(--inset);
+  /* Measure to the visible panel, including its 16px outer margin. */
+  right: calc(var(--inset) - var(--panel-left));
+  bottom: calc(var(--inset) - var(--panel-top));
+  border-radius: var(--inset);
+}
+.glass-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: var(--margin);
+  padding: var(--margin);
+  min-height: 0;
+  background: rgb(255 255 255 / 65%);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 50%), 0 8px 32px #00000014, 0 2px 8px #0000000a;
+  font-size: 13px;
+  letter-spacing: 0;
+  container-type: size;
+}
+.glass-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: clamp(12px, 100cqh - 600px, 48px);
+}
+.glass-panel h3 { font-size: 16px; font-weight: var(--heading-weight, 600); letter-spacing: -.02em; }
+/* Keep the text tone stable over the moving backdrop. */
+.glass-panel button[type="reset"],
+.glass-controls legend { color: #606060; }
+.glass-panel button {
+  border: 0;
+  border-radius: 999px;
+  background: #0000000d;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color .2s, color .2s;
+}
+.glass-panel button:is(:hover, :focus-visible) { color: #1a1a1a; background: #0000001a; }
+.glass-panel button:active { background: #0002; }
+.glass-panel :focus-visible { outline: 2px solid #485dba; outline-offset: 1px; }
+.glass-controls input:focus-visible { outline-offset: -2px; }
+
+/* Only the controls scroll on short screens. The reset and preview stay put. */
+.glass-controls {
+  /* Extend only the scroll surface into the panel's existing right padding. */
+  margin-right: calc(-1 * var(--margin));
+  padding-right: var(--margin);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, black var(--fade-top, 0px),
+    black calc(100% - var(--fade-bottom, 0px)), transparent);
+}
+.glass-controls::-webkit-scrollbar { display: none; }
+.glass-controls.has-above { --fade-top: 14px; }
+.glass-controls.has-below { --fade-bottom: 14px; }
+.glass-scrollbar {
+  position: sticky;
+  top: 0;
+  height: 0;
+}
+.glass-scroll-thumb {
+  position: absolute;
+  right: calc(-1 * var(--margin));
+  width: var(--margin);
+  touch-action: none;
+  user-select: none;
+}
+.glass-scroll-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px 0 auto;
+  width: 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 15%);
+}
+.glass-scroll-thumb:hover::after { background: rgb(0 0 0 / 25%); }
+.glass-scroll-thumb:active::after { background: rgb(0 0 0 / 36%); }
+.glass-controls fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.glass-controls fieldset + fieldset { margin-top: 12px; }
+.glass-controls legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: .05em;
+  font-weight: var(--heading-weight, 600);
+}
+.glass-controls label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  line-height: 20px;
+  cursor: pointer;
+}
+.glass-controls label + label { margin-top: 4px; }
+.glass-controls label span { font-size: 11px; color: #0009; font-variant-numeric: tabular-nums; }
+.glass-controls input {
+  display: block;
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  touch-action: pan-y;
+}
+.glass-controls input[type=range] {
+  --rail: 10px;
+  --ink: #0e0b0e;
+  --knob: #d5d4d6;
+  /* The thumb forms the end cap. Its 1px border sits inside the rail. */
+  --end: calc(var(--rail) / 2 + var(--position, 0) * (100% - var(--rail)));
+  --track: linear-gradient(90deg, var(--ink) var(--end), transparent var(--end)),
+    rgb(255 255 255 / 25%);
+  border-radius: 999px;
+  -webkit-appearance: none;
+  box-shadow: none;
+  outline-color: var(--ink);
+}
+.glass-controls input::-webkit-slider-runnable-track {
+  height: var(--rail);
+  border-radius: 999px;
+  background: var(--track);
+}
+.glass-controls input::-moz-range-track {
+  height: var(--rail);
+  border-radius: 999px;
+  background: var(--track);
+}
+.glass-controls input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: none;
+  margin-top: 0;
+  box-sizing: border-box;
+  width: var(--rail);
+  height: var(--rail);
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--knob);
+}
+.glass-controls input::-moz-range-thumb {
+  box-shadow: none;
+  box-sizing: border-box;
+  width: var(--rail);
+  height: var(--rail);
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--knob);
+}
+.glass-controls input[type=range]:is(:hover, :focus-visible) { --knob: #e5e4e6; }
+.glass-controls input[type=color] {
+  height: 28px;
+  margin-block: 4px 6px;
+  background: transparent;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid #0000001a;
+}
+.glass-controls input::-webkit-color-swatch-wrapper { padding: 0; }
+.glass-controls input::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.glass-controls input::-moz-color-swatch { border: 0; border-radius: 4px; }
+
+/* Keep the full 128px on all sides until either dimension becomes too
+   small. In portrait the inspector sits below the preview. */
+@container (width < 660px) {
+  #glass-experiment {
+    --panel-left: 0px;
+    --panel-top: var(--margin);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min(105cqw, 52%, max(155px, 100% - 260px)) minmax(0, 1fr);
+    min-height: 340px;
+  }
+  .glass-stage { --inset: 64px; }
+}
+@container (width < 432px) or (height < 416px) {
+  .glass-bounds { --inset: 64px; }
+}
+@container (width < 220px) or (height < 190px) {
+  .glass-bounds { --inset: 32px; }
+}
+@media (orientation: landscape) and (height < 520px) {
+  @container (width >= 490px) {
+    #glass-experiment {
+      --panel-left: var(--margin);
+      --panel-top: 0px;
+      grid-template-columns: 2fr minmax(178px, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      min-height: 190px;
+    }
+  }
+}
+@container (height < 610px) {
+  .glass-controls input[type=range] { height: 22px; }
+  .glass-controls label + label { margin-top: 2px; }
+}
