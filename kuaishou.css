@@ -69,7 +69,14 @@
   color: #f5f7fa;
   background: var(--ks-card) #201a0e;
 }
-.ks-color-art > :nth-child(4) .ks-swatch { box-shadow: inset 0 0 0 .05em #ffffff30; }
+/* Scale the 1pt inside strokes with the artwork, independently of the HEX rules. */
+.ks-swatch-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .ks-color-art > :last-child {
   background: linear-gradient(178deg, transparent, var(--ks-paper) 42%),
     radial-gradient(ellipse at 16% 0, #413521, transparent 33%),
@@ -164,7 +171,7 @@
 .ks-steps .ks-benefit { color: #fff6e199; }
 .ks-variants {
   color: var(--ks-ivory);
-  font-family: "PingFang SC", "Work MiSans", sans-serif;
+  font-family: "PingFang SC", var(--work-face, "Work MiSans"), sans-serif;
   letter-spacing: -.02em;
   width: 100%;
   place-items: start stretch;
@@ -224,14 +231,16 @@
   .ks-variants { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-/* 6.3  The flow and the long page share a column, as in the match matrix. */
+/* 6.3  Figma 258:7575. Two equal phone screens share the long page's width. */
 .ks-delivery {
-  --ks-column: 217.8125px;
-  --ks-screen: calc((100cqi - 2 * var(--margin)) / 3);
+  --ks-screen: calc((100cqi - var(--margin)) / 2);
+}
+@container desktop-content (width >= 580px) {
+  .ks-delivery { --ks-screen: 281.6px; }
 }
 .ks-screens {
   display: grid;
-  grid-template-columns: repeat(3, var(--ks-screen));
+  grid-template-columns: repeat(2, var(--ks-screen));
   gap: var(--margin);
 }
 .ks-screens figure {
@@ -242,9 +251,110 @@
   gap: var(--margin);
   margin: 0;
 }
-.ks-snapshot, .ks-map, .ks-map img, .ks-photos img { width: 100%; }
-.ks-snapshot { min-height: 0; overflow: clip; }
-.ks-snapshot, .ks-detail-top img { aspect-ratio: 414 / 896; }
+/* The desktop hint and the scrollable screen share row one, excluding the caption. */
+:root:not(.is-phone) .ks-screens :is(.ks-flagship, .action-toast) { grid-area: 1 / 1; }
+.ks-screens .action-toast {
+  position: relative;
+  inset: auto;
+  place-self: center;
+}
+.ks-screens .action-toast > span { overflow: hidden; text-overflow: ellipsis; }
+/* Shorten the label when the two-up grid has less than 166px per screen. */
+@container (width < 348px) {
+  .ks-screens .action-toast { min-width: 0; }
+  .ks-screens .ks-hint-subject { display: none; }
+}
+/* Keep the swipe instruction on one line at the normal body size. */
+@container (width < 420px) {
+  #ks-flagship-caption .ks-action { display: none; }
+}
+@container (width < 328px) {
+  #ks-flagship-caption .ks-subject { display: none; }
+}
+.ks-snapshot, .ks-snapshot img, .ks-map, .ks-map img, .ks-photos img { width: 100%; }
+.ks-snapshot { position: relative; min-height: 0; }
+.ks-snapshot, .ks-product-page img, .ks-detail-top img { aspect-ratio: 414 / 896; }
+/* Continue the panel colours underneath the cropped export's top edge. */
+.ks-flagship, .ks-long-page {
+  background: linear-gradient(90deg, #2d2411, #392e19 25%, #261e0e 50%, #1d160a)
+    top / 100% 30% no-repeat var(--ks-paper);
+}
+/* Keep the whole screen touchable, including the dimmed product photo.
+   The 222pt photo stays in place while the benefits slide underneath. */
+.ks-flagship {
+  /* Keep the pinned photo and its highlight below the chapter navigation. */
+  isolation: isolate;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ks-flagship::-webkit-scrollbar { display: none; }
+.ks-flagship:active { cursor: grabbing; }
+.ks-flagship:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.ks-flagship img { pointer-events: none; }
+.ks-flagship-top {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: calc(100% * 222 / 896);
+}
+.ks-detail-top {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+  background: black;
+  /* Explicit height keeps WebKit from sizing the clip to the 896pt image. */
+  height: calc(var(--ks-screen) * 242 / 414);
+  clip-path: url(#ks-photo-cutout);
+}
+.ks-detail-top img { opacity: .5; }
+.ks-flagship .ks-detail-top { z-index: 1; }
+/* Keep the 1pt gradient on the fixed edge when the compact title fades in. */
+.ks-panel-highlight {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  width: 100%;
+  pointer-events: none;
+}
+.ks-flagship-title { position: absolute; inset: 100% 0 auto; opacity: 0; }
+.ks-flagship-title::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0 0;
+  background: linear-gradient(90deg, #1d180c, #2c2314 25%, #1b160a 50%, #120f05);
+}
+.ks-flagship-title img {
+  clip-path: inset(3.57% 0 0 round 5% 5% 0 0 / 37% 37% 0 0);
+}
+.ks-flagship.is-pinned .ks-flagship-title { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .ks-flagship-title { transition: opacity 160ms ease-out; }
+}
+.ks-flagship-sheet {
+  --ks-sheet-height: 1263;
+  position: relative;
+  aspect-ratio: 414 / var(--ks-sheet-height);
+}
+.ks-flagship-sheet, .ks-long-page > img {
+  /* Trim 2pt of matte under the fixed photo, as on the compact title. */
+  clip-path: inset(.16% 0 0 round 5% 5% 0 0 / 1.64% 1.64% 0 0);
+}
+/* The cover and the complete sheet have the same 414pt coordinate system.
+   Stop inside the mockup's rounded bezel to keep the full export underneath. */
+.ks-flagship-sheet::before, .ks-long-page::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 414 / 1168;
+  background: var(--ks-print, none) center / cover no-repeat;
+  clip-path: inset(.12% 0 .86% round 5% 5% 9% 9% / 1.8% 1.8% 3.2% 3.2%);
+  pointer-events: none;
+}
+.ks-long-page::after { top: calc(100% * 222 / 1485); }
+.ks-screens :is(.ks-entry, .ks-seal) { pointer-events: none; }
 .ks-map { position: relative; display: grid; gap: var(--margin); }
 .ks-long-page, .ks-outline, .ks-copy-measure, .ks-leaders { display: none; }
 .ks-note { display: grid; gap: var(--margin); }
@@ -265,12 +375,11 @@
 /* The last border ends at y=1171. Keep the same 8px inset as both sides. */
 .ks-note-policies    { --start: 984; --height: 195; --y: 1019; --span: 152; --sheet: 1263; }
 
-/* Three 217.8125px screens and two 16px gaps fit from 686px.
-   Keep the screenshot and all four source bands fixed in both desktop layouts. */
+/* Keep the screenshot and all four source bands fixed. In a narrow desktop
+   column shorten the leaders first, leaving room for the explanation. */
 @container desktop-content (width >= 686px) {
-  .ks-delivery { --ks-screen: var(--ks-column); }
   .ks-map {
-    --leader: calc(var(--ks-screen) + 2 * var(--margin));
+    --leader: min(var(--ks-screen) + 2 * var(--margin), 100cqi - var(--ks-screen) - 224px);
     --band: 32px;
     min-height: calc(var(--ks-screen) * 1485 / 414);
     grid-template-columns: minmax(0, 1fr);
@@ -295,7 +404,7 @@
     background: #f4f4f4;
     border-right: 1px solid currentColor;
   }
-  /* In the middle layout the headings start under the third screen. */
+  /* The headings take the place of the outline when long text needs room. */
   .ks-delivery:not(.is-diagram) .ks-note { margin-left: calc(var(--ks-screen) + var(--leader)); }
   .ks-delivery:not(.is-diagram) .ks-note .topic-block {
     position: relative;
@@ -330,19 +439,16 @@
     display: block;
     visibility: hidden;
     position: absolute;
-    inset: 0 0 auto calc(3 * (var(--ks-column) + var(--margin)));
-    max-height: calc(var(--ks-column) * (2 * 40 + 53) / 414);
+    inset: 0 0 auto calc(3 * (var(--ks-screen) + var(--margin)));
+    max-height: calc(var(--ks-screen) * (2 * 40 + 53) / 414);
     overflow: hidden;
   }
 }
 
-.ks-detail-top { position: absolute; inset: 0 0 auto; height: calc(100% * 242 / 1485); overflow: hidden; }
 .ks-long-page > img {
   position: absolute;
   inset: auto 0 0;
   aspect-ratio: 414 / 1263;
-  /* The panel's 20px corners sit over the dimmed product photo. */
-  border-radius: 4.83% 4.83% 0 0 / 1.58% 1.58% 0 0;
 }
 .is-diagram .ks-map { display: block; }
 .is-diagram .ks-note {
@@ -359,7 +465,8 @@
 .is-diagram .ks-note::after {
   content: "";
   grid-area: 1 / 1;
-  margin-left: var(--band);
+  /* Stop at the right edge of the second screen, one gutter before the board. */
+  margin-inline: var(--band) var(--margin);
   height: 1px;
   background: currentColor;
 }

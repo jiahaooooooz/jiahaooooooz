@@ -11,6 +11,7 @@ const ui = { ...avif, quality: 78 };
 const lossless = { lossless: true, effort: 5 };
 const fine = { nearLossless: true, quality: 90, effort: 5 };
 const preview = { quality: 78, alphaQuality: 94, effort: 6, smartSubsample: true };
+const pixelCards = ["dino", "alien", "burger", "earth", "jelly"];
 // A zero width keeps the source resolution. Always encode from the master,
 // including when making replacements for an older responsive WebP.
 function screens(prefix, names, widths) {
@@ -22,22 +23,36 @@ const sizes = [
     "match/study/analysis", "match/study/questionnaire", "match/hand"]
     .map(name => [name + ".png", 0, lossless]),
   ["insta360/connect-room.jpg", 0, { ...avif, quality: 65 }],
+  ["insta360/connect-panel.webp", 0, { ...avif, quality: 90 }],
   ["insta360/cover.png", 0, { ...avif, quality: 64 }],
+  // Preserve the original responsive artwork and colour profiles. The same
+  // full-size candidates are used by the posters and the animation layers.
+  ...pixelCards.flatMap(card => [512, 1024, 2048].map(width =>
+    [`23dpixel/${card}-${width}.webp`, 0, { ...avif, quality: 90 }])),
+  ...["product", "assurance"].flatMap(screen => [828, 1242].map(width =>
+    [`kuaishou/${screen}-${width}.webp`, 0, { ...avif, quality: 84 }])),
+  ...["a", "b", "feed", "network"].map(name =>
+    [`match/profile-${name}.webp`, 0, { ...avif, quality: 87 }]),
+  ...["screening", "prototypes"].map(name =>
+    [`match/study/${name}.webp`, 0, { ...avif, quality: 90 }]),
   ...screens("display", ["before", "after"], [640, 1200]),
   ...screens("remote", ["adjustment", "focus", "layout", "menu", "settings", "switch"], [960, 1600, 2560]),
   ...screens("tablet", ["drag", "drop", "overview", "result", "select"], [640, 1200]),
   ...screens("tablet", ["layout", "settings"], [960, 1600]),
   ["kuaishou/body/benefits.png", 0, { ...avif, quality: 91 }],
   ["kuaishou/body/benefits.png", 1472, avif],
-  ...["product", "opened", "scrolled"].map(name => [`kuaishou/body/${name}.webp`, 436, avif]),
+  ["kuaishou/body/product.webp", 436, avif],
+  ...["product", "panel"].map(name => [`kuaishou/body/${name}.webp`, 0, { ...avif, quality: 90 }]),
   ["insta360/camera/tone-comparison.webp", 1280, avif],
+  ...["camera/tone-comparison", "delivery/connect-handoff", "camera/x5", "camera/luna-ultra"]
+    .map(name => [`insta360/${name}.webp`, 0, { ...avif, quality: 95 }]),
   ["insta360/delivery/connect-handoff.webp", 1472, fine],
   ["insta360/camera/x5.webp", 1472, fine],
   ["insta360/camera/luna-ultra.webp", 1472, fine],
   ["kuaishou/mockup.png", 420, preview],
   ["kuaishou/product-828.webp", 216, preview],
   ["kuaishou/assurance-828.webp", 216, preview],
-  ...["dino", "alien", "burger", "earth", "jelly"].map(name => [`23dpixel/${name}-512.webp`, 148, preview])
+  ...pixelCards.map(name => [`23dpixel/${name}-512.webp`, 148, preview])
 ];
 
 async function build() {
@@ -58,7 +73,8 @@ async function build() {
     const source = "assets/" + name;
     const format = settings.chromaSubsampling ? "avif" : "webp";
     const suffix = settings === preview ? "preview" : width;
-    const file = source.replace(/(-\d+)?\.\w+$/, width ? `-${suffix}.${format}` : "." + format);
+    const file = width ? source.replace(/(-\d+)?\.\w+$/, `-${suffix}.${format}`)
+      : source.replace(/\.\w+$/, "." + format);
     if (file === source) throw Error("Cannot replace original " + source);
     const input = await fs.readFile(path.join(root, source));
     const image = sharp(input);

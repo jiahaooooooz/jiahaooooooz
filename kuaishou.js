@@ -10,6 +10,7 @@ window.buildKuaishouCover = function (scene) {
   const header = scene.layer(panel, "ks-pinned");
   const title = new Image();
   title.alt = "";
+  title.fetchPriority = "high";
   title.src = "assets/kuaishou/title.webp?v=3fe4e320";
   header.append(title);
 
@@ -27,17 +28,30 @@ window.buildKuaishouCover = function (scene) {
   const close = "cubic-bezier(.45,0,.76,.38)";
   const flick = "cubic-bezier(.19,.7,.26,1)";
 
-  // The authorization row at y=689 is the entry point, with its own
-  // short light pass and contact feedback just before the sheet opens.
-  const entry = scene.layer(screen.querySelector(".ks-detail"), "ks-entry");
-  const flash = entry.appendChild(document.createElement("i"));
+  // The demo repeats each pass halfway through the cover loop. Reset the
+  // highlight offscreen so the extra pass never sweeps backwards.
+  function lightPass(host, name, start, end, passes = 1) {
+    const layer = scene.layer(host, name);
+    const light = layer.appendChild(document.createElement("i"));
+    // A strip three times the entry width puts the midpoint one full
+    // width outside each end. Its painted rectangle stays fixed.
+    const [left, right] = name === "ks-entry"
+      ? [{backgroundPosition: "100% 0%"}, {backgroundPosition: "0% 0%"}]
+      : [{transform: "translateX(-100%)"}, {transform: "translateX(100%)"}];
+    const cycle = duration / passes;
+    const keys = [];
+    for (let i = 0; i < passes; i++) {
+      const offset = cycle * i;
+      keys.push([offset, left], [offset + start, left, "ease-in-out"],
+        [offset + end, right], [offset + cycle, right]);
+    }
+    animate(light, keys);
+    return layer;
+  }
+  const authorization = (host, passes) => lightPass(host, "ks-entry", 850, 1930, passes);
+  const seal = (host, passes) => lightPass(host, "ks-seal", 3050, 4320, passes);
+  const entry = authorization(screen.querySelector(".ks-detail"));
   const touch = entry.appendChild(document.createElement("i"));
-  animate(flash, [
-    [0, {transform: "translateX(-100%)"}],
-    [850, {transform: "translateX(-100%)"}, "ease-in-out"],
-    [1930, {transform: "translateX(100%)"}],
-    [duration, {transform: "translateX(100%)"}]
-  ]);
   animate(touch, [
     [0, {opacity: 0}], [1950, {opacity: 0, transform: "scale(.3)"}, "ease-out"],
     [2100, {opacity: .68, transform: "scale(.65)"}, "ease-out"],
@@ -52,15 +66,12 @@ window.buildKuaishouCover = function (scene) {
     [11040, y(0), close], [11580, y(101)], [duration, y(101)]
   ]);
 
-  // Light only catches the stamped metal, never the text behind the mark.
-  const seal = scene.layer(scroll, "ks-seal");
-  const glint = seal.appendChild(document.createElement("i"));
-  animate(glint, [
-    [0, {transform: "translateX(-100%)"}],
-    [3050, {transform: "translateX(-100%)"}, "ease-in-out"],
-    [4320, {transform: "translateX(100%)"}],
-    [duration, {transform: "translateX(100%)"}]
-  ]);
+  seal(scroll);
+  const screens = document.querySelector("#ks-flow .ks-screens");
+  if (screens) {
+    authorization(screens.querySelector(".ks-product-page"), 2);
+    seal(screens.querySelector(".ks-flagship-sheet"), 2);
+  }
 
   // Short reading stop on the credentials, then a second swipe to the
   // compensation steps. Reset the scroll position only while offscreen.

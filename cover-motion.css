@@ -26,29 +26,34 @@
   inset: calc(100% * 689 / 896) 3.865% auto;
   height: calc(100% * 30 / 896);
   border-radius: 1% / 13%;
+  contain: paint;
 }
-.ks-entry i:first-child, .ks-seal i {
+.ks-entry i:first-child {
+  /* Move only the light inside the strip. No bright layer travels across
+     the surrounding white product page or under the blurred cover hint. */
   inset: 0;
-  background: linear-gradient(110deg, transparent 30%, #fff3d04d 50%, transparent 70%);
+  background: linear-gradient(110deg, #f2d2a100 43.2%, #f2d2a14d 50%, #f2d2a100 56.8%)
+    100% 0 / 300% 100% no-repeat;
 }
-.ks-entry i:last-child {
+.ks-entry i:nth-child(2) {
   right: 3%;
   top: 50%;
   width: 8%;
   aspect-ratio: 1;
   translate: 0 -50%;
   border-radius: 50%;
-  background: #fff5da;
+  background: #f2d2a1;
 }
 .ks-seal {
-  top: calc(100% * 123 / 1168);
+  top: calc(100% * 123 / var(--ks-sheet-height, 1168));
   left: calc(100% * 283.68 / 414);
   width: calc(100% * 107 / 414);
-  height: calc(100% * 122 / 1168);
+  height: calc(100% * 122 / var(--ks-sheet-height, 1168));
   rotate: 15deg;
   mask: url("assets/kuaishou/seal.svg?v=362558fa") center / contain no-repeat;
 }
 .ks-seal i {
+  inset: 0;
   background: linear-gradient(105deg, transparent 24%, #fff8 43%, white 52%, transparent 73%);
 }
 
