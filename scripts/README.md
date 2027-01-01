@@ -24,7 +24,7 @@
 
 ## 图片和加载
 
-浏览器标签只显示 `Jiahao's Design`。静态图标用 `assets/favicon-union.png`，保留同名 SVG 源文件。目录链接使用作品名。约会匹配、23DPIXEL、快手旗舰页和其他作品分别使用 `#work/dating-match`、`#work/23dpixel`、`#work/kuaishou-flagship`、`#work/other-projects`。原链接由 `workPath` 兼容，动效仍用内部 ID。
+浏览器标签只显示 `Jiahao's Design`。标签图标用 `assets/favicon-union.svg` 和同名 64px PNG，根目录同时提供 `apple-touch-icon.png`（180px）和 `favicon.ico`（16、32、48、64px）。所有版本沿用原稿的单色填充和中央镂空。目录链接使用作品名。约会匹配、23DPIXEL、快手旗舰页和其他作品分别使用 `#work/dating-match`、`#work/23dpixel`、`#work/kuaishou-flagship`、`#work/other-projects`。原链接由 `workPath` 兼容，动效仍用内部 ID。
 
 首页空闲时不加载作品专属样式和封面。快速掠过目录不预取，鼠标停留或键盘聚焦 120ms 后才预热，按下立即准备。直达作品时跳过首页画布，离开首页释放两块画布的像素缓存，返回时保留原有位置和缩放。
 
