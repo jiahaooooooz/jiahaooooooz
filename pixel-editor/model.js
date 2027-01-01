@@ -200,11 +200,19 @@
     resize();
   }
 
-  function controls(s) {
+  function controls(s, onRotate) {
     const { canvas, surface, pointers } = s;
     const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: s.events.signal, passive: false });
     const blocked = e => e.target.closest('.bar, .popup, button, a, input, textarea, select, [contenteditable]');
     let vx = 0, vy = 0, last = 0, pinch = 0;
+    // Only a user turn counts, not the opening spin, zoom or reset animation.
+    function turn(dx, dy) {
+      if (!dx && !dy) return;
+      s.yaw = wrap(s.yaw + dx);
+      s.pitch = wrap(s.pitch + dy);
+      onRotate?.();
+      onRotate = null;
+    }
     function distance() {
       const [a,b] = pointers.values();
       return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -247,8 +255,7 @@
       } else {
         const dx = (e.clientX - prev.clientX) * 0.009;
         const dy = (e.clientY - prev.clientY) * 0.009;
-        s.yaw = wrap(s.yaw + dx);
-        s.pitch = wrap(s.pitch + dy);
+        turn(dx, dy);
         const dt = Math.max(8, now - last);
         vx = lerp(vx, clamp(dx/dt, -0.022, 0.022), 0.52);
         vy = lerp(vy, clamp(dy/dt, -0.022, 0.022), 0.52);
@@ -290,13 +297,12 @@
       if (!delta) return;
       e.preventDefault();
       cancelAnimationFrame(s.frame);
-      s.yaw = wrap(s.yaw + delta[0]*0.18);
-      s.pitch = wrap(s.pitch + delta[1]*0.18);
+      turn(delta[0]*0.18, delta[1]*0.18);
       render(s);
     });
   }
 
-  function open(canvas, pixels, size, onReady, mesh) {
+  function open(canvas, pixels, size, onReady, mesh, onRotate) {
     dispose();
     mesh ||= window.PixelVolume.build(pixels, size);
     const surface = canvas.closest('#stage') || canvas;
@@ -307,7 +313,7 @@
       touchAction: surface.style.touchAction
     };
     surface.style.touchAction = 'none';
-    controls(s);
+    controls(s, onRotate);
     resize(false);
     animate(s, INTRO_MS, ms => {
       s.intro = ms;
