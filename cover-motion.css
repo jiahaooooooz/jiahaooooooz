@@ -63,9 +63,9 @@
 .motion-planes .sheet {
   width: max(100cqw, 100cqh * 1920 / 984);
   aspect-ratio: 1920 / 984;
+  container-type: inline-size;
 }
-.motion-planes div.sheet { container-type: inline-size; }
-.motion-planes img.sheet { height: auto; will-change: transform; }
+.motion-planes .board-frame { display: block; width: 100%; height: 100%; }
 .motion-planes .panel { position: absolute; }
 .motion-planes .focus-falloff, .motion-planes::after {
   position: absolute;
