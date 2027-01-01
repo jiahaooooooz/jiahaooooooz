@@ -340,10 +340,20 @@
     if (!reduceMotion.matches) turnToast.style.rotate = getComputedStyle(turnToast).rotate;
     turnToast.setAttribute('aria-hidden', 'true');
   }
-  function onFirstTurn() {
-    hasRotated = true;
-    hideTurnToast();
-  }
+  const turnGuide = {
+    // The 162 × 48 pill needs three blur radii (48px) of bleed per edge.
+    // Only copy the middle of a newly rendered view, never read pixels back.
+    paint(side) {
+      const layer = turnToast.querySelector('canvas');
+      const ctx = layer.getContext('2d');
+      ctx.clearRect(0, 0, layer.width, layer.height);
+      ctx.drawImage(model, (layer.width-side)/2, (layer.height-side)/2, side, side);
+    },
+    dismiss() {
+      hasRotated = true;
+      hideTurnToast();
+    }
+  };
   function setModelReady(ready) {
     for (const button of modelBar.querySelectorAll('button')) button.disabled = !ready;
     model.inert = !ready;
@@ -376,7 +386,7 @@
       mode = 'model';
       setModelReady(true);
       model.focus({ preventScroll: true });
-    }, mesh, hasRotated ? null : onFirstTurn);
+    }, mesh, hasRotated ? null : turnGuide);
   }
   function leaveModel() {
     if (mode !== 'model' && mode !== 'opening') return;

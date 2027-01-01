@@ -305,7 +305,7 @@ button.primary:disabled { background: #d4d4d4; }
 }
 .model-bar { animation: bar-in .26s .14s both; }
 .model-options { gap: 4px; }
-.model-options > button, .model-options > .picker { flex: 1 0 auto; height: 100%; }
+.model-options > button, .model-options > .picker { flex: 1 1 0; min-width: 0; height: 100%; }
 .model-options button[aria-expanded=true] { color: var(--ink); background: #f2f2f2; }
 #thickness { width: 100%; height: 100%; }
 /* Only the model square determines the hint's center. Keep it out of the
@@ -328,12 +328,26 @@ button.primary:disabled { background: #d4d4d4; }
   letter-spacing: -.03em;
   white-space: nowrap;
   border-radius: 999px;
-  background: #e5e5e566;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  overflow: hidden;
+  isolation: isolate;
   pointer-events: none;
   transition: opacity 340ms cubic-bezier(.3,0,.24,1);
   animation: toast-rock 2.4s ease-in-out 480ms infinite;
+}
+/* Blur a stable crop of the model. Rocking the pill never needs to resample
+   a live backdrop from a different compositing layer. */
+#turn-toast canvas {
+  position: absolute;
+  z-index: -2;
+  background: var(--panel);
+  filter: blur(16px);
+}
+#turn-toast::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #e5e5e566;
 }
 #turn-toast[aria-hidden=true] {
   opacity: 0;
@@ -542,6 +556,10 @@ button.primary:disabled { background: #d4d4d4; }
   .empty svg { width: min(8px, var(--chip-size) - 2px); height: auto; }
   .bottom-bar { --outer-radius: 12px; }
   #formats button { padding-inline: 6px; }
+}
+/* The very shortest landscape viewports fit only two characters per line. */
+@container studio (width < 152px) {
+  #reset { white-space: normal; text-wrap: balance; line-height: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -115,6 +115,7 @@
     const cx = lerp(flat*center[0], -scale*lerp(bounds.x, pivot(0), pan), amount);
     const cy = lerp(-flat*center[1], -scale*lerp(bounds.y, pivot(1), pan), amount);
     s.draw(projection(axes, depth, scale, cx, cy), ease(amount*3.5), intro);
+    if (intro === INTRO_MS) s.guide?.paint(data.side);
   }
 
   let view = null;
@@ -124,6 +125,7 @@
     const { canvas, data } = view;
     const side = canvas.getBoundingClientRect().width;
     if (!side) return;
+    data.side = side;
     // A fixed home scale avoids changing apparent size on every drag.
     // Both modes use the exact same square. Keep the extrusion inside it
     // with a little breathing room for rotation at the default zoom.
@@ -200,7 +202,7 @@
     resize();
   }
 
-  function controls(s, onRotate) {
+  function controls(s) {
     const { canvas, surface, pointers } = s;
     const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: s.events.signal, passive: false });
     const blocked = e => e.target.closest('.bar, .popup, button, a, input, textarea, select, [contenteditable]');
@@ -210,8 +212,8 @@
       if (!dx && !dy) return;
       s.yaw = wrap(s.yaw + dx);
       s.pitch = wrap(s.pitch + dy);
-      onRotate?.();
-      onRotate = null;
+      s.guide?.dismiss();
+      s.guide = null;
     }
     function distance() {
       const [a,b] = pointers.values();
@@ -302,18 +304,18 @@
     });
   }
 
-  function open(canvas, pixels, size, onReady, mesh, onRotate) {
+  function open(canvas, pixels, size, onReady, mesh, guide) {
     dispose();
     mesh ||= window.PixelVolume.build(pixels, size);
     const surface = canvas.closest('#stage') || canvas;
     const s = view = {
-      canvas, surface, data: cameraData(mesh), draw: window.PixelRenderer.create(canvas, mesh, pixels),
+      canvas, surface, guide, data: cameraData(mesh), draw: window.PixelRenderer.create(canvas, mesh, pixels),
       yaw: 0, pitch: 0, roll: 0, amount: 0, zoom: 1, frame: 0, intro: 0, ready: false,
       pointers: new Map(), events: new AbortController(),
       touchAction: surface.style.touchAction
     };
     surface.style.touchAction = 'none';
-    controls(s, onRotate);
+    controls(s);
     resize(false);
     animate(s, INTRO_MS, ms => {
       s.intro = ms;
@@ -334,6 +336,7 @@
     if (!view) return then?.();
     const s = view, { amount, zoom, yaw, pitch, roll } = s;
     s.ready = false;
+    s.guide = null;
     releaseDrag(s);
     s.intro = INTRO_MS;
     animate(s, 540, ms => {
