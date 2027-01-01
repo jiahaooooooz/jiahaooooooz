@@ -344,7 +344,7 @@
   top: calc(100% + var(--margin));
   width: 20px;
   height: 20px;
-  background: url("assets/insta360/connect/flow-down.svg") no-repeat center;
+  background: url("assets/insta360/connect/flow-down.svg?v=4fefb2d0") no-repeat center;
 }
 @container desktop-content (width >= 944px) {
   .match-growth { grid-template-columns: 1fr 10px 1fr 10px 1fr; }

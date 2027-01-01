@@ -86,9 +86,12 @@
     const background = backing.getContext("2d", { alpha: false });
     const defaultDotColor = "#1A1A1A";
     const hoverDotColors = ["#01AE4E", "#FD5A41", "#007CFF", "#FEE214"];
+    const channels = hex => hex.slice(1).match(/../g).map(value => parseInt(value, 16));
+    const baseRGB = channels(defaultDotColor);
+    const hoverRGB = hoverDotColors.map(channels);
     // The palette belongs to the particles, independently of the active button.
     const dotColors = new Map();
-    let showDotColors = false;
+    let tintFrom = 0, tintTarget = 0, tintStart = 0;
     const view = { left: 0, top: 0, right: 0, bottom: 0 };
     const camera = { x: 0, y: 0, zoom: 1 };
     // The zero-index copy of each strand uses its measured endpoints. Other
@@ -442,7 +445,24 @@
       path.arc(x, y, dotRadius, 0, Math.PI * 2);
     }
 
-    function hoverDotLayers(path, dots) {
+    function tintAt(ms) {
+      if (tintFrom === tintTarget) return tintTarget;
+      const t = clamp((ms - tintStart) / (tintTarget ? 150 : 210), 0, 1);
+      if (t === 1) return tintTarget;
+      return tintFrom + (tintTarget - tintFrom) * t * t * (3 - 2 * t);
+    }
+
+    function setButtonHovered(hovered, fade = false) {
+      const target = Number(hovered);
+      if (fade && target === tintTarget) return;
+      const now = performance.now();
+      // Reverse a fade from its current color without restarting the particles.
+      tintFrom = fade ? tintAt(now) : target;
+      tintTarget = target;
+      tintStart = now;
+    }
+
+    function hoverDotLayers(path, dots, tint) {
       const groups = hoverDotColors.map(() => []);
       const incoming = [], outside = [];
       for (const dot of dots) {
@@ -476,14 +496,16 @@
           addDisk(layer, dot.x, dot.y);
         }
         path.addPath(layer); // All four colors still share one lettering mask.
-        return { path: layer, color: hoverDotColors[color] };
+        if (tint === 1) return { path: layer, color: hoverDotColors[color] };
+        const rgb = hoverRGB[color].map((value, i) => Math.round(baseRGB[i] + (value - baseRGB[i]) * tint));
+        return { path: layer, color: "rgb(" + rgb.join(",") + ")" };
       });
     }
 
-    function paintDots() {
+    function paintDots(tint) {
       const path = new Path2D();
       if (dotRadius * pixelRatio < 0.0125) return { path, layers: [] };
-      const dots = showDotColors ? [] : null;
+      const dots = tint ? [] : null;
       const budget = clamp(camera.zoom * 70 + width * height / 1800000, 0.7, 12);
       const densityExtent = (Math.hypot(width, height) / 2 + Math.SQRT2 * (dotRadius + 2)) / scale;
       for (const line of visible) {
@@ -514,7 +536,7 @@
           });
         }
       }
-      const layers = dots ? hoverDotLayers(path, dots) : [{ path, color: defaultDotColor }];
+      const layers = dots ? hoverDotLayers(path, dots, tint) : [{ path, color: defaultDotColor }];
       for (const layer of layers) {
         ctx.fillStyle = layer.color;
         ctx.fill(layer.path);
@@ -526,7 +548,7 @@
       travel += dt * (mobile.matches ? 12 : 28) / fit;
       if (dirty || movingLines) rebuild(time);
       ctx.drawImage(backing, crop.x, crop.y, crop.width, crop.height);
-      const { path, layers } = paintDots();
+      const { path, layers } = paintDots(tintAt(time * 1000));
       afterPaint?.(path, layers);
     }
 
@@ -734,7 +756,7 @@
     resize();
     return {
       zoomBy, panBy,
-      setButtonHovered(hovered) { showDotColors = hovered; },
+      setButtonHovered,
       blow(x, y) { addGust(x, y, 0, 0, true); },
       sweep(x, y, dx, dy) { addGust(x, y, dx, dy, false); },
       destroy() {
