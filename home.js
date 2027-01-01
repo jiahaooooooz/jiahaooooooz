@@ -69,7 +69,22 @@ function loadCoverMotion() {
   })).then(loaded => loaded.every(Boolean));
 }
 
+// Recover only the current cover, without navigating, resetting scroll or
+// restarting a running animation. The player reuses an already active scene.
+let coverRetry;
+async function recoverCover() {
+  clearTimeout(coverRetry);
+  const cover = document.querySelector(".project-cover:not([hidden])");
+  if (!cover || root.dataset.coverPreview) return;
+  projects.retryCover(cover);
+  if (playCovers() && await loadCoverMotion() && !cover.hidden) {
+    await window.showCoverMotion?.(cover.dataset.route);
+    projects.coverReady(cover);
+  }
+}
+
 function showRoute(moveFocus = false) {
+  clearTimeout(coverRetry);
   const path = workPath(location.hash);
   if (path !== location.hash && !root.dataset.coverPreview && location.protocol !== "file:") {
     history.replaceState(history.state, "", path);
@@ -78,14 +93,15 @@ function showRoute(moveFocus = false) {
   const project = path === "#work" ? projectLinks[0] : projectLinks.find(link => link.hash === path);
   const resume = route === "#resume" || route === "#about";
   const detail = Boolean(project || resume);
-  const heading = projects.show(project?.hash);
+  // Establish the full-screen layout before making the selected cover visible.
   homeView.hidden = detail;
-  if (!detail) mountArtwork();
-  root.classList.remove("opening-work");
-  detailView.hidden = !detail || Boolean(heading);
   root.classList.toggle("is-work", Boolean(project));
+  root.classList.remove("opening-work");
+  const heading = projects.show(project?.hash);
+  if (detailView) detailView.hidden = !detail || Boolean(heading);
   sizePageViewport();
-  projects.fit();
+  if (!detail) mountArtwork();
+  projects.prepare();
   const notifyPreview = () => {
     if (!root.dataset.preview) return;
     const hash = root.dataset.coverPreview && cover ? cover.dataset.route :
@@ -101,11 +117,12 @@ function showRoute(moveFocus = false) {
     loadCoverMotion().then(async ready => {
       if (route !== location.hash) return;
       if (!root.dataset.coverPreview) notifyPreview();
-      if (ready) await window.showCoverMotion?.(cover.dataset.route);
+      const started = ready && await window.showCoverMotion?.(cover.dataset.route) !== false;
       if (opening) cover.removeAttribute("data-starting");
       if (route !== location.hash) return;
       projects.coverReady(cover);
       if (root.dataset.coverPreview) notifyPreview();
+      else if (!started && navigator.onLine) coverRetry = setTimeout(recoverCover, 1600);
     });
   } else {
     window.showCoverMotion?.();
@@ -113,15 +130,16 @@ function showRoute(moveFocus = false) {
     notifyPreview();
   }
 
-  if (!detailView.hidden) {
+  if (detailView && !detailView.hidden) {
     detailTitle.textContent = resume ? "简历" : project.textContent;
     detailNote.textContent = resume ? "简历内容待补充。" : "作品内容待补充。";
   }
   if (moveFocus || heading) window.scrollTo(0, 0);
   if (moveFocus) {
     const target = heading || (detail ? detailTitle : brand);
-    target.focus({ preventScroll: true });
+    target?.focus({ preventScroll: true });
   }
+  projects.connectBody();
 }
 
 // Navigation ink works on direct project links without the home animation.
@@ -446,7 +464,10 @@ function sizePageViewport() {
       if (longWork) {
         const size = [innerWidth, screen.width, screen.height].join("/");
         const previous = iphoneCoverLayout?.size === size ? iphoneCoverLayout : null;
-        if (previous && visibleHeight >= previous.height) return;
+        // Discard an initial transient measurement (e.g. a keyboard or the
+        // previous tab's viewport) when Safari reports its actual bar sizes.
+        if (previous && visibleHeight >= previous.height &&
+            (previous.status != null || status == null)) return;
         status = previous?.status ?? status;
         iphoneCoverLayout = { size, height: visibleHeight, status };
       }
@@ -464,8 +485,10 @@ function sizePageViewport() {
   root.style.setProperty("--work-screen", fullHeight + "px");
   if (longWork) {
     const content = document.querySelector(".project-cover:not([hidden]) .project-content");
-    content.style.removeProperty("padding-bottom");
-    content.style.paddingBottom = getComputedStyle(content).paddingBottom;
+    if (content) {
+      content.style.removeProperty("padding-bottom");
+      content.style.paddingBottom = getComputedStyle(content).paddingBottom;
+    }
   }
   lockIphoneScroll();
 }
@@ -500,8 +523,10 @@ waitForStyles().then(() => {
   connectLinks();
   paintInk = window.PortfolioContrastInk?.(artworkFrame);
   projects.connect(projectLinks);
-  showRoute();
   window.addEventListener("hashchange", () => showRoute(true));
+  window.addEventListener("pageshow", sizePageViewport);
+  window.addEventListener("online", recoverCover);
+  showRoute();
   // Load a player on demand if the visitor re-enables motion mid-visit.
   reducedMotion.addEventListener("change", async () => {
     const cover = document.querySelector(".project-cover:not([hidden])");

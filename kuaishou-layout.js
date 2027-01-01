@@ -15,8 +15,14 @@
   sharePrint(".ks-product", "--ks-product");
 
   // The centre of the original nameplate meets the 56pt compact bar at 38pt.
+  const sheet = demo.querySelector(".ks-flagship-sheet");
   function pinTitle() {
-    demo.classList.toggle("is-pinned", demo.scrollTop > demo.clientWidth * 38 / 414);
+    const y = demo.scrollTop;
+    demo.classList.toggle("is-pinned", y > demo.clientWidth * 38 / 414);
+    // Safari reports negative scrollTop during elastic pull-down. Keep the
+    // sheet against the fixed photo without taking over the outer gesture.
+    if (y < 0) sheet.style.translate = "0 " + y + "px";
+    else if (sheet.style.translate) sheet.style.removeProperty("translate");
   }
   demo.addEventListener("scroll", pinTitle, { passive: true });
   new ResizeObserver(pinTitle).observe(demo);

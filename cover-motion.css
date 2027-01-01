@@ -59,12 +59,13 @@
 
 /* Figma 204:5427. The same centered, cover-sized 1920 × 984 plane as the
    still, with independent artwork inside each projected frame. */
-.motion-planes { background: #595959; }
+:root:not(.is-phone) .motion-planes { background: #595959; }
 .motion-planes .sheet {
   width: max(100cqw, 100cqh * 1920 / 984);
   aspect-ratio: 1920 / 984;
-  container-type: inline-size;
 }
+.motion-planes div.sheet { container-type: inline-size; }
+.motion-planes img.sheet { height: auto; will-change: transform; }
 .motion-planes .panel { position: absolute; }
 .motion-planes .focus-falloff, .motion-planes::after {
   position: absolute;

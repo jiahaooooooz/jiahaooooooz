@@ -1,10 +1,13 @@
+/* A cover must already fill the screen when it is unhidden. JS refines
+   these defaults for Safari's floating toolbar and the visible text area. */
+:root { --work-viewport: 100vh; }
+:root.is-iphone { --work-screen: 100lvh; }
 :root.is-work {
-  --work-viewport: 100vh;
   overscroll-behavior: none;
   scrollbar-width: none;
 }
 :root.is-work::-webkit-scrollbar { display: none; }
-.is-work :is(.project-cover, .detail) {
+.project-cover, .is-work .detail {
   position: absolute;
   inset: var(--media-top) 0 auto;
   height: calc(var(--work-screen, var(--work-viewport)) - var(--media-top));
@@ -594,13 +597,9 @@
 }
 .strategy img, .action-toast img { flex: none; }
 .strategy > span { overflow: hidden; text-overflow: ellipsis; }
-/* Outside the content size container, use the chapter's actual reading
-   line, including the phone index and any top safe area. */
 .action-toast {
-  position: fixed;
+  position: relative;
   z-index: 2;
-  top: var(--reading-top);
-  right: var(--margin);
   min-width: 162px;
   pointer-events: none;
   -webkit-user-select: none;
@@ -622,11 +621,11 @@
   letter-spacing: -.03em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.is-phone) .action-toast[aria-hidden="false"] {
+  .action-toast[aria-hidden="false"] {
     transition: opacity 340ms cubic-bezier(.3,0,.24,1);
     animation: toast-rock 2.4s ease-in-out 480ms infinite;
   }
-  :root:not(.is-phone) .action-toast[aria-hidden="true"] {
+  .action-toast[aria-hidden="true"] {
     transition: opacity 260ms cubic-bezier(.34,0,.56,1), visibility 0s 260ms;
   }
   /* Let the in-place fade finish before the first nudge. */
@@ -636,19 +635,6 @@
     10% { rotate: 2.5deg; }
     16% { rotate: -1.5deg; }
     21% { rotate: .8deg; }
-  }
-  .is-phone .action-toast {
-    transition:
-      transform 420ms cubic-bezier(.24,0,.16,1),
-      opacity 340ms cubic-bezier(.3,0,.24,1),
-      visibility 0s;
-  }
-  .is-phone .action-toast[aria-hidden="true"] {
-    transform: translateX(var(--margin));
-    transition:
-      transform 300ms cubic-bezier(.38,0,.62,1),
-      opacity 260ms cubic-bezier(.34,0,.56,1),
-      visibility 0s 300ms;
   }
 }
 .connect-problems > div {

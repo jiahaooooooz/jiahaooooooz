@@ -245,17 +245,17 @@
 }
 .ks-screens figure {
   display: grid;
+  isolation: isolate;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: min-content auto;
   align-items: start;
   gap: var(--margin);
   margin: 0;
 }
-/* The desktop hint and the scrollable screen share row one, excluding the caption. */
-:root:not(.is-phone) .ks-screens :is(.ks-flagship, .action-toast) { grid-area: 1 / 1; }
+/* Keep the photo and hint on the screen, outside the native scroll layer.
+   The chapter header stays above the figure, the caption in its own row. */
+.ks-screens :is(.ks-flagship, .ks-flagship-top, .action-toast) { grid-area: 1 / 1; }
 .ks-screens .action-toast {
-  position: relative;
-  inset: auto;
   place-self: center;
 }
 .ks-screens .action-toast > span { overflow: hidden; text-overflow: ellipsis; }
@@ -288,8 +288,6 @@
 /* Keep the whole screen touchable, including the dimmed product photo.
    The 222pt photo stays in place while the benefits slide underneath. */
 .ks-flagship {
-  /* Keep the pinned photo and its highlight below the chapter navigation. */
-  isolation: isolate;
   overflow: hidden auto;
   scrollbar-width: none;
   cursor: grab;
@@ -300,10 +298,15 @@
 .ks-flagship:active { cursor: grabbing; }
 .ks-flagship:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .ks-flagship img { pointer-events: none; }
+.ks-flagship::before {
+  content: "";
+  display: block;
+  height: calc(100% * 222 / 896);
+}
 .ks-flagship-top {
-  position: sticky;
+  position: relative;
   z-index: 1;
-  top: 0;
+  pointer-events: none;
   height: calc(100% * 222 / 896);
 }
 .ks-detail-top {
@@ -316,7 +319,7 @@
   clip-path: url(#ks-photo-cutout);
 }
 .ks-detail-top img { opacity: .5; }
-.ks-flagship .ks-detail-top { z-index: 1; }
+.ks-flagship-top .ks-detail-top { z-index: 1; }
 /* Keep the 1pt gradient on the fixed edge when the compact title fades in. */
 .ks-panel-highlight {
   position: absolute;
@@ -335,7 +338,7 @@
 .ks-flagship-title img {
   clip-path: inset(3.57% 0 0 round 5% 5% 0 0 / 37% 37% 0 0);
 }
-.ks-flagship.is-pinned .ks-flagship-title { opacity: 1; }
+.ks-screens figure:has(.ks-flagship.is-pinned) .ks-flagship-title { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .ks-flagship-title { transition: opacity 160ms ease-out; }
 }
