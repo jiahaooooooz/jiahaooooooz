@@ -57,7 +57,7 @@
     ["components", 1106.97, 686, 423.484]
   ];
 
-  function focusBoard(scene, sheet) {
+  function focusBoard(scene, sheet, phone) {
     // Aim at the detail within each print. In portrait the long board is
     // already tightly cropped. Pan further and zoom less to keep the subject.
     // Conference screen, component library, camera icons.
@@ -67,11 +67,23 @@
     scene.interval = 3100;
     const push = "cubic-bezier(.6,0,.19,1)";
     const pull = "cubic-bezier(.65,0,.24,1)";
-    function path(shots, pan) {
+    const stage = sheet.parentElement;
+    function path() {
+      const [shots, pan] = portrait.matches ? [tall, .85] : [wide, .48];
       const frames = [];
+      // The mobile print has no artwork outside its edges. Constrain the
+      // endpoints in board space so interpolated shots also cover the stage.
+      const width = stage.clientWidth, height = stage.clientHeight;
+      const scale = Math.max(width / 1920, height / 984);
+      function offset(delta, zoom, span, viewport) {
+        const target = delta * zoom;
+        if (!phone || !scale) return target * 100 / span;
+        const limit = Math.max(0, (span * zoom - (viewport + 2) / scale) / 2);
+        return Math.max(-limit, Math.min(limit, target)) * 100 / span;
+      }
       function camera(beat, x, y, zoom, easing = glide) {
-        const tx = (960 - x) * zoom * 100 / 1920;
-        const ty = (492 - y) * zoom * 100 / 984;
+        const tx = offset(960 - x, zoom, 1920, width);
+        const ty = offset(492 - y, zoom, 984, height);
         frames.push({offset: beat / scene.steps, easing,
           transform: `translate3d(${tx}%, ${ty}%, 0) scale(${zoom})`});
       }
@@ -89,7 +101,15 @@
       camera(scene.steps, 960, 492, 1);
       return frames;
     }
-    scene.tracks.push([sheet, path(wide, .48), path(tall, .85)]);
+    scene.tracks.push([sheet, path]);
+    if (phone) {
+      // Reframe on rotation, without restarting the clock. The phone keeps
+      // one fixed exposure throughout all three pushes and pulls.
+      const resize = new ResizeObserver(() => scene.reframe?.());
+      resize.observe(stage);
+      scene.dispose = () => resize.disconnect();
+      return;
+    }
     // A single lens falloff can move the eye to the subject without a
     // second full-size composited layer on every print.
     const focus = element(sheet.parentNode, "focus-falloff");
@@ -100,18 +120,21 @@
         {offset: at(.38), opacity: 1}, {offset: at(.72), opacity: 1, easing: pull},
         {offset: at(.86), opacity: 0});
     }
+    // Hold the wide shot clear. An implicit last keyframe would fade back
+    // to the element's default opacity of 1 just before the loop restarts.
+    tones.push({offset: 1, opacity: 0});
     scene.tracks.push([focus, tones]);
   }
 
   function insta360(scene) {
     const stage = scene.layer(scene.cover, "motion-art motion-planes");
-    const sheet = element(stage, "sheet");
-    // Only the camera and lens shading move. Phones can zoom the original
-    // flattened artwork directly instead of decoding eight more large layers.
-    if (document.documentElement.classList.contains("is-phone")) {
-      const img = element(sheet, "", "img");
-      img.srcset = scene.cover.dataset.board;
-      img.src = scene.cover.dataset.full;
+    const phone = document.documentElement.classList.contains("is-phone");
+    // Animate the decoded image itself on mobile. Scaling a much larger
+    // container around it can expose unfinished tiles during a fast pan.
+    const sheet = element(stage, "sheet", phone ? "img" : "div");
+    if (phone) {
+      sheet.srcset = scene.cover.dataset.board;
+      sheet.src = scene.cover.dataset.full;
     } else {
       for (const [name, x, y, w] of planes) {
         const h = name === "requests" ? 586.571 : w;
@@ -122,7 +145,7 @@
         [image.srcset, image.src] = planeSources[name];
       }
     }
-    focusBoard(scene, sheet);
+    focusBoard(scene, sheet, phone);
   }
 
   // Preserve the opening frame and both rear cards from Figma 207:5748.
@@ -452,11 +475,11 @@
       await Promise.all(images.map(projects.decodeImage));
       if (scene !== active) return;
       const duration = scene.steps * scene.interval;
-      for (const [node, frames, tallFrames] of scene.tracks) {
-        const current = () => tallFrames && portrait.matches ? tallFrames : frames;
-        const track = node.animate(current(), {duration, iterations: Infinity});
+      for (const [node, frames] of scene.tracks) {
+        const responsive = typeof frames === "function";
+        const track = node.animate(responsive ? frames() : frames, {duration, iterations: Infinity});
         // Reframe in place if browser chrome or rotation changes the aspect ratio.
-        if (tallFrames) scene.reframe = () => track.effect.setKeyframes(current());
+        if (responsive) scene.reframe = () => track.effect.setKeyframes(frames());
         track.pause();
         track.currentTime = 0;
         scene.animations.push(track);
@@ -473,6 +496,7 @@
       console.error(error);
       send(true);
       dispose();
+      return false;
     }
   }
 

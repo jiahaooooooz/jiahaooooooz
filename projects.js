@@ -13,10 +13,12 @@ const projects = (() => {
 
   for (const cover of document.querySelectorAll(".project-cover[data-route]")) {
     const next = cover.nextElementSibling;
+    const content = cover.querySelector(".project-content");
+    if (!content?.querySelector("h1")) continue;
     views.set(workPath(cover.dataset.route), {
       cover,
       artwork: cover.querySelector(".cover-photo"),
-      content: cover.querySelector(".project-content"),
+      content,
       body: next?.matches(".project-body:not([data-route])") ? next : null
     });
   }
@@ -123,10 +125,12 @@ const projects = (() => {
     const prints = Array.from(frame.querySelectorAll("img[data-thumb]"), img => {
       img.removeAttribute("data-src");
       img.removeAttribute("data-srcset");
+      img.removeAttribute("data-fallback");
+      img.removeAttribute("srcset");
       img.removeAttribute("sizes");
       img.fetchPriority = "high";
       img.src = sources[img.dataset.thumb];
-      return img.decode();
+      return decodeImage(img);
     });
     const shown = Promise.all(prints).then(() => {
       if (!artwork.classList.contains("is-ready")) artwork.after(frame);
@@ -164,23 +168,36 @@ const projects = (() => {
       // Keep responsive sources live across resizes and reveal all layers together.
       const images = cover.querySelectorAll("img[data-srcset]");
       if (!images.length) return;
-      const preview = firstFrame(view);
+      const preview = cover.querySelector(".first-frame") ? null : firstFrame(view);
       // Every card is required before the first flip can run.
-      for (const img of images) {
+      const sources = Array.from(images, img => {
         if (!img.hasAttribute("fetchpriority")) img.fetchPriority = "high";
-      }
+        return { img, sizes: img.sizes, data: { ...img.dataset } };
+      });
       prepareMedia(artwork);
+      // Loading consumes data-srcset and may exhaust the WebP alternatives.
+      // Restore just the failed layers for reconnect or a later visit.
+      const layers = sources.map(({ img, sizes, data }) => decodeImage(img).then(
+        () => true,
+        () => {
+          if (sizes) img.sizes = sizes;
+          Object.assign(img.dataset, data);
+          return false;
+        }
+      ));
       // The Kuaishou sheet starts below the fold. Show the complete device and
       // product as soon as they decode. The clock still waits for every layer.
       const opening = cover.hasAttribute("data-starting") ?
-        Array.from(images).filter(img => !img.closest(".ks-scroll")) : images;
-      const ready = Promise.all(Array.from(opening, decodeImage)).then(() => {
-        if (preview?.frame.isConnected) {
+        layers.filter((_, i) => !images[i].closest(".ks-scroll")) : layers;
+      const ready = Promise.all(opening).then(decoded => {
+        if (!decoded.every(Boolean)) return;
+        const still = cover.querySelector(".first-frame");
+        if (still) {
           artwork.style.transition = "none";
-          preview.frame.remove();
+          still.remove();
         }
         artwork.classList.add("is-ready");
-      }, () => {}); // Keep the intact smaller frame if full resolution fails.
+      });
       if (preview && !view.opening) {
         // Static covers can start typesetting as soon as their still is visible.
         const first = artwork.classList.contains("pixel-cards") ? ready : preview.shown;
@@ -197,7 +214,7 @@ const projects = (() => {
     const src = portrait && !view.useBoard ? cover.dataset.portrait : cover.dataset.full;
     if (!src) return;
     const board = view.useBoard && cover.dataset.board;
-    if (view.photo && view.photoSrc === (board || src)) return;
+    if (view.photo?.isConnected && view.photoSrc === (board || src)) return;
 
     const photo = new Image();
     photo.className = "cover-photo";
@@ -238,7 +255,7 @@ const projects = (() => {
   function fit() {
     if (!active?.cover) return;
     const { content } = active;
-    preparePhoto(active);
+    if (!active.artwork) preparePhoto(active);
     content.classList.remove("is-compact", "is-split");
     content.style.removeProperty("--body-size");
     // Flex overflow can consume the bottom padding before scrollHeight grows.
@@ -319,8 +336,7 @@ const projects = (() => {
 
   function prepareSection(section) {
     const body = section.parentElement;
-    // A fixed hint never intersects the iPhone article's own scrollport.
-    // Prepare its icon with the chapter, before the heading sticks.
+    // Prepare the hint icon with its chapter, before it enters the viewport.
     const icon = section.querySelector(".action-toast:not([data-completed]) img[data-icon]");
     if (icon) {
       icon.addEventListener("error", retryOnError, { once: true });
@@ -346,11 +362,7 @@ const projects = (() => {
   function watchBody(body) {
     if (!body) return null;
     const media = new Set(Array.from(body.querySelectorAll(lazySource), el => el.closest("picture, video") || el));
-    if (!window.IntersectionObserver) {
-      Array.from(body.children).forEach(prepareSection);
-      media.forEach(prepareMedia);
-      return null;
-    }
+    let observer;
     const nearby = new Set();
     function load(element) {
       observer.unobserve(element);
@@ -363,7 +375,7 @@ const projects = (() => {
     }
     // Scope the preload margin to the work's own viewport. An implicit
     // top-level root clips the margin at the edge of the preview iframe.
-    const observer = new IntersectionObserver(entries => {
+    function onIntersection(entries) {
       if (body.hidden) return;
       const chapters = [];
       for (const entry of entries) {
@@ -385,7 +397,7 @@ const projects = (() => {
       }
       resume();
       chapters.forEach(prepareSection);
-    }, { root: isIphone ? body : document, rootMargin: Math.min(800, Math.round(innerHeight * .8)) + "px 0px" });
+    }
     // A cover can loop for a long time without the reader entering the article.
     // Start looking ahead on scroll intent, including keyboard and touch.
     const scroller = isIphone ? body : window;
@@ -394,6 +406,19 @@ const projects = (() => {
     function start() {
       if (intent.signal.aborted) return;
       intent.abort();
+      // Don't set up the chapter observer until the reader actually needs it.
+      // Keep the article readable even in browsers without a usable observer.
+      try {
+        observer = new IntersectionObserver(onIntersection, {
+          root: isIphone ? body : document,
+          rootMargin: Math.min(800, Math.round(innerHeight * .8)) + "px 0px"
+        });
+      } catch {
+        Array.from(body.children).forEach(prepareSection);
+        media.forEach(prepareMedia);
+        media.clear();
+        return;
+      }
       for (const section of body.children) observer.observe(section);
       for (const element of media) observer.observe(element);
     }
@@ -426,7 +451,7 @@ const projects = (() => {
     }
     function disconnect() {
       intent.abort();
-      observer.disconnect();
+      observer?.disconnect();
     }
     return { disconnect, warmTopic, resume };
   }
@@ -484,8 +509,8 @@ const projects = (() => {
 
   function hideToast(toast) {
     if (toast.getAttribute("aria-hidden") !== "false") return;
-    // Keep the current angle if a gesture interrupts a desktop nudge.
-    if (!root.classList.contains("is-phone") && !reducedMotion.matches) {
+    // Keep the current angle if a gesture interrupts a nudge.
+    if (!reducedMotion.matches) {
       toast.style.rotate = getComputedStyle(toast).rotate;
     }
     toast.setAttribute("aria-hidden", "true");
@@ -525,77 +550,41 @@ const projects = (() => {
     schedule();
   }
 
-  // The desktop hint travels with the demo once revealed. Only the fixed
-  // phone hint needs to track whether the demo is still on screen.
-  function trackScrollToast(body, { phone, reducedMotion, signal }) {
+  // Both layouts use the same screen-centred hint, independent of the index.
+  function trackScrollToast(body, { phone, signal }) {
     const toast = body.querySelector(".action-toast[data-scroll-target]");
     if (!toast || toast.hasAttribute("data-completed")) return;
     const target = document.getElementById(toast.dataset.scrollTarget);
-    const topic = target?.closest(".part-topic");
     const index = toast.closest(".project-part")?.querySelector(".part-index");
-    if (!topic || !index) return;
-
-    // Share the demo's grid cell without putting the hint in its scrollport.
-    // Phone hints stay outside the size container, fixed below the sticky bar.
-    if (!phone && target.previousElementSibling !== toast) target.before(toast);
+    if (!target || !index) return;
     const header = document.querySelector(".site-header");
-    let markerReady = false;
-    let pending = 0;
-    function inView() {
-      const ready = phone
-        ? Math.abs(index.getBoundingClientRect().top - parseFloat(getComputedStyle(index).top)) <= 0.5
-        : markerReady;
-      if (!ready) return false;
-      const area = target.getBoundingClientRect();
-      const top = phone ? toast.getBoundingClientRect().top : header.getBoundingClientRect().bottom;
-      const bottom = window.visualViewport?.height || innerHeight;
-      // Measure the usable screen independently of the rocking hint.
-      return Math.min(area.bottom, bottom) - Math.max(area.top, top) >= toast.offsetHeight;
-    }
-    function hide() {
-      if (pending) {
-        clearTimeout(pending);
-        pending = 0;
-      }
-      hideToast(toast);
-    }
+
     function update() {
       if (toast.hasAttribute("data-completed")) return;
-      const shown = toast.getAttribute("aria-hidden") === "false";
-      if (!phone && shown) return;
-      if (!inView()) return hide();
-      if (pending || shown) return;
-      if (phone && !reducedMotion.matches) {
-        // A fast flick past the sticky point should not flash or use up a hint.
-        pending = setTimeout(() => {
-          pending = 0;
-          if (inView()) toast.setAttribute("aria-hidden", "false");
-        }, 80);
-      } else {
+      const box = target.getBoundingClientRect();
+      const bottom = window.visualViewport?.height || innerHeight;
+      if (box.bottom <= 0 || box.top >= bottom || !box.height) return hideToast(toast);
+      // Time both fades while the centred hint itself is still on screen.
+      // A small inset leaves room to see the exit before the sticky header
+      // or viewport edge clips it, even with a short landscape viewport.
+      const top = header.getBoundingClientRect().bottom + (phone ? index.offsetHeight : 0);
+      const center = box.top + box.height / 2;
+      const inset = Math.min(box.height / 4, toast.offsetHeight * 2, (bottom - top) / 4);
+      if (center < top + inset || center > bottom - inset) return hideToast(toast);
+      if (toast.getAttribute("aria-hidden") === "true") {
+        toast.style.removeProperty("rotate");
         toast.setAttribute("aria-hidden", "false");
       }
     }
+
     target.addEventListener("scroll", () => {
-      // Only scrolling the demo completes the hint for this page load.
       if (toast.hasAttribute("data-completed") || target.scrollTop <= 0) return;
       toast.setAttribute("data-completed", "");
-      hide();
+      hideToast(toast);
     }, { passive: true, signal });
-    if (phone) signal.addEventListener("abort", hide, { once: true });
-    return {
-      onMarker(destination, motion) {
-        if (toast.hasAttribute("data-completed")) return;
-        markerReady = destination === topic && !motion;
-        if (destination !== topic) return;
-        if (!motion) return update();
-        motion.addEventListener("finish", () => {
-          if (motion.playState !== "finished") return;
-          markerReady = true;
-          update();
-        }, { once: true, signal });
-      },
-      update
-    };
+    window.visualViewport?.addEventListener("resize", update, { signal });
+    signal.addEventListener("abort", () => hideToast(toast), { once: true });
+    return update;
   }
 
   // All gestures, index tracking and chapter jumps use the same scroll area.
@@ -616,15 +605,15 @@ const projects = (() => {
         // The same chapter DOM is reused after returning to the cover.
         button.removeAttribute("aria-current");
         const topic = document.getElementById(button.getAttribute("aria-controls"));
-        return { button, topic, rule: topic.previousElementSibling };
-      });
+        return { button, topic, rule: topic?.previousElementSibling };
+      }).filter(item => item.topic);
       const index = links.closest(".part-index");
       return { links, index, heading: index.querySelector("h2"), section: links.closest(".project-part"), items };
-    });
+    }).filter(part => part.items.length);
     const lastTopic = parts.at(-1)?.items.at(-1)?.topic;
     const events = new AbortController();
     if (!phone && active.cover) trackCoverToast(active.cover, events.signal);
-    const toast = trackScrollToast(body, { phone, reducedMotion, signal: events.signal });
+    const updateToast = trackScrollToast(body, { phone, signal: events.signal });
     const combined = !phone && parts.length ? combineIndexes(parts) : null;
     let activeItem;
     let slide;
@@ -675,11 +664,11 @@ const projects = (() => {
 
       activeItem = item;
       combined?.select(part, item.button, animate);
-      const motion = moveMarker(item.button, from, part.items.includes(previous) ? 340 : 420);
-      toast?.onMarker(item.topic, motion);
+      moveMarker(item.button, from, part.items.includes(previous) ? 340 : 420);
     }
 
     function followScroll(event, clickedPart) {
+      updateToast?.();
       // A click selects its destination directly, bypassing intervening rules.
       const y = position();
       if (animation || (event?.type === "scroll" && y === lastY)) return;
@@ -711,7 +700,6 @@ const projects = (() => {
         if (scrollingUp && previous >= 0 && part.items.indexOf(current) > previous) continue;
         select(part, current, event?.type !== "resize");
       }
-      toast?.update();
     }
 
     function goTo(part, item) {
@@ -788,7 +776,7 @@ const projects = (() => {
     }
     scroller.addEventListener("scroll", followScroll, { passive: true, signal: events.signal });
     window.addEventListener("resize", followScroll, { signal: events.signal });
-    const nextWork = nextLink && trackNextWork({
+    const nextWork = nextLink && lastTopic && trackNextWork({
       link: nextLink, button: parts.at(-1).items.at(-1).button, marker, moveMarker, phone,
       scroller, atBottom, reducedMotion, signal: events.signal
     });
@@ -853,20 +841,19 @@ const projects = (() => {
     document.documentElement.classList.toggle("is-long-work", Boolean(active?.cover && active.body));
     if (!active) return;
     const { cover, content, body } = active;
-    if (active.photo && !active.photo.isConnected) active.photo = null;
-    if (cover) {
-      cover.hidden = false;
-      prepareCover(active);
-    }
+    if (cover) cover.hidden = false;
     if (body) {
       prepareStyles(route);
-      composeVariants(body);
-      loadScript(body);
       body.hidden = false;
       if (isIphone) body.scrollTop = 0;
-      navigation = trackParts(body, active.nextLink);
     }
-    sections = watchBody(body);
+    return content.querySelector("h1, h2");
+  }
+
+  function prepare() {
+    if (!active) return;
+    const { cover, content } = active;
+    if (cover) prepareCover(active);
     content.dataset.type = "pending";
     const reveal = ready => {
       if (content !== active?.content) return;
@@ -878,8 +865,21 @@ const projects = (() => {
     // can still apply the same face as the rest of the project.
     fontDeadline = setTimeout(() => reveal(false), 2500);
     coverFonts(active).then(reveal);
-    if (cover) sizeObserver.observe(content);
-    return content.querySelector("h1, h2");
+    if (cover) {
+      sizeObserver.observe(content);
+      fit();
+    }
+  }
+
+  // Mount chapters last. A missing topic or a failed enhancement must never
+  // prevent the cover, its motion or the next route from starting.
+  function connectBody() {
+    const body = active?.body;
+    if (!body) return;
+    composeVariants(body);
+    loadScript(body);
+    sections = watchBody(body);
+    navigation = trackParts(body, active.nextLink);
   }
 
   function warmOnIntent(link, view) {
@@ -1021,7 +1021,7 @@ const projects = (() => {
     coverFonts(active).then(() => {
       if (cover !== active?.cover) return;
       const first = active.body.firstElementChild;
-      if (first.dataset.type === "ready") return;
+      if (!first || first.dataset.type === "ready") return;
       // Desktop combines the entire menu into the first chapter. Loading
       // that container would include the headings of every later chapter.
       const index = first.querySelector(".part-index:not([hidden])");
@@ -1032,5 +1032,11 @@ const projects = (() => {
     });
   }
 
-  return { show, fit, connect, coverReady, decodeImage };
+  function retryCover(cover) {
+    if (cover !== active?.cover) return;
+    prepareStyles(workPath(cover.dataset.route));
+    preparePhoto(active);
+  }
+
+  return { show, prepare, connectBody, connect, coverReady, retryCover, decodeImage };
 })();

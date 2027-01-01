@@ -6,9 +6,9 @@
   <meta name="font-credit" content="本作品集使用小米 MiSans 字体。">
   <title>Jiahao's Design</title>
   <link rel="icon" id="favicon" type="image/png" sizes="64x64" href="assets/favicon-union.png?v=d497443c">
-  <script defer fetchpriority="high" src="projects.js?v=9542aef4"></script>
+  <script defer fetchpriority="high" src="projects.js?v=db54aa44"></script>
   <script defer fetchpriority="high" src="contrast-ink.js?v=3258b329"></script>
-  <script defer fetchpriority="high" src="home.js?v=a9da4e96"></script>
+  <script defer fetchpriority="high" src="home.js?v=e4752f3a"></script>
   <script>
     // Published URLs are descriptive. The renderer and frame inspector keep
     // their original internal IDs so older bookmarks still open the same work.
@@ -25,7 +25,7 @@
       [workPath("#work/insta360"), "insta360.css?v=fdc2eb4e"],
       [workPath("#work/liquid-glass"), "glass.css?v=3ac037ff"],
       [workPath("#work/match"), "match.css?v=b4b91bb8"],
-      [workPath("#work/kuaishou"), "kuaishou.css?v=801314c9"]
+      [workPath("#work/kuaishou"), "kuaishou.css?v=6041463c"]
     ]);
     const firstPrints = new Map([
       [workPath("#work/tools"), {
@@ -41,7 +41,7 @@
         assurance: "assets/kuaishou/assurance-preview.webp?v=714f577b"
       }]
     ]);
-    const motionFiles = ["cover-motion.css?v=66f25818", "cover-motion.js?v=18ba7439"];
+    const motionFiles = ["cover-motion.css?v=d3b87ed8", "cover-motion.js?v=8a6e7651"];
     const artworkFile = "canvas-art.js?v=a05a85cf";
     const instaLayer = "assets/insta360/cover-layers/requests.avif?v=e48bb52a";
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -133,7 +133,7 @@
   </script>
   <link rel="stylesheet" href="home.css?v=cdb0dd18">
   <link rel="stylesheet" href="assets/work-fonts/misans.css?v=87697f25">
-  <link rel="stylesheet" href="project.css?v=66b61c20">
+  <link rel="stylesheet" href="project.css?v=c7e32a12">
 </head>
 <body>
   <!-- White at or below 70% luma, #1A1A1A above it. -->
@@ -1626,7 +1626,7 @@
       </div>
     </article>
 
-    <div id="kuaishou-body" class="project-body" data-script="kuaishou-layout.js?v=169c094d" hidden>
+    <div id="kuaishou-body" class="project-body" data-script="kuaishou-layout.js?v=3a5c46fb" hidden>
       <section class="project-part" aria-labelledby="ks-objectives">
         <nav class="part-index" aria-labelledby="ks-objectives">
           <h2 id="ks-objectives"><span class="part-number">6.1</span> <span>需求背景</span></h2>
@@ -1869,21 +1869,24 @@
                   <figcaption>商品详情页</figcaption>
                 </figure>
                 <figure>
-                  <div id="ks-flagship" class="ks-snapshot ks-flagship" tabindex="0" role="region" aria-labelledby="ks-flagship-caption" data-nav-surface>
-                    <div class="ks-flagship-top" aria-hidden="true">
-                      <div class="ks-detail-top" data-nav-clip>
-                        <img class="story-shot" width="654" height="1415" decoding="async" alt=""
-                          data-srcset="assets/kuaishou/body/product-436.avif?v=3dfa6dc2 436w, assets/kuaishou/body/product.avif?v=0b958239 654w"
-                          data-src="assets/kuaishou/body/product.webp?v=3f3de2ad">
-                      </div>
-                      <div class="ks-flagship-title">
-                        <img width="414" height="56" decoding="async" alt=""
-                          data-src="assets/kuaishou/title.webp?v=3fe4e320">
-                      </div>
-                      <svg class="ks-panel-highlight" viewBox="0 0 414 242" preserveAspectRatio="none" aria-hidden="true">
-                        <use href="#ks-rim"/>
-                      </svg>
+                  <div class="ks-flagship-top" aria-hidden="true">
+                    <div class="ks-detail-top" data-nav-clip>
+                      <img class="story-shot" width="654" height="1415" decoding="async" alt=""
+                        data-srcset="assets/kuaishou/body/product-436.avif?v=3dfa6dc2 436w, assets/kuaishou/body/product.avif?v=0b958239 654w"
+                        data-src="assets/kuaishou/body/product.webp?v=3f3de2ad">
                     </div>
+                    <div class="ks-flagship-title">
+                      <img width="414" height="56" decoding="async" alt=""
+                        data-src="assets/kuaishou/title.webp?v=3fe4e320">
+                    </div>
+                    <svg class="ks-panel-highlight" viewBox="0 0 414 242" preserveAspectRatio="none" aria-hidden="true">
+                      <use href="#ks-rim"/>
+                    </svg>
+                  </div>
+                  <div class="action-toast" role="status" aria-hidden="true" data-scroll-target="ks-flagship">
+                    <img width="20" height="20" data-icon="assets/story/toast-touch.svg?v=868813a8" alt=""><span>滑动查看<span class="ks-hint-subject">保障</span></span>
+                  </div>
+                  <div id="ks-flagship" class="ks-snapshot ks-flagship" tabindex="0" role="region" aria-labelledby="ks-flagship-caption" data-nav-surface>
                     <div class="ks-flagship-sheet">
                       <img width="414" height="1263" decoding="async"
                         data-srcset="assets/kuaishou/body/panel.avif?v=87e8b1f9" data-src="assets/kuaishou/body/panel.webp?v=17fcae54"
@@ -1967,9 +1970,6 @@
               </div>
             </div>
           </section>
-        </div>
-        <div class="action-toast" role="status" aria-hidden="true" data-scroll-target="ks-flagship">
-          <img width="20" height="20" data-icon="assets/story/toast-touch.svg?v=868813a8" alt=""><span>滑动查看<span class="ks-hint-subject">保障</span></span>
         </div>
       </section>
       <section class="project-part" aria-labelledby="ks-validation">
