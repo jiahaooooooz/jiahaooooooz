@@ -6,6 +6,8 @@
   const stage = $('stage'), model = $('model');
   const sizes = [8, 12, 16, 24, 32];
   const modelBar = stage.querySelector('.model-bar');
+  const turnToast = $('turn-toast');
+  let hasRotated = false;
   const thicknessMenu = $('thicknesses');
   const checkmark = '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.5 8.2 6.4 11 12.5 5"/></svg>';
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -333,10 +335,24 @@
     paint(start);
   }
 
+  function hideTurnToast() {
+    if (turnToast.getAttribute('aria-hidden') === 'true') return;
+    if (!reduceMotion.matches) turnToast.style.rotate = getComputedStyle(turnToast).rotate;
+    turnToast.setAttribute('aria-hidden', 'true');
+  }
+  function onFirstTurn() {
+    hasRotated = true;
+    hideTurnToast();
+  }
   function setModelReady(ready) {
     for (const button of modelBar.querySelectorAll('button')) button.disabled = !ready;
     model.inert = !ready;
     stage.classList.toggle('is-ready', ready);
+    if (!ready) hideTurnToast();
+    else if (!hasRotated) {
+      turnToast.style.rotate = '';
+      turnToast.setAttribute('aria-hidden', 'false');
+    }
   }
   function setDrawingEnabled(enabled) {
     for (const el of stage.querySelectorAll('.tools, .palette, #grid')) el.inert = !enabled;
@@ -360,7 +376,7 @@
       mode = 'model';
       setModelReady(true);
       model.focus({ preventScroll: true });
-    }, mesh);
+    }, mesh, hasRotated ? null : onFirstTurn);
   }
   function leaveModel() {
     if (mode !== 'model' && mode !== 'opening') return;

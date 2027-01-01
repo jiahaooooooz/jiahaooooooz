@@ -11,6 +11,9 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET" || req.cache !== "default" || req.headers.has("range") ||
       !req.url.startsWith(scope + "assets/")) return;
   const path = req.url.slice(scope.length);
+  // Older pages used a dot at a versioned URL. Let that alias revalidate
+  // instead of returning the retired artwork from Cache Storage.
+  if (path.startsWith("assets/favicon-")) return;
   if (!/\.(?:png|webp|avif|jpg|svg)\?v=[a-f0-9]{8}$/.test(path) &&
       !/^assets\/work-fonts\/[-.\w]+\.[a-f0-9]{16}\.\d+\.woff2$/.test(path)) return;
   event.respondWith(readAsset(event));
