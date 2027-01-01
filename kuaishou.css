@@ -16,6 +16,9 @@
 :is(.ks-objectives, .ks-type-scale) :is(th, td):not(:last-child) { padding-right: var(--margin); }
 .ks-type-scale :is(th, td) { white-space: nowrap; }
 
+/* Figma 090. Match the outer rules on the phone, including in landscape. */
+.is-phone .ks-objectives tbody tr + tr { background-image: url("assets/story/line.svg"); }
+
 @container (width < 720px) {
   .ks-objectives, .ks-objectives tbody { display: block; }
   .ks-objectives thead { display: none; }
@@ -45,46 +48,65 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--margin);
 }
-/* Each window shows one swatch of the same 2624 × 992 export.
-   Exclude its 32px gutters so only the grid controls the spacing. */
+/* Draw the swatches with the same colours as the specimens. The figures
+   and their fills paint together, even when the reader scrolls ahead. */
 .ks-color-art > div {
   grid-column: span 2;
   aspect-ratio: 16 / 9;
   position: relative;
   overflow: hidden;
   container-type: inline-size;
+  color: #252525;
+  border-radius: 1.875% / 3.333%;
+  background-color: var(--ks-ivory);
 }
-.ks-color-art .story-shot {
+.ks-color-art > :nth-child(2) { background-color: var(--ks-gold); }
+.ks-color-art > :nth-child(3) { background-image: var(--ks-metal); }
+.ks-color-art > :nth-child(n+4) {
+  grid-column: span 3;
+  aspect-ratio: 1296 / 480;
+  border-radius: 1.235% / 3.333%;
+  color: #f5f7fa;
+  background: var(--ks-card) #201a0e;
+}
+.ks-color-art > :nth-child(4) .ks-swatch { box-shadow: inset 0 0 0 .05em #ffffff30; }
+.ks-color-art > :last-child {
+  background: linear-gradient(178deg, transparent, var(--ks-paper) 42%),
+    radial-gradient(ellipse at 16% 0, #413521, transparent 33%),
+    linear-gradient(155deg, #312714, #20180c 65%) var(--ks-paper);
+}
+.ks-color-art > :last-child::before {
+  content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(100% * 2624 * 3 / 2560);
-  max-width: none;
+  inset: 0 50% 40% 0;
+  background: repeating-linear-gradient(78deg, transparent 0, #ffffff24 .15cqi, transparent .34cqi 1.45cqi);
+  mask-image: radial-gradient(ellipse at 40% 60%, black, transparent 73%);
 }
-.ks-color-art > :nth-child(2) img { left: 50%; translate: -50%; }
-.ks-color-art > :nth-child(3) img, .ks-color-art > :last-child img { left: auto; right: 0; }
-.ks-color-art > :nth-child(n+4) { grid-column: span 3; aspect-ratio: 1296 / 480; }
-.ks-color-art > :nth-child(n+4) img {
-  top: auto;
-  bottom: 0;
-  width: calc(100% * 2624 / 1296);
-}
-/* One em is 40 source pixels. Extend the fill past the original lettering
-   so fractional pixel rounding cannot expose its edges on smaller screens. */
-.ks-color-art dl {
+/* Each em corresponds to 40px of the original 480px-high artwork. */
+.ks-swatch {
   position: absolute;
-  inset: auto 1em .5em .5em;
-  padding: .5em 0 .5em .5em;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1em;
+  border-radius: inherit;
+  font-size: 4.6875cqi;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.ks-color-art > :nth-child(n+4) .ks-swatch { font-size: 3.08642cqi; }
+.ks-swatch strong { font-weight: var(--heading-weight, 600); }
+.ks-swatch > span { margin-top: .4em; opacity: .5; }
+.ks-swatch dl {
   display: grid;
   grid-template-columns: max-content 1fr;
   column-gap: .5em;
-  font-size: 4.6875cqi;
   line-height: 1.4;
-  letter-spacing: 0;
-  color: #252525;
-  background: var(--ks-ivory);
 }
-.ks-color-art > :nth-child(2) dl { background: var(--ks-gold); }
+.ks-color-art .ks-swatch :is(dl, .ks-range) { margin-top: auto; }
+.ks-range { display: flex; align-items: center; gap: .4em; word-spacing: .25em; }
+.ks-range i { flex: 1; background: currentColor; height: 1px; }
 
 .ks-variants, .ks-photos {
   display: grid;

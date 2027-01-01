@@ -3,7 +3,7 @@
 // Figma 216:11644 → 216:12195 → 216:12353. Only the contents of the
 // 414 × 896 display move. Keep the hero image in place under the scrim.
 window.buildKuaishouCover = function (scene) {
-  scene.images = scene.cover.querySelectorAll(".ks-device img");
+  scene.images = scene.cover.querySelector(".ks-device").querySelectorAll("img");
   const screen = scene.cover.querySelector(".ks-screen");
   const panel = screen.querySelector(".ks-panel");
   const scroll = panel.querySelector(".ks-scroll");

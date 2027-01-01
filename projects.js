@@ -12,7 +12,7 @@ const projects = (() => {
 
   for (const cover of document.querySelectorAll(".project-cover[data-route]")) {
     const next = cover.nextElementSibling;
-    views.set(cover.dataset.route, {
+    views.set(workPath(cover.dataset.route), {
       cover,
       artwork: cover.querySelector(".cover-photo"),
       content: cover.querySelector(".project-content"),
@@ -21,18 +21,89 @@ const projects = (() => {
   }
   // A standalone prototype opens directly on its first chapter.
   for (const body of document.querySelectorAll(".project-body[data-route]")) {
-    views.set(body.dataset.route, { body, content: body.firstElementChild });
+    views.set(workPath(body.dataset.route), { body, content: body.firstElementChild });
   }
 
   function prepareFonts(block) {
     if (!document.fonts?.load) return Promise.resolve(false);
     if (fonts.has(block)) return fonts.get(block);
-    const labels = Array.from(block.querySelectorAll("h1, h2, h3, .part-links button, .next-work"), heading => heading.textContent).join(" ");
-    const jobs = [document.fonts.load('330 16px "Work MiSans"', block.textContent)];
+    const labels = Array.from(block.querySelectorAll("h1, h2, h3, strong, button, .next-work"), heading => heading.textContent).join(" ");
+    const columns = Array.from(block.querySelectorAll("[data-label]"), cell => cell.dataset.label).join("");
+    const jobs = [document.fonts.load('330 16px "Work MiSans"', block.textContent + columns)];
     if (labels) jobs.push(document.fonts.load('450 20px "Work MiSans"', labels));
-    const ready = Promise.all(jobs).then(results => results.every(faces => faces.length), () => false);
+    // A missing shard only needs system glyphs for that range. Keep all
+    // successfully loaded ranges in MiSans, including after a slow connection.
+    const ready = Promise.allSettled(jobs).then(() => true);
     fonts.set(block, ready);
     return ready;
+  }
+
+  // Try another size of the same artwork (including the original for a
+  // browser without AVIF). A single-source image gets one network retry.
+  function retryImage(img) {
+    if (img.dataset.fallback) {
+      // Keep the measured width and pixel density when reverting to WebP.
+      // If this candidate also fails, fall back to the original JPG once.
+      img.addEventListener("error", () => retryImage(img), { once: true });
+      img.srcset = img.dataset.fallback;
+      delete img.dataset.fallback;
+      return true;
+    }
+    const current = img.currentSrc || img.src;
+    if (!current || current.startsWith("data:")) return false;
+    // Some browsers return the relative candidate URL on a failed request.
+    const failed = new URL(current, document.baseURI).href;
+    const choices = img.srcset.split(",").map(part => part.trim().split(/\s+/)[0]);
+    const next = [img.src, ...choices].find(url => url && new URL(url, document.baseURI).href !== failed);
+    img.removeAttribute("srcset");
+    img.removeAttribute("sizes");
+    img.src = next || failed;
+    return true;
+  }
+
+  // Static covers and their players may both be waiting for the same image.
+  const decoding = new WeakMap();
+  function decodeImage(img) {
+    if (decoding.has(img)) return decoding.get(img);
+    const job = img.decode().catch(async error => {
+      if (img.naturalWidth) return;
+      // A resize may already have started a different candidate.
+      if (img.complete && !retryImage(img)) throw error;
+      await img.decode();
+    }).finally(() => decoding.delete(img));
+    decoding.set(img, job);
+    return job;
+  }
+
+  // Keep the real frame's crop, filters and card borders on slow phones.
+  // These small prints are never used by the player or downloaded at home.
+  function firstFrame(view) {
+    const { cover, artwork } = view;
+    if (!root.classList.contains("is-phone") || !artwork.querySelector("[data-thumb]")) return;
+    const sources = firstPrints.get(workPath(cover.dataset.route));
+    const frame = artwork.cloneNode(true);
+    // Share the original clip paths, never duplicate SVG ids.
+    frame.querySelector(":scope > svg")?.remove();
+    frame.classList.add("first-frame");
+    const prints = Array.from(frame.querySelectorAll("img[data-thumb]"), img => {
+      img.removeAttribute("data-src");
+      img.removeAttribute("data-srcset");
+      img.removeAttribute("sizes");
+      img.fetchPriority = "high";
+      img.src = sources[img.dataset.thumb];
+      return img.decode();
+    });
+    const shown = Promise.all(prints).then(() => {
+      if (!artwork.classList.contains("is-ready")) artwork.after(frame);
+    }, () => {});
+    // On a tap, give the opening images a short head start before the browser
+    // prioritises all the CJK font files. A stalled image must not block text.
+    view.prints = Promise.race([shown, new Promise(resolve => setTimeout(resolve, 240))]);
+    return frame;
+  }
+
+  function coverFonts(view) {
+    return view.prints ? view.prints.then(() => prepareFonts(view.content)) : prepareFonts(view.content);
   }
 
   // Choose the exact same crop when warming a hidden cover and when displaying it.
@@ -42,35 +113,59 @@ const projects = (() => {
       // Keep responsive sources live across resizes and reveal all layers together.
       const images = cover.querySelectorAll("img[data-srcset]");
       if (!images.length) return;
+      const frame = firstFrame(view);
       prepareMedia(artwork);
-      Promise.allSettled(Array.from(images, img => img.decode()))
-        .then(() => artwork.classList.add("is-ready"));
+      // The Kuaishou sheet starts below the fold. Show the complete device and
+      // product as soon as they decode. The clock still waits for every layer.
+      const opening = cover.hasAttribute("data-starting") ?
+        Array.from(images).filter(img => !img.closest(".ks-scroll")) : images;
+      Promise.all(Array.from(opening, decodeImage)).then(() => {
+        if (frame?.isConnected) {
+          artwork.style.transition = "none";
+          frame.remove();
+        }
+        artwork.classList.add("is-ready");
+      }, () => {}); // Keep the intact smaller frame if full resolution fails.
       return;
     }
     const header = document.documentElement.classList.contains("is-phone") ? document.querySelector(".site-header").offsetHeight : 0;
     const height = cover.clientHeight || ((isIphone ? Math.max(innerHeight, screen.height) : innerHeight) - header);
     const portrait = cover.dataset.portrait && (cover.clientWidth || innerWidth) <= height * 0.75;
-    const src = portrait ? cover.dataset.portrait : cover.dataset.full;
+    const src = portrait && !view.useBoard ? cover.dataset.portrait : cover.dataset.full;
     if (!src) return;
-    if (view.photo?.getAttribute("src") === src) return;
+    const board = view.useBoard && cover.dataset.board;
+    if (view.photo && view.photoSrc === (board || src)) return;
 
     const photo = new Image();
     photo.className = "cover-photo";
     photo.alt = "";
     photo.decoding = "async";
     photo.fetchPriority = "high";
-    photo.onload = async () => {
-      // If a resize selected another crop during decode, leave the new one alone.
-      try { await photo.decode(); } catch { if (!photo.naturalWidth) return; }
-      if (view.photo === photo) photo.classList.add("is-ready");
-    };
-    // Keep the failed URL until the next visit. Font/layout changes should
-    // not repeatedly request a photo which just failed.
-    photo.onerror = () => photo.remove();
     view.photo?.remove();
     view.photo = photo;
+    view.photoSrc = board || src;
     cover.prepend(photo);
+    if (board) photo.srcset = board;
     photo.src = src;
+    decodeImage(photo).then(() => {
+      if (view.photo === photo) photo.classList.add("is-ready");
+    }, () => photo.remove());
+  }
+
+  function prepareCover(view) {
+    const { cover } = view;
+    if (!cover) return;
+    const motion = root.dataset.coverPreview || (!root.dataset.preview &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData &&
+      !/2g/.test(navigator.connection?.effectiveType) && Element.prototype.animate);
+    view.useBoard = motion && root.classList.contains("is-phone");
+    if (motion) {
+      loadCoverMotion();
+      const src = cover.dataset.motionScript || cover.dataset.motionPreload;
+      if (src) preloadAsset(src, "script");
+      if (!root.dataset.coverPreview && cover.dataset.motionScript) cover.setAttribute("data-starting", "");
+    }
+    preparePhoto(view);
   }
 
   function fit() {
@@ -135,7 +230,10 @@ const projects = (() => {
   function prepareMedia(element) {
     // Load the sources of a picture or video together with its visible element.
     for (const media of [element, ...element.querySelectorAll(lazySource)]) {
-      if (media.matches("img.story-shot[data-srcset]")) {
+      if (media.matches("img") && !media.closest(".project-cover")) {
+        media.addEventListener("error", () => retryImage(media), { once: true });
+      }
+      if (media.matches("img.story-shot[data-srcset]") && /\d+w\s*(,|$)/.test(media.dataset.srcset)) {
         sizeShot(media, media.getBoundingClientRect().width);
         shotSizes.observe(media);
       }
@@ -149,11 +247,15 @@ const projects = (() => {
   }
 
   function prepareSection(section) {
+    const body = section.parentElement;
+    if (body.dataset.chapterScript) {
+      body.dataset.script = body.dataset.chapterScript;
+      delete body.dataset.chapterScript;
+      loadScript(body);
+    }
     if (section.dataset.type === "ready") return;
     prepareFonts(section).then(ready => {
-      const rect = section.getBoundingClientRect();
-      // Never reflow a chapter the visitor has already begun reading.
-      section.dataset.type = ready && (rect.top >= innerHeight || rect.bottom <= 0) ? "ready" : "fallback";
+      section.dataset.type = ready ? "ready" : "fallback";
     });
   }
 
@@ -192,17 +294,33 @@ const projects = (() => {
         }
       }
       resume();
-    }, { root: isIphone ? body : document, rootMargin: "800px 0px" });
-    for (const section of body.children) observer.observe(section);
-    for (const element of media) observer.observe(element);
+    }, { root: isIphone ? body : document, rootMargin: Math.min(800, Math.round(innerHeight * .8)) + "px 0px" });
+    // Keep the next screen's media and fonts out of the cover's critical path.
+    // An early scroll or a chapter jump always takes priority over the cover.
+    const scroller = isIphone ? body : window;
+    let started = false;
+    function start() {
+      if (started) return;
+      started = true;
+      scroller.removeEventListener("scroll", start);
+      for (const section of body.children) observer.observe(section);
+      for (const element of media) observer.observe(element);
+    }
+    if (body.hasAttribute("data-route")) start();
+    else scroller.addEventListener("scroll", start, { once: true, passive: true });
     // Skip heavy artwork in chapters traversed only during a menu jump.
     function warmTopic(topic) {
+      start();
       const limit = topic.getBoundingClientRect().top + innerHeight + 300;
       for (const element of media) {
         if (topic.contains(element) && element.getBoundingClientRect().top < limit) load(element);
       }
     }
-    return { disconnect: () => observer.disconnect(), warmTopic, resume };
+    function disconnect() {
+      scroller.removeEventListener("scroll", start);
+      observer.disconnect();
+    }
+    return { start, disconnect, warmTopic, resume };
   }
 
   // Keep one source of headings, links and IDs for the desktop and phone menus.
@@ -510,7 +628,10 @@ const projects = (() => {
     if (!active) return;
     const { cover, content, body } = active;
     if (active.photo && !active.photo.isConnected) active.photo = null;
-    if (cover) cover.hidden = false;
+    if (cover) {
+      cover.hidden = false;
+      prepareCover(active);
+    }
     if (body) {
       prepareStyles(body);
       composeVariants(body);
@@ -519,19 +640,18 @@ const projects = (() => {
       if (isIphone) body.scrollTop = 0;
       navigation = trackParts(body, active.nextLink);
     }
-    // One decision per visit. Slow fonts can help the next visit without
-    // replacing the type halfway through a paragraph on this one.
+    sections = watchBody(body);
     content.dataset.type = "pending";
     const reveal = ready => {
-      if (content !== active?.content || content.dataset.type !== "pending") return;
+      if (content !== active?.content) return;
       clearTimeout(fontDeadline);
       content.dataset.type = ready ? "ready" : "fallback";
       fit();
-      // Let the cover get its fonts first, then warm the next visible chapter.
-      sections = watchBody(body);
     };
-    fontDeadline = setTimeout(() => reveal(false), 300);
-    prepareFonts(content).then(reveal);
+    // Keep unusually slow or failed font requests readable. A late success
+    // can still apply the same face as the rest of the project.
+    fontDeadline = setTimeout(() => reveal(false), 2500);
+    coverFonts(active).then(reveal);
     if (cover) sizeObserver.observe(content);
     return content.querySelector("h1, h2");
   }
@@ -539,9 +659,9 @@ const projects = (() => {
   function warmOnIntent(link, view) {
     function warm() {
       if (view === active) return;
+      prepareCover(view);
       prepareStyles(view.body);
-      prepareFonts(view.content);
-      if (view.cover) preparePhoto(view);
+      coverFonts(view);
     }
     for (const type of ["pointerenter", "pointerdown", "focus"]) {
       link.addEventListener(type, warm, { passive: true });
@@ -644,5 +764,9 @@ const projects = (() => {
     connectNextWorks(candidates);
   }
 
-  return { show, fit, connect };
+  function coverReady(cover) {
+    if (cover === active?.cover) sections?.start();
+  }
+
+  return { show, fit, connect, coverReady, decodeImage };
 })();

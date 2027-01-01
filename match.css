@@ -61,7 +61,7 @@
   width: 26.6%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%) rotate(-30deg);
-  background: url("assets/match/hand.png") center / contain no-repeat;
+  background: url("assets/match/hand.webp?v=779eb2a6") center / contain no-repeat;
 }
 .match-swipe.vertical::after { top: 49.88%; }
 .match-profiles { grid-template-columns: repeat(2, minmax(0, 232px)); }
@@ -169,7 +169,7 @@
   width: 36.53%;
   height: 23.333%;
   transform: translate(-50%, -50%) rotate(-30deg);
-  background: url("assets/match/hand.png") center / 122.58% 115.15% no-repeat;
+  background: url("assets/match/hand.webp?v=779eb2a6") center / 122.58% 115.15% no-repeat;
 }
 
 /* The image and its notes stay side by side, including on phones. */

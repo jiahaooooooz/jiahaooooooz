@@ -56,7 +56,7 @@
   pointer-events: none;
 }
 .cover-photo { z-index: -2; object-fit: cover; opacity: 0; }
-.cover-photo.is-ready { opacity: 1; }
+.cover-photo.is-ready, .cover-photo.first-frame { opacity: 1; }
 /* Size both compositions in the same space below the site navigation.
    The backdrop still fills the scroll surface, including Safari's toolbar. */
 :is(#match-view, #tools-cover) {

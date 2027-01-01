@@ -145,7 +145,7 @@
         // Draw it at its own offset, never stretch it into the visible slice.
         const source = frame === image ? rect : image.getBoundingClientRect();
         // WebKit can alias small gold lettering into bright patches at fractional scroll offsets.
-        if (image.naturalWidth > 2 * source.width && image.matches(".ks-sample, .ks-color-art img"))
+        if (image.naturalWidth > 2 * source.width && image.matches(".ks-sample"))
           ctx.imageSmoothingQuality = "high";
         if (style.objectFit === "fill" && image.naturalWidth) {
           ctx.drawImage(image, source.left, source.top, source.width, source.height);

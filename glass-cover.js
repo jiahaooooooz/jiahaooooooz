@@ -91,7 +91,10 @@
     // Glass can pass behind the navigation and Safari's floating toolbar.
     // Only the visible viewport sets the lens centre and scale.
     const paintHeight = inset + picture.getBoundingClientRect().height;
-    const scale = Math.min(devicePixelRatio, 2.5, Math.sqrt(3500000 / (w * paintHeight)));
+    // Bound the phone compositor to 2×. The sharp SVG behind the glass
+    // stays at the screen's native resolution.
+    const maxScale = document.documentElement.classList.contains("is-phone") ? 2 : 2.5;
+    const scale = Math.min(devicePixelRatio, maxScale, Math.sqrt(3500000 / (w * paintHeight)));
     const width = Math.round(w * scale), height = Math.round(paintHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;

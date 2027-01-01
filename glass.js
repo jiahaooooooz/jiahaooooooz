@@ -13,6 +13,9 @@
   let draw, layout, animation, lastTime;
   let inView = !window.IntersectionObserver;
   let elapsed = 0;
+  // Six 60° hue transitions, independent of the ribbon's physics timestep.
+  const hueCycle = 6 * 8000;
+  let hueTime = 0;
   const shape = { width: 1, height: 1.8, borderRadius: .35 };
   const targetShape = { ...shape };
   const material = {};
@@ -135,9 +138,13 @@
       canvas.width = layout.width;
       canvas.height = layout.height;
     }
-    const dt = lastTime ? Math.min((now - lastTime) / 1000, .04) : 0;
+    const delta = lastTime ? now - lastTime : 0;
+    const dt = Math.min(delta / 1000, .04);
     lastTime = now;
-    if (!reduced.matches) elapsed += dt;
+    if (!reduced.matches) {
+      elapsed += dt;
+      if (inView) hueTime = (hueTime + delta) % hueCycle;
+    }
     advanceRibbon(dt);
 
     // Ease geometry changes with a damped spring. Lighting responds immediately.
@@ -153,7 +160,7 @@
     const glassWidth = layout.baseWidth * shape.width;
     const glassHeight = layout.baseHeight * shape.height / 1.8;
     const radius = Math.min(layout.baseRadius * shape.borderRadius / .35, glassWidth / 2, glassHeight / 2);
-    const hue = .13 + elapsed * .1;
+    const hue = .13 + 2 * Math.PI * hueTime / hueCycle;
     draw({
       ...material, ...layout, glassWidth, glassHeight, radius, time: elapsed,
       hue, background: backdrop(hue), hover, lift: rippleLeft ? lift : null
@@ -211,7 +218,10 @@
     lastTime = null;
     requestFrame();
   });
-  reduced.addEventListener("change", requestFrame);
+  reduced.addEventListener("change", () => {
+    lastTime = null;
+    requestFrame();
+  });
   const observer = new ResizeObserver(fit);
   observer.observe(experiment);
   observer.observe(bounds);

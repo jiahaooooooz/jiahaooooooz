@@ -24,6 +24,10 @@
   }
 
   // Projected centers and print sizes on the 1920 × 984 board.
+  const planeVersions = {
+    components: "5c390573", connect: "6967d2af", controls: "015a6c9c", devices: "bd24016e",
+    icons: "84766ffa", remote: "85904d3e", requests: "b02355c9", settings: "cd37f9e0"
+  };
   const planes = [
     ["controls", 135.25, 808.53, 423.484],
     ["settings", 898.86, 27.51, 423.484],
@@ -85,18 +89,30 @@
   function insta360(scene) {
     const stage = scene.layer(scene.cover, "motion-art motion-planes");
     const sheet = element(stage, "sheet");
-    for (const [name, x, y, w] of planes) {
-      const h = name === "requests" ? 586.571 : w;
-      const panel = element(sheet, "panel " + name);
-      place(panel, x - w / 2, y - h / 2, w, h, 1920, 984);
-      const print = element(panel, "print");
-      element(print, "", "img").src = "assets/insta360/cover-layers/" + name + ".webp?v=3";
+    // Only the camera and lens shading move. Phones can zoom the original
+    // flattened artwork directly instead of decoding eight more large layers.
+    if (document.documentElement.classList.contains("is-phone")) {
+      const img = element(sheet, "", "img");
+      img.srcset = scene.cover.dataset.board;
+      img.src = scene.cover.dataset.full;
+    } else {
+      for (const [name, x, y, w] of planes) {
+        const h = name === "requests" ? 586.571 : w;
+        const panel = element(sheet, "panel " + name);
+        place(panel, x - w / 2, y - h / 2, w, h, 1920, 984);
+        const print = element(panel, "print");
+        element(print, "", "img").src = "assets/insta360/cover-layers/" + name + ".webp?v=" + planeVersions[name];
+      }
     }
     focusBoard(scene, sheet);
   }
 
   // Preserve the opening frame and both rear cards from Figma 207:5748.
   // Each handoff leaves four distinct portraits on screen.
+  const swipeVersions = {
+    beach: "cac6ba19", cap: "4df31aac", glasses: "787106d2",
+    headphones: "e4626e79", pink: "f069731d", street: "0971460c"
+  };
   const decks = [
     ["headphones", "beach", "cap"], ["cap", "glasses", "pink"],
     ["beach", "headphones", "street"], ["street", "pink", "glasses"]
@@ -130,7 +146,7 @@
     const cards = decks[index].map(asset => {
       const card = element(lane, "swipe-card");
       const image = element(card, "", "img");
-      image.src = "assets/match/swipe/" + asset + ".webp" + (asset === "cap" ? "?v=4df31aac" : "");
+      image.src = "assets/match/swipe/" + asset + ".webp?v=" + swipeVersions[asset];
       if (asset === "pink" || asset === "glasses") image.style.objectPosition = "center top";
       if (stacked) element(card, "swipe-shade");
       place(card, 8, top, 414, height, 430, 932);
@@ -210,6 +226,7 @@
 
   function match(scene) {
     const frame = scene.cover.querySelector(".cover-frame");
+    scene.images = [frame.querySelector(".cover-photo")];
     const stage = scene.layer(frame, "motion-art motion-phones");
     const strip = element(element(stage, "sheet"), "strip");
     place(strip, 149, 127, 1525.82, 730, 1824, 984);
@@ -222,11 +239,11 @@
   // Share the editor's source pixels. A cover does not need the editor or
   // its 3D renderer to show the flat reverse side of a card.
   let pixelSource;
-  function loadPixels() {
+  function loadPixels(src) {
     if (window.PixelArtworks) return window.PixelArtworks;
     return pixelSource ??= new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "pixel-editor/examples.js?v=5817d457";
+      script.src = src;
       script.onload = () => resolve(window.PixelArtworks);
       script.onerror = () => { pixelSource = null; reject(new Error("Pixel artwork unavailable")); };
       document.head.append(script);
@@ -283,7 +300,7 @@
   }
 
   async function tools(scene) {
-    const prints = await loadPixels();
+    const prints = await loadPixels(scene.cover.dataset.motionPreload);
     if (scene !== active) return;
     const art = scene.cover.querySelector(".pixel-cards");
     // The CSS stacking order is different from the order across the screen.
@@ -298,7 +315,8 @@
       const rotor = element(slot, "flip-rotor");
       const image = element(element(rotor, "flip-face"), "", "img");
       image.sizes = source.sizes;
-      image.srcset = source.srcset || source.dataset.srcset;
+      if (source.srcset) image.srcset = source.srcset;
+      else image.src = source.src;
       const back = element(rotor, "flip-face flip-back");
       pixelPrint(back, prints.find(item => source.classList.contains("pixel-" + item.id)));
       scene.tracks.push([rotor, turnFrames(scene, row.indexOf(source))]);
@@ -395,14 +413,7 @@
       if (scene !== active) return;
       const images = scene.layers.flatMap(layer => Array.from(layer.querySelectorAll("img")));
       if (scene.images) images.push(...scene.images);
-      await Promise.all(images.map(async img => {
-        try { await img.decode(); }
-        catch (error) {
-          // A viewport change may replace the pending srcset candidate.
-          if (!img.complete) await img.decode();
-          if (!img.naturalWidth) throw error;
-        }
-      }));
+      await Promise.all(images.map(projects.decodeImage));
       if (scene !== active) return;
       const duration = scene.steps * scene.interval;
       for (const [node, frames, tallFrames] of scene.tracks) {

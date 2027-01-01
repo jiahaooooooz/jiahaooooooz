@@ -43,25 +43,38 @@ function fitBrandToHeader() {
 }
 
 // Keep the home page and chapter-only previews free of motion resources.
-let motionReady;
+const motionLoads = new Map();
 function loadCoverMotion() {
-  if (motionReady) return motionReady;
-  const style = document.createElement("link");
-  style.rel = "stylesheet";
-  style.href = "cover-motion.css?v=d48b81bc";
-  const script = document.createElement("script");
-  script.src = "cover-motion.js?v=e4068c50";
-  motionReady = Promise.all([style, script].map(asset => new Promise(resolve => {
-    asset.onload = () => resolve(true);
-    asset.onerror = () => resolve(false);
-    document.head.append(asset);
-  }))).then(loaded => loaded.every(Boolean));
-  return motionReady;
+  return Promise.all(motionFiles.map(src => {
+    if (motionLoads.has(src)) return motionLoads.get(src);
+    const job = new Promise(resolve => {
+      const css = src.includes(".css?");
+      const asset = document.createElement(css ? "link" : "script");
+      if (css) {
+        asset.rel = "stylesheet";
+        asset.href = src;
+      } else asset.src = src;
+      asset.onload = () => resolve(true);
+      asset.onerror = () => {
+        // A transient error should not disable all subsequent works.
+        asset.remove();
+        motionLoads.delete(src);
+        resolve(false);
+      };
+      document.head.append(asset);
+    });
+    motionLoads.set(src, job);
+    return job;
+  })).then(loaded => loaded.every(Boolean));
 }
 
 function showRoute(moveFocus = false) {
+  const path = workPath(location.hash);
+  if (path !== location.hash && !root.dataset.coverPreview && location.protocol !== "file:") {
+    history.replaceState(history.state, "", path);
+  }
   const route = location.hash;
-  const project = route === "#work" ? projectLinks[0] : projectLinks.find(link => link.hash === route);
+  const project = path === "#work" ? projectLinks[0] : projectLinks.find(link => link.hash === path);
   const resume = route === "#resume" || route === "#about";
   const detail = Boolean(project || resume);
   const heading = projects.show(project?.hash);
@@ -73,7 +86,8 @@ function showRoute(moveFocus = false) {
   projects.fit();
   const notifyPreview = () => {
     if (!root.dataset.preview) return;
-    const hash = project?.hash || (resume ? "#resume" : "#home");
+    const hash = root.dataset.coverPreview && cover ? cover.dataset.route :
+      project?.hash || (resume ? "#resume" : "#home");
     window.parent.postMessage({ type: "portfolio-preview-route", hash }, location.protocol === "file:" ? "*" : location.origin);
   };
   const cover = heading?.closest(".project-cover");
@@ -84,15 +98,16 @@ function showRoute(moveFocus = false) {
     if (opening) cover.setAttribute("data-starting", "");
     loadCoverMotion().then(async ready => {
       if (route !== location.hash) return;
-      const motion = ready && window.showCoverMotion?.(project.hash);
-      if (opening) {
-        await motion;
-        cover.removeAttribute("data-starting");
-      }
-      if (route === location.hash) notifyPreview();
+      if (!root.dataset.coverPreview) notifyPreview();
+      if (ready) await window.showCoverMotion?.(cover.dataset.route);
+      if (opening) cover.removeAttribute("data-starting");
+      if (route !== location.hash) return;
+      projects.coverReady(cover);
+      if (root.dataset.coverPreview) notifyPreview();
     });
   } else {
     window.showCoverMotion?.();
+    projects.coverReady(cover);
     notifyPreview();
   }
 
@@ -465,3 +480,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   await pageReady;
   connectCanvas(window.PortfolioArtwork(canvas, window.PortfolioContrastInk(artworkFrame)));
 }, { once: true });
+
+// Leave local previews untouched. No prefetch or installation UI.
+if (location.protocol === "https:" && !root.dataset.preview && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("asset-cache.js").catch(() => {});
+  }, { once: true });
+}
