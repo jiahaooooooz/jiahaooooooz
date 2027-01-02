@@ -41,7 +41,7 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.glass-stage:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+.glass-stage:focus-visible { background: radial-gradient(#fff3, transparent 70%); }
 .glass-bounds {
   position: absolute;
   inset: var(--inset);
@@ -87,8 +87,7 @@
 }
 .glass-panel button:is(:hover, :focus-visible) { color: #1a1a1a; background: #0000001a; }
 .glass-panel button:active { background: #0002; }
-.glass-panel :focus-visible { outline: 2px solid #485dba; outline-offset: 1px; }
-.glass-controls input:focus-visible { outline-offset: -2px; }
+.glass-controls label:has(input:focus-visible) { background: #00000014; border-radius: 6px; }
 
 /* Only the controls scroll on short screens. The reset and preview stay put. */
 .glass-controls {
@@ -174,7 +173,6 @@
   border-radius: 999px;
   -webkit-appearance: none;
   box-shadow: none;
-  outline-color: var(--ink);
 }
 .glass-controls input::-webkit-slider-runnable-track {
   height: var(--rail);

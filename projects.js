@@ -235,7 +235,7 @@ const projects = (() => {
   function prepareCover(view) {
     const { cover } = view;
     if (!cover) return;
-    const motion = playCovers();
+    const motion = playCovers(cover);
     view.useBoard = motion && root.classList.contains("is-phone");
     view.layered = motion && !!cover.dataset.board && !view.useBoard && !root.dataset.coverPreview;
     if (cover.dataset.motionScript) cover.toggleAttribute("data-starting", motion && !root.dataset.coverPreview);
@@ -315,6 +315,40 @@ const projects = (() => {
     signal.addEventListener("abort", () => clearTimeout(pending));
   }
 
+  // The chapter prefetches only the poster. Keep the film URL out of the
+  // media loader until the board is on screen, even on a fast menu jump.
+  function watchLoop(video) {
+    if (!window.IntersectionObserver) return;
+    const startRatio = 0.2;
+    let visible = false;
+    let pending;
+    function sync() {
+      clearTimeout(pending);
+      if (!visible || document.hidden || reducedMotion.matches || saveBandwidth()) {
+        video.pause();
+        return;
+      }
+      // A poster can already be warm when the menu glides past this board.
+      // Wait for the destination before committing to the first download.
+      if (!video.src && navigation?.jumping) {
+        pending = setTimeout(sync, 100);
+        return;
+      }
+      video.muted = true;
+      if (!video.src) video.src = video.dataset.loopSrc;
+      // Keep the poster if autoplay is blocked. A quick exit can also abort play().
+      video.play().catch(() => {});
+    }
+    new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1];
+      // A narrow strip behind the header is not a reason to load the film.
+      visible = entry.isIntersecting && (video.hasAttribute("src") || entry.intersectionRatio >= startRatio);
+      sync();
+    }, { threshold: [0, startRatio] }).observe(video);
+    document.addEventListener("visibilitychange", sync);
+    reducedMotion.addEventListener("change", sync);
+  }
+
   function prepareMedia(element) {
     // Load the sources of a picture or video together with its visible element.
     for (const media of [element, ...element.querySelectorAll(lazySource)]) {
@@ -331,14 +365,14 @@ const projects = (() => {
         delete media.dataset[key];
       }
     }
-    if (element.matches("video") && !element.currentSrc && element.querySelector("source[src]")) element.load();
+    if (element.matches("video[data-loop-src]")) watchLoop(element);
+    else if (element.matches("video") && !element.currentSrc && element.querySelector("source[src]")) element.load();
   }
 
   function prepareSection(section) {
     const body = section.parentElement;
-    // Prepare the hint icon with its chapter, before it enters the viewport.
-    const icon = section.querySelector(".action-toast:not([data-completed]) img[data-icon]");
-    if (icon) {
+    // A chapter may contain more than one interactive board.
+    for (const icon of section.querySelectorAll(".action-toast:not([data-completed]) img[data-icon]")) {
       icon.addEventListener("error", retryOnError, { once: true });
       icon.fetchPriority = "high";
       icon.src = icon.dataset.icon;
@@ -507,6 +541,12 @@ const projects = (() => {
     };
   }
 
+  function showToast(toast) {
+    if (toast.hasAttribute("data-completed") || toast.getAttribute("aria-hidden") === "false") return;
+    toast.style.removeProperty("rotate");
+    toast.setAttribute("aria-hidden", "false");
+  }
+
   function hideToast(toast) {
     if (toast.getAttribute("aria-hidden") !== "false") return;
     // Keep the current angle if a gesture interrupts a nudge.
@@ -550,7 +590,7 @@ const projects = (() => {
     schedule();
   }
 
-  // Both layouts use the same screen-centred hint, independent of the index.
+  // The hint stays in the upper-right corner of the interactive screen.
   function trackScrollToast(body, { phone, signal }) {
     const toast = body.querySelector(".action-toast[data-scroll-target]");
     if (!toast || toast.hasAttribute("data-completed")) return;
@@ -561,20 +601,16 @@ const projects = (() => {
 
     function update() {
       if (toast.hasAttribute("data-completed")) return;
-      const box = target.getBoundingClientRect();
+      const box = toast.getBoundingClientRect();
       const bottom = window.visualViewport?.height || innerHeight;
       if (box.bottom <= 0 || box.top >= bottom || !box.height) return hideToast(toast);
-      // Time both fades while the centred hint itself is still on screen.
-      // A small inset leaves room to see the exit before the sticky header
-      // or viewport edge clips it, even with a short landscape viewport.
+      // Use the unrotated height so the nudge never toggles the fade.
+      // Leave room for the exit above the sticky header or viewport edge.
       const top = header.getBoundingClientRect().bottom + (phone ? index.offsetHeight : 0);
       const center = box.top + box.height / 2;
-      const inset = Math.min(box.height / 4, toast.offsetHeight * 2, (bottom - top) / 4);
+      const inset = toast.offsetHeight / 2 + 16;
       if (center < top + inset || center > bottom - inset) return hideToast(toast);
-      if (toast.getAttribute("aria-hidden") === "true") {
-        toast.style.removeProperty("rotate");
-        toast.setAttribute("aria-hidden", "false");
-      }
+      showToast(toast);
     }
 
     target.addEventListener("scroll", () => {
@@ -1044,8 +1080,11 @@ const projects = (() => {
       const next = works[(index + 1) % works.length];
       const link = template.content.firstElementChild.cloneNode(true);
       link.href = next.directoryLink.hash;
+      if (index === works.length - 1 && work.body.dataset.wrapLabel) {
+        link.firstElementChild.textContent = work.body.dataset.wrapLabel;
+      }
       const title = next.content.querySelector("h1") || next.directoryLink;
-      link.setAttribute("aria-label", "下一个项目，" + title.textContent.trim());
+      link.setAttribute("aria-label", link.firstElementChild.textContent.trim() + "，" + title.textContent.trim());
       work.nextLink = link;
       warmOnIntent(link, next);
     });
@@ -1163,5 +1202,5 @@ const projects = (() => {
     preparePhoto(active);
   }
 
-  return { show, prepare, connectBody, connect, coverReady, retryCover, decodeImage };
+  return { show, prepare, connectBody, connect, coverReady, retryCover, decodeImage, showToast, hideToast };
 })();

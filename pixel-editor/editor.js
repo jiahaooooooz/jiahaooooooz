@@ -6,7 +6,8 @@
   const stage = $('stage'), model = $('model');
   const sizes = [8, 12, 16, 24, 32];
   const modelBar = stage.querySelector('.model-bar');
-  const turnToast = $('turn-toast');
+  const turnToast = $('turn-toast'), exampleToast = $('example-toast');
+  let exampleObserver;
   let hasRotated = false;
   const thicknessMenu = $('thicknesses');
   const checkmark = '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3.5 8.2 6.4 11 12.5 5"/></svg>';
@@ -308,6 +309,7 @@
     render();
   }
   function playExample(item) {
+    dismissExampleToast();
     if (mode !== 'draw') {
       queuedExample = item;
       leaveModel();
@@ -335,34 +337,53 @@
     paint(start);
   }
 
-  function hideTurnToast() {
-    if (turnToast.getAttribute('aria-hidden') === 'true') return;
-    if (!reduceMotion.matches) turnToast.style.rotate = getComputedStyle(turnToast).rotate;
-    turnToast.setAttribute('aria-hidden', 'true');
+  function showToast(toast) {
+    toast.style.rotate = '';
+    toast.setAttribute('aria-hidden', 'false');
+  }
+  function hideToast(toast) {
+    if (toast.getAttribute('aria-hidden') === 'true') return;
+    if (!reduceMotion.matches) toast.style.rotate = getComputedStyle(toast).rotate;
+    toast.setAttribute('aria-hidden', 'true');
+  }
+  function dismissExampleToast() {
+    if (!exampleObserver) return;
+    exampleObserver.disconnect();
+    exampleObserver = null;
+    hideToast(exampleToast);
+  }
+  // The 162 × 48 pill has 48px of blur bleed per edge. Its center stays
+  // fixed while rocking, so the crop only changes with the artwork or layout.
+  function paintToast(toast, sources) {
+    const layer = toast.querySelector('canvas');
+    const ctx = layer.getContext('2d');
+    const hint = toast.getBoundingClientRect();
+    ctx.clearRect(0, 0, layer.width, layer.height);
+    ctx.imageSmoothingEnabled = toast === turnToast;
+    for (const source of sources) {
+      const board = source.getBoundingClientRect();
+      const x = board.left - hint.left + (layer.width - hint.width) / 2;
+      const y = board.top - hint.top + (layer.height - hint.height) / 2;
+      if (x < layer.width && y < layer.height && x + board.width > 0 && y + board.height > 0) {
+        ctx.drawImage(source, x, y, board.width, board.height);
+      }
+    }
   }
   const turnGuide = {
-    // The 162 × 48 pill needs three blur radii (48px) of bleed per edge.
-    // Only copy the middle of a newly rendered view, never read pixels back.
-    paint(side) {
-      const layer = turnToast.querySelector('canvas');
-      const ctx = layer.getContext('2d');
-      ctx.clearRect(0, 0, layer.width, layer.height);
-      ctx.drawImage(model, (layer.width-side)/2, (layer.height-side)/2, side, side);
+    paint() {
+      paintToast(turnToast, [model]);
     },
     dismiss() {
       hasRotated = true;
-      hideTurnToast();
+      hideToast(turnToast);
     }
   };
   function setModelReady(ready) {
     for (const button of modelBar.querySelectorAll('button')) button.disabled = !ready;
     model.inert = !ready;
     stage.classList.toggle('is-ready', ready);
-    if (!ready) hideTurnToast();
-    else if (!hasRotated) {
-      turnToast.style.rotate = '';
-      turnToast.setAttribute('aria-hidden', 'false');
-    }
+    if (!ready) hideToast(turnToast);
+    else if (!hasRotated) showToast(turnToast);
   }
   function setDrawingEnabled(enabled) {
     for (const el of stage.querySelectorAll('.tools, .palette, #grid')) el.inert = !enabled;
@@ -372,6 +393,7 @@
     finishStroke();
     stopReveal();
     if (mode !== 'draw' || $('make').disabled) return;
+    dismissExampleToast();
     mesh = PixelVolume.build(pixels, size, drawing.thickness, drawing.artworkId);
     syncThickness();
     mode = 'opening';
@@ -492,9 +514,25 @@
     art.style.translate = ((15 - right - left) * 50 / 16) + '%';
     button.append(art);
     button.addEventListener('click', () => playExample(PixelExamples[i]));
-    document.querySelector('.examples').append(button);
+    exampleToast.before(button);
     return button;
   });
+
+  // A narrow desktop window can put several thumbnails under the same hint.
+  const exampleArt = exampleButtons.map(button => button.querySelector('canvas'));
+  // Use the host's phone detection, including landscape and device previews.
+  const phone = window.frameElement?.ownerDocument.documentElement.classList.contains('is-phone')
+    ?? matchMedia('(pointer: coarse)').matches;
+  if (phone) exampleToast.hidden = true;
+  else {
+    exampleObserver = new IntersectionObserver(entries => {
+      if (!exampleObserver) return;
+      if (entries[entries.length - 1].intersectionRatio < .5) return hideToast(exampleToast);
+      paintToast(exampleToast, exampleArt);
+      showToast(exampleToast);
+    }, { threshold: .5 });
+    exampleObserver.observe(exampleButtons[0]);
+  }
 
   document.addEventListener('keydown', e => {
     if (e.isComposing || e.defaultPrevented) return;
@@ -571,6 +609,7 @@
     render();
     palette.position();
     positionThicknessMenu();
+    if (exampleToast.getAttribute('aria-hidden') === 'false') paintToast(exampleToast, exampleArt);
     if (mode !== 'draw') PixelModel.resize();
   }
   const observer = new ResizeObserver(resize);

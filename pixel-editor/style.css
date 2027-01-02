@@ -34,7 +34,9 @@ button {
 }
 .stage button:not(:disabled):active { opacity: .72; }
 button:disabled { color: #d4d4d4; cursor: default; }
-:focus-visible { outline: 2px solid #007cff; outline-offset: 3px; }
+@media not (forced-colors: active) {
+  :focus { outline: none; }
+}
 svg { display: block; flex: none; width: 16px; height: 16px; }
 svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .workspace {
@@ -55,7 +57,14 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   container: stage / size;
   overflow: hidden;
 }
-.examples { display: grid; gap: var(--gap); grid-template-rows: repeat(4, 1fr); width: var(--thumb); }
+.examples {
+  position: relative;
+  container: examples / inline-size;
+  display: grid;
+  gap: var(--gap);
+  grid-template-rows: repeat(4, 1fr);
+  width: var(--thumb);
+}
 .examples button {
   min-height: 0;
   min-width: 0;
@@ -64,12 +73,12 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   border-radius: 0;
   overflow: hidden;
 }
-.examples canvas {
+.examples button canvas {
   width: 60%;
   height: auto;
   image-rendering: pixelated;
 }
-.examples button:focus-visible { outline-offset: -2px; }
+.examples button:focus-visible { background: #ddd; }
 /* The draw and model controls occupy the same grid cell. Size the column
    once, allowing for two 16px gaps and the taller two-row mobile tray. */
 .studio {
@@ -105,7 +114,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 .cluster, .swatches { display: flex; }
 .cluster { --cluster-gap: 4px; gap: var(--cluster-gap); flex: 1; min-width: 0; }
 .cluster button { flex: 1; height: var(--tool-size); min-width: 0; }
-/* Use the same outline for selection, pointer hover and keyboard focus. */
+/* Keep the selection and focus fills centred on the visible chip. */
 #tools button, .swatches button { position: relative; isolation: isolate; }
 #tools button::before, .swatches button::after {
   content: "";
@@ -117,10 +126,11 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 #tools button::before { height: 100%; border-radius: inherit; }
 #tools button[aria-pressed=true], button.primary { color: #fff; }
 #tools button[aria-pressed=true]::before, button.primary { background: #181818; }
-#tools button:focus-visible, .swatches button:focus-visible { outline: none; }
-#tools button:focus-visible::before, .swatches button:focus-visible::after {
-  outline: 2px solid #007cff;
-}
+.bar button:not(.primary, [aria-pressed]):focus-visible,
+#tools button[aria-pressed=false]:focus-visible::before,
+.swatches button:focus-visible::after { background: #ddd; }
+#tools button[aria-pressed=true]:focus-visible::before,
+button.primary:focus-visible { background: #555; }
 .divider { width: 1px; height: 20px; background: #e8e8e8; flex: none; }
 .picker { position: relative; }
 #size {
@@ -171,10 +181,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
 }
 .picker .menu button:not([aria-pressed=true]) svg { display: none; }
 .picker .menu svg { width: 14px; height: 14px; color: #181818; }
-.menu button:focus-visible {
-  outline: none;
-  background: #f2f2f2;
-}
+.menu button:focus-visible { background: #f2f2f2; }
 .board {
   width: 100%;
   aspect-ratio: 1;
@@ -189,7 +196,7 @@ svg:not([fill]) { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-li
   height: 100%;
   touch-action: none;
 }
-#grid:focus, #model:focus { outline: none; }
+#model:focus-visible { background: radial-gradient(#0001, transparent 70%); }
 #grid {
   cursor: crosshair;
   border-radius: inherit;
@@ -308,13 +315,11 @@ button.primary:disabled { background: #d4d4d4; }
 .model-options > button, .model-options > .picker { flex: 1 1 0; min-width: 0; height: 100%; }
 .model-options button[aria-expanded=true] { color: var(--ink); background: #f2f2f2; }
 #thickness { width: 100%; height: 100%; }
-/* Only the model square determines the hint's center. Keep it out of the
-   rendered image so drags pass through and exports stay clean. */
-#turn-toast {
+/* Each hint is positioned inside the area it describes. */
+.editor-toast {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
+  top: var(--gap);
+  right: var(--gap);
   width: max-content;
   height: max-content;
   display: flex;
@@ -334,22 +339,41 @@ button.primary:disabled { background: #d4d4d4; }
   transition: opacity 340ms cubic-bezier(.3,0,.24,1);
   animation: toast-rock 2.4s ease-in-out 480ms infinite;
 }
-/* Blur a stable crop of the model. Rocking the pill never needs to resample
+@container stage (width < 194px) {
+  #turn-toast { min-width: 0; padding-inline: 8px; gap: 4px; font-size: 14px; }
+}
+#example-toast {
+  min-width: 96px;
+  width: min(162px, 100% - 2 * var(--gap));
+  padding-inline: 0;
+}
+@container examples (width < 172px) {
+  #example-toast { font-size: 14px; gap: 4px; padding-block: 8px; }
+}
+@container examples (width < 156px) {
+  /* Only reduce the free space on the left. Keep both corner insets. */
+  #example-toast { width: calc(100% - var(--gap) - 8px); }
+}
+@container examples (width < 144px) {
+  #example-toast { width: calc(100% - var(--gap) - 4px); font-size: 12px; line-height: 16px; }
+  #example-toast img { width: 16px; height: 16px; }
+}
+/* Blur a stable crop of the artwork. Rocking the pill never needs to resample
    a live backdrop from a different compositing layer. */
-#turn-toast canvas {
+.editor-toast canvas {
   position: absolute;
   z-index: -2;
   background: var(--panel);
   filter: blur(16px);
 }
-#turn-toast::before {
+.editor-toast::before {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
   background: #e5e5e566;
 }
-#turn-toast[aria-hidden=true] {
+.editor-toast[aria-hidden=true] {
   opacity: 0;
   visibility: hidden;
   animation: none;
@@ -420,7 +444,7 @@ button.primary:disabled { background: #d4d4d4; }
                    100vh - (100vw - 32px) - var(--compact-space) - var(--gap),
                    var(--thumb-width));
   }
-  .examples canvas { width: min(60%, var(--thumb) * .67); }
+  .examples button canvas { width: min(60%, var(--thumb) * .67); }
 
   /* Center the first square in the corner, including when three tools
      share less than three full button widths. */

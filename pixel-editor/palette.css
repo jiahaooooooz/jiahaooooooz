@@ -91,12 +91,12 @@
   flex: 1;
   width: 0;
   height: 100%;
-  outline: none;
   text-transform: uppercase;
   -webkit-user-select: text;
   user-select: text;
 }
-.color-row:focus-within { box-shadow: inset 0 0 0 1px #c9c9c9; }
+#saturation:focus-visible i, #hue:focus-visible { filter: drop-shadow(0 1px 4px #0006); }
+.color-row:has(#hex:focus-visible) { background: #e5e5e5; }
 .color-row:has(#hex[aria-invalid=true]) { box-shadow: inset 0 0 0 1px #fd5a41; }
 @media (pointer: coarse) {
   .color-row label { font-size: 16px; }

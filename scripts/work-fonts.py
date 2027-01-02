@@ -51,6 +51,7 @@ class ProjectText(HTMLParser):
             else:
                 return
         self.stack.append(tag)
+        self.current[0].update(map(ord, attrs.get("data-wrap-label", "")))
         self.current[1].update(map(ord, attrs.get("data-label", "")))
         if tag == "p" and self.current is self.chapters.get(self.route) and self.route not in self.first_paragraph:
             self.first_paragraph[self.route] = set()
