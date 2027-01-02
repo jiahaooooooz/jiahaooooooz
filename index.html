@@ -7,9 +7,9 @@
   <title>Jiahao's Design</title>
   <link rel="icon" id="favicon" type="image/png" sizes="64x64" href="favicon-d497443c.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-ed32dbc3.png">
-  <script defer fetchpriority="high" src="projects.js?v=ba20e750"></script>
-  <script defer fetchpriority="high" src="contrast-ink.js?v=3258b329"></script>
-  <script defer fetchpriority="high" src="home.js?v=2e6778fb"></script>
+  <script defer fetchpriority="high" src="projects.js?v=6dc45ff1"></script>
+  <script defer fetchpriority="high" src="contrast-ink.js?v=e4bc75ba"></script>
+  <script defer fetchpriority="high" src="home.js?v=70a24e15"></script>
   <script>
     // Published URLs are descriptive. The renderer and frame inspector keep
     // their original internal IDs so older bookmarks still open the same work.
@@ -24,9 +24,10 @@
     // router runs. The same URLs are used for directory visits and previews.
     const workStyles = new Map([
       [workPath("#work/insta360"), "insta360.css?v=8f455a2d"],
-      [workPath("#work/liquid-glass"), "glass.css?v=3ac037ff"],
+      [workPath("#work/liquid-glass"), "glass.css?v=ff0b39d9"],
       [workPath("#work/match"), "match.css?v=06e21e4c"],
-      [workPath("#work/kuaishou"), "kuaishou.css?v=ddc869c2"]
+      [workPath("#work/kuaishou"), "kuaishou.css?v=4c22e384"],
+      [workPath("#work/other"), "bot.css?v=30e64bb1"]
     ]);
     const firstPrints = new Map([
       [workPath("#work/tools"), {
@@ -49,7 +50,8 @@
     function saveBandwidth() {
       return !!navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType);
     }
-    function playCovers() {
+    function playCovers(cover) {
+      if (cover?.hasAttribute("data-static")) return false;
       return !reducedMotion.matches && !saveBandwidth() && !!Element.prototype.animate;
     }
     // Start the tiny shared player alongside the page resources on a deep link.
@@ -100,8 +102,7 @@
       if (phone === "android") page.classList.add("is-android-phone");
       if (page.classList.contains("opening-work")) {
         const route = workPath(location.hash);
-        // Only this sheet contains a cover preview. Chapter-only styles
-        // must not compete with the first frame and cover type.
+        // Only preload styles needed by the first visible screen.
         if (route === "#work/insta360") preloadAsset(workStyles.get(route), "style");
         const prints = firstPrints.get(route);
         if (prints) {
@@ -130,9 +131,9 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="home.css?v=cdb0dd18">
-  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=7dc982b3">
-  <link rel="stylesheet" href="project.css?v=3b4ff5a8">
+  <link rel="stylesheet" href="home.css?v=74058955">
+  <link rel="stylesheet" href="assets/work-fonts/misans.css?v=ff7fa4a8">
+  <link rel="stylesheet" href="project.css?v=fc20386d">
 </head>
 <body>
   <!-- White at or below 70% luma, #1A1A1A above it. -->
@@ -180,7 +181,7 @@
   </template>
 
   <template id="next-work-link">
-    <a class="next-work"><span>下一个项目</span><span class="next-arrow" aria-hidden="true"><svg
+    <a class="next-work"><span>下一个作品</span><span class="next-arrow" aria-hidden="true"><svg
       width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round" focusable="false"><path class="next-shaft" d="M4 12H20"/><path
       class="next-tip" d="M20 12L13 5M20 12L13 19"/></svg></span></a>
@@ -189,7 +190,7 @@
   <main>
     <section class="stage" id="home-view" aria-label="作品集主页">
       <div class="artwork-frame">
-        <canvas id="artwork" tabindex="0" aria-label="浅灰色细线与运动圆点的互动画布" aria-describedby="canvas-help"></canvas>
+        <canvas id="artwork" tabindex="0" aria-label="浅灰色细线和运动圆点的互动画布" aria-describedby="canvas-help"></canvas>
       </div>
       <p class="sr-only" id="canvas-help">按住鼠标左键或中键拖动画布。手机可用单指拖动，触控板和手机也可用双指滑动平移。滚轮或双指捏合可放大画布，也可缩回首屏大小。鼠标扫过时，直线会顺着移动方向拨开，再滑动约一秒，减速停在新的位置和角度。点击或轻点会将线拨得更开。键盘可用方向键平移、加减号缩放、空格键拨线。</p>
       <nav class="project-list" aria-label="作品目录">
@@ -222,7 +223,7 @@
           </section>
           <section aria-labelledby="insta360-overview">
             <h2 id="insta360-overview">概括</h2>
-            <p>影石Insta360创新是全球领先的全景影像品牌。工作期间负责影石Insta360视频会议产品多摄模式设置流程的交互与视觉设计，优化多设备联动体验。完成旗舰相机 X5 的 4 个核心功能图标设计，以及手持云台相机 Luna Ultra 智能跟踪界面设计与组件适配。累计交付 25+ 项设计需求，参与 3 款配件的功能与界面改版，协助完成 7 款产品的体验走查与可用性测试。</p>
+            <p>影石Insta360创新是全球领先的全景影像品牌。工作期间负责影石Insta360视频会议产品多摄模式设置流程的交互和视觉设计，优化多设备联动体验。完成旗舰相机 X5 的 4 个核心功能图标设计，以及手持云台相机 Luna Ultra 智能跟踪界面设计和组件适配。累计交付 25+ 项设计需求，参与 3 款配件的功能和界面改版，协助完成 7 款产品的体验走查和可用性测试。</p>
           </section>
         </div>
       </div>
@@ -299,7 +300,7 @@
               <div class="connect-problems">
                 <div>
                   <h4>核心问题一</h4>
-                  <p>会议一体机涉及屏幕、遥控与平板三个主要交互端，端与端间的交互方式、信息组织逻辑不同，如何保证用户在不同端上管理、配置与调节多摄模式不迷失？</p>
+                  <p>会议一体机涉及屏幕、遥控和平板三个主要交互端，端与端间的交互方式、信息组织逻辑不同，如何保证用户在不同端上管理、配置和调节多摄模式不迷失？</p>
                   <p class="strategy"><img width="20" height="20" data-src="assets/story/organize.svg?v=e360ccf5" alt="">统一多端架构信息</p>
                 </div>
                 <div>
@@ -368,7 +369,7 @@
                   <tr><th scope="row">三级设置</th><td data-label="信息总量">操作<span class="desktop-only">页</span>/设置<span class="desktop-only">项</span></td><td data-label="最少步骤">根据具体功能</td><td data-label="信息密度">中</td></tr>
                 </tbody>
               </table>
-              <p>因此，开关与入口并在易于访问的二级信息。三级信息需要涉及画面配置与调节，需新增操作规则与样式。</p>
+              <p>因此，开关和入口并在易于访问的二级信息。三级信息需要涉及画面配置与调节，需新增操作规则和样式。</p>
               <div class="level-comparison">
                 <div class="level-example">
                   <h4 lang="en"><img width="20" height="20" data-src="assets/insta360/connect/before.svg" alt="">Before</h4>
@@ -425,7 +426,7 @@
                                  assets/insta360/connect/remote-settings-1600.webp?v=ee5dacf1 1600w,
                                  assets/insta360/connect/remote-settings-2560.webp?v=77b0b5b7 2560w,
                                  assets/insta360/connect/remote-settings.jpg?v=bca18d72 3840w"
-                    data-src="assets/insta360/connect/remote-settings.jpg?v=bca18d72" decoding="async" fetchpriority="low" alt="一级导航与相机设置列表">
+                    data-src="assets/insta360/connect/remote-settings.jpg?v=bca18d72" decoding="async" fetchpriority="low" alt="一级导航和相机设置列表">
                   <figcaption>
                     <div><p>一级菜单</p><p>所有设置分类</p></div>
                     <div>
@@ -469,7 +470,7 @@
                     <div>
                       <p>三级菜单</p>
                       <p>对三级执行页的补充</p>
-                      <p>由于画面调节（方向/Zoom）属性与遥控操作限制，需要空间布局放大摄像画面与虚拟键，以降低信息接收负担。</p>
+                      <p>由于画面调节（方向/Zoom）属性与遥控操作限制，需要空间布局放大摄像画面和虚拟键，以降低信息接收负担。</p>
                     </div>
                   </figcaption>
                 </figure>
@@ -485,8 +486,8 @@
                     data-fallback="assets/insta360/connect/tablet-settings-960.webp?v=1803c38c 960w,
                                  assets/insta360/connect/tablet-settings-1600.webp?v=2bc4d363 1600w,
                                  assets/insta360/connect/tablet-settings.jpg?v=7dcce5c8 2560w"
-                    data-src="assets/insta360/connect/tablet-settings.jpg?v=7dcce5c8" decoding="async" fetchpriority="low" alt="平板端的相机设置与模式选择">
-                  <figcaption>模式切换在平板操作下可平铺并列选项，以单选按钮与选项文本标签的组合减少切换步骤。</figcaption>
+                    data-src="assets/insta360/connect/tablet-settings.jpg?v=7dcce5c8" decoding="async" fetchpriority="low" alt="平板端的相机设置和模式选择">
+                  <figcaption>模式切换在平板操作下可平铺并列选项，以单选按钮和选项文本标签的组合减少切换步骤。</figcaption>
                 </figure>
                 <img class="story-shot" width="2560" height="1600"
                   data-srcset="assets/insta360/connect/tablet-layout-960.avif?v=9056b93a 960w,
@@ -502,7 +503,7 @@
           <hr>
           <section id="connect-visibility" class="part-topic" aria-labelledby="visibility-link">
             <div class="topic-block">
-              <h3>布局与画面配置痛点与策略</h3>
+              <h3>布局与画面配置痛点和策略</h3>
               <p>无光标、逐行落焦｜层级深、步骤多｜反馈弱、切换生效感知模糊</p>
               <div class="focus-strategies">
                 <p class="strategy"><img width="20" height="20" data-src="assets/insta360/connect/priority.svg" alt="">前置「切换摄像头」功能，优化落焦逻辑</p>
@@ -524,7 +525,7 @@
                                  assets/insta360/connect/remote-focus-2560.webp?v=758681f5 2560w,
                                  assets/insta360/connect/remote-focus.jpg?v=ad7e9d63 3840w"
                     data-src="assets/insta360/connect/remote-focus.jpg?v=ad7e9d63" decoding="async" fetchpriority="low" alt="切换摄像头和画面调节的焦点顺序">
-                  <figcaption>切换按钮前置，根据从左到右、从上到下的落焦逻辑排列「切换摄像头」与「画面调节」。</figcaption>
+                  <figcaption>切换按钮前置，根据从左到右、从上到下的落焦逻辑排列「切换摄像头」和「画面调节」。</figcaption>
                 </figure>
                 <figure>
                   <img class="story-shot" width="3840" height="2160"
@@ -537,7 +538,7 @@
                                  assets/insta360/connect/remote-menu-2560.webp?v=f4f53a2a 2560w,
                                  assets/insta360/connect/remote-menu.jpg?v=ee89e7f3 3840w"
                     data-src="assets/insta360/connect/remote-menu.jpg?v=ee89e7f3" decoding="async" fetchpriority="low" alt="下拉选项展示每路摄像头的画面位置">
-                  <figcaption>切换逻辑以菜单选项形式完成。各选项展示配置状态，明晰视频流与画面位配置情况。</figcaption>
+                  <figcaption>切换逻辑以菜单选项形式完成。各选项展示配置状态，明晰视频流和画面位配置情况。</figcaption>
                 </figure>
                 <figure>
                   <img class="story-shot" width="3840" height="2160"
@@ -702,7 +703,7 @@
               <h3>规范设计文档</h3>
               <div class="design-board">
                 <img class="story-shot" width="4096" height="1323" data-srcset="assets/insta360/delivery/connect-handoff-1472.webp?v=1569f697 1472w, assets/insta360/delivery/connect-handoff.avif?v=82a3bd86 4096w"
-                data-src="assets/insta360/delivery/connect-handoff.webp?v=e2195e42" decoding="async" fetchpriority="low" alt="遥控、平板多摄模式二期的设计规范与交付页面总览">
+                data-src="assets/insta360/delivery/connect-handoff.webp?v=e2195e42" decoding="async" fetchpriority="low" alt="遥控、平板多摄模式二期的设计规范和交付页面总览">
               </div>
             </div>
           </section>
@@ -772,7 +773,7 @@
                 </div>
                 <div class="design-board">
                   <img class="story-shot" width="4096" height="2949" data-srcset="assets/insta360/camera/luna-ultra-1472.webp?v=0848e36f 1472w, assets/insta360/camera/luna-ultra.avif?v=85457bf7 4096w"
-                  data-src="assets/insta360/camera/luna-ultra.webp?v=d1b794ce" decoding="async" fetchpriority="low" alt="Luna Ultra 手持云台相机的功能界面与组件适配">
+                  data-src="assets/insta360/camera/luna-ultra.webp?v=d1b794ce" decoding="async" fetchpriority="low" alt="Luna Ultra 手持云台相机的功能界面和组件适配">
                 </div>
               </div>
             </div>
@@ -803,7 +804,7 @@
           </section>
           <section aria-labelledby="glass-overview">
             <h2 id="glass-overview">概括</h2>
-            <p>液面板是一款基于 React 的 3D 液态玻璃编辑工具。通过滚动交互衔接动态展示与分屏编辑，支持调节圆角、厚度、折射率等 10 项参数，实时呈现玻璃形态与光影变化，探索数字界面中的材质表现与交互体验。</p>
+            <p>液面板是一款基于 React 的 3D 液态玻璃编辑工具。通过滚动交互衔接动态展示和分屏编辑，支持调节圆角、厚度、折射率等 10 项参数，实时呈现玻璃形态和光影变化，探索数字界面中的材质表现与交互体验。</p>
           </section>
         </div>
       </div>
@@ -899,7 +900,7 @@
           </section>
           <section aria-labelledby="match-overview">
             <h2 id="match-overview">概括</h2>
-            <p>在决策场景中，功能直接影响用户的满意度与停留时长。功能测试以约会 App 匹配场景为例，设计 4 个交互原型并开展 2 × 2 量化实验，评估滑动方向与资料卡布局对用户满意度及停留时长的影响。结果表明，左右滑动体验优于上下滑动，堆叠布局可延长停留时长。两者存在交互效应，其中「左右滑动 + 堆叠布局」组合表现最稳定，显著提升用户满意度并延长停留时长。</p>
+            <p>在决策场景中，功能直接影响用户的满意度和停留时长。功能测试以约会 App 匹配场景为例，设计 4 个交互原型并开展 2 × 2 量化实验，评估滑动方向和资料卡布局对用户满意度及停留时长的影响。结果表明，左右滑动体验优于上下滑动，堆叠布局可延长停留时长。两者存在交互效应，其中「左右滑动 + 堆叠布局」组合表现最稳定，显著提升用户满意度并延长停留时长。</p>
           </section>
         </div>
       </div>
@@ -921,8 +922,8 @@
             <div class="topic-block">
               <h3>匹配作为约会产品的核心功能</h3>
               <div>
-                <p>当下的 App 普遍追求高效点击、转化与日活，由此催生了各具特色的交互方式，如抖音的上下滑动。</p>
-                <p>在约会产品中，匹配功能通过推荐潜在交往对象，让用户以轻量手势（如滑动）快速表达“喜欢”或“跳过”，双方互表喜欢即生成匹配。不同产品的手势设计存在差异，例如左右滑动与上下滑动。这些差异究竟如何影响用户的匹配成功率、体验感、满意度乃至转化率？</p>
+                <p>当下的 App 普遍追求高效点击、转化和日活，由此催生了各具特色的交互方式，如抖音的上下滑动。</p>
+                <p>在约会产品中，匹配功能通过推荐潜在交往对象，让用户以轻量手势（如滑动）快速表达“喜欢”或“跳过”，双方互表喜欢即生成匹配。不同产品的手势设计存在差异，例如左右滑动和上下滑动。这些差异究竟如何影响用户的匹配成功率、体验感、满意度乃至转化率？</p>
                 <p>测试聚焦约会产品的匹配功能，系统探究手势交互与展示方式对用户体验的影响机制，并尝试将结论迁移至其他应用场景，为其他产品设计提供参考方向。</p>
               </div>
               <div class="match-intro">
@@ -953,7 +954,7 @@
           <section id="match-products" class="part-topic" aria-labelledby="match-products-link">
             <div class="topic-block">
               <h3>匹配功能差异梳理</h3>
-              <p class="match-lead">主流约会产品匹配功能的关键因素是对象信息与交互方式。其中，各产品均以卡片平铺/堆叠方式展示具体资料信息，在核心匹配功能（喜欢/不喜欢）交互方式上存在滑动方向、点击按钮等差异。</p>
+              <p class="match-lead">主流约会产品匹配功能的关键因素是对象信息和交互方式。其中，各产品均以卡片平铺/堆叠方式展示具体资料信息，在核心匹配功能（喜欢/不喜欢）交互方式上存在滑动方向、点击按钮等差异。</p>
               <div class="match-profiles">
                 <figure>
                   <img class="story-shot" width="564" height="1146" data-srcset="assets/match/profile-a.avif?v=dd76fb62" data-src="assets/match/profile-a.webp?v=6fd7335d" decoding="async" fetchpriority="low" alt="以个人照片为主的堆叠资料卡">
@@ -1072,7 +1073,7 @@
           <section id="match-process" class="part-topic" aria-labelledby="match-process-link">
             <div class="topic-block">
               <h3>测试实践地图</h3>
-              <table class="story-table match-study" aria-label="八个测试步骤与对应的工作内容">
+              <table class="story-table match-study" aria-label="八个测试步骤和对应的工作内容">
                 <thead>
                   <tr><th scope="col">工作内容</th><th scope="col">测试流程</th></tr>
                 </thead>
@@ -1087,7 +1088,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 1">
-                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/prototypes.avif?v=044a7ea4" data-src="assets/match/study/prototypes.webp?v=990e85d1" decoding="async" fetchpriority="low" alt="滑动方向与展示方式交叉组合的四个原型"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/prototypes.avif?v=044a7ea4" data-src="assets/match/study/prototypes.webp?v=990e85d1" decoding="async" fetchpriority="low" alt="滑动方向和展示方式交叉组合的四个原型"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>原型设计与制作</span>
@@ -1096,7 +1097,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 2">
-                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/groups.avif?v=4ca24ba8" data-src="assets/match/study/groups.webp?v=d477989e" decoding="async" fetchpriority="low" alt="各组用户体验原型的顺序与任务安排"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/groups.avif?v=4ca24ba8" data-src="assets/match/study/groups.webp?v=d477989e" decoding="async" fetchpriority="low" alt="各组用户体验原型的顺序和任务安排"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>测试分组与任务</span>
@@ -1114,7 +1115,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 4">
-                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/interview.avif?v=86455060" data-src="assets/match/study/interview.webp?v=acee5c36" decoding="async" fetchpriority="low" alt="半结构性访谈的提纲与记录"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/interview.avif?v=86455060" data-src="assets/match/study/interview.webp?v=acee5c36" decoding="async" fetchpriority="low" alt="半结构性访谈的提纲和记录"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>半结构性访谈</span>
@@ -1132,7 +1133,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 6">
-                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/metrics.avif?v=e0693dd7" data-src="assets/match/study/metrics.webp?v=cbf55af2" decoding="async" fetchpriority="low" alt="用户满意度与停留时长的量化数据"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/metrics.avif?v=e0693dd7" data-src="assets/match/study/metrics.webp?v=cbf55af2" decoding="async" fetchpriority="low" alt="用户满意度和停留时长的量化数据"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>Y 值量化</span>
@@ -1141,7 +1142,7 @@
                     </th>
                   </tr>
                   <tr style="--step: 7">
-                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/analysis.webp?v=93bfc73a" data-src="assets/match/study/analysis.png?v=6221f697" decoding="async" fetchpriority="low" alt="SPSS 统计结果与交互效应折线图"></td>
+                    <td><img class="story-shot" width="960" height="540" data-srcset="assets/match/study/analysis.webp?v=93bfc73a" data-src="assets/match/study/analysis.png?v=6221f697" decoding="async" fetchpriority="low" alt="SPSS 统计结果和交互效应折线图"></td>
                     <th scope="row">
                       <div class="match-task">
                         <span>数据分析</span>
@@ -1237,8 +1238,8 @@
           <hr>
           <section id="match-post-hoc" class="part-topic" aria-labelledby="match-post-hoc-link">
             <div class="topic-block">
-              <h3>滑动方向与展示方式对用户满意度与停留时长的影响</h3>
-              <p>事后多重比较排除了随机误差，证实滑动方向与展示方式对用户有真实影响且存在交互效应：左右滑动的满意度显著优于上下滑动，卡片堆叠的停留时长显著长于卡片平铺，两者叠加进一步延长停留时长。由此验证，“左右滑动 + 卡片堆叠”是稳定提升满意度与停留时长的有效组合。</p>
+              <h3>滑动方向与展示方式对用户满意度和停留时长的影响</h3>
+              <p>事后多重比较排除了随机误差，证实滑动方向与展示方式对用户有真实影响且存在交互效应：左右滑动的满意度显著优于上下滑动，卡片堆叠的停留时长显著长于卡片平铺，两者叠加进一步延长停留时长。由此验证，“左右滑动 + 卡片堆叠”是稳定提升满意度和停留时长的有效组合。</p>
               <div class="match-columns match-comparisons">
                 <div class="match-comparison">
                   <h4 class="strategy">条件是滑动方向时的多重比较</h4>
@@ -1288,14 +1289,14 @@
               </div>
             </div>
             <div class="topic-block">
-              <h3>滑动方向与展示方式对用户满意度与停留时长的主效应分析</h3>
+              <h3>滑动方向与展示方式对用户满意度和停留时长的主效应分析</h3>
               <p>左右滑动匹配下，改变展示方式并未显著改变用户满意度，因为其基础体验已经足够流畅，展示方式的差异难以带来额外感知提升。上下滑动匹配下，改变展示方式同样无法显著提升满意度，说明糟糕的交互方式无法通过展示方式来弥补。整体而言，左右滑动的满意度始终显著高于上下滑动，且当堆叠展示时，二者的体验差距进一步拉大，左右滑动的顺畅与上下滑动的局促形成鲜明反差。</p>
               <div class="match-strength">
                 对用户满意度与停留时长的影响程度
                 <span role="img" aria-label="由强到弱"><i></i>&gt;<i></i>&gt;<i></i></span>
               </div>
               <div class="match-columns match-comparisons">
-                <div class="match-matrix" role="group" aria-label="左右滑动与卡片堆叠组合影响最强，上下滑动与卡片平铺组合影响最弱">
+                <div class="match-matrix" role="group" aria-label="左右滑动和卡片堆叠组合影响最强，上下滑动和卡片平铺组合影响最弱">
                   <div class="match-dimension">
                     <h4 class="strategy">滑动方向</h4>
                     <figure class="match-phone">
@@ -1340,7 +1341,7 @@
             <div class="topic-block">
               <h3>综合比较</h3>
               <p>测试发现左右滑动配合堆叠展示，显著提升满意度并延长停留时长。左右滑动体验优于上下滑动，且不受展示方式影响。堆叠展示方式延长停留时长，但无法弥补上下滑动带来的负面体验。滑动方向与展示方式存在交互效应，左右滑动 + 堆叠组合最为稳定。</p>
-              <figure class="match-chart summary" aria-label="左右滑动与卡片堆叠组合的满意度最高，停留时长适中。上下滑动与卡片堆叠组合的停留时长最长，满意度最低。">
+              <figure class="match-chart summary" aria-label="左右滑动和卡片堆叠组合的满意度最高，停留时长适中。上下滑动和卡片堆叠组合的停留时长最长，满意度最低。">
                 <div class="match-scale" aria-hidden="true">
                   <div>用户满意度</div>
                   <div class="match-plot">
@@ -1375,7 +1376,7 @@
           <section id="match-growth" class="part-topic" aria-labelledby="match-growth-link">
             <div class="topic-block">
               <h3>业务底层框架与提效节点</h3>
-              <p>约会 App 的核心收入来自会员订阅，而订阅转化依赖于足够的浏览深度与用户留存。通过“左右滑动 + 卡片堆叠”的匹配交互方式，能够最大化提升用户满意度与停留时长，从而有效驱动业务增长。</p>
+              <p>约会 App 的核心收入来自会员订阅，而订阅转化依赖于足够的浏览深度和用户留存。通过“左右滑动 + 卡片堆叠”的匹配交互方式，能够最大化提升用户满意度和停留时长，从而有效驱动业务增长。</p>
               <div class="match-growth" role="group" aria-label="转化等于意愿加效率">
                 <div class="match-path">
                   <h4 class="strategy">转化</h4>
@@ -1465,7 +1466,7 @@
           </section>
           <section aria-labelledby="pixel-overview">
             <h2 id="pixel-overview">概括</h2>
-            <p>23DPIXEL 是一款融合 2D 像素绘画与 3D 建模的创意生成工具。通过在网格中绘制图形，一键生成可拾取、旋转的立体方块，支持二维与三维视图自由切换。提供多种绘图工具与自定义功能，支持导出 GLB、OBJ、STL 格式，适用于游戏开发与 3D 打印等场景。</p>
+            <p>23DPIXEL 是一款融合 2D 像素绘画和 3D 建模的创意生成工具。通过在网格中绘制图形，一键生成可拾取、旋转的立体方块，支持二维和三维视图自由切换。提供多种绘图工具和自定义功能，支持导出 GLB、OBJ、STL 格式，适用于游戏开发和 3D 打印等场景。</p>
           </section>
         </div>
       </div>
@@ -1484,7 +1485,7 @@
         </nav>
         <div class="part-content">
           <section id="tools-experiment" class="part-topic" aria-labelledby="tools-link">
-            <iframe id="pixel-editor" title="23DPIXEL 像素 3D 编辑器" data-src="pixel-editor/index.html?v=6856edb3"></iframe>
+            <iframe id="pixel-editor" title="23DPIXEL 像素 3D 编辑器" data-src="pixel-editor/index.html?v=2e2193a4"></iframe>
           </section>
         </div>
       </section>
@@ -1619,7 +1620,7 @@
           </section>
           <section aria-labelledby="kuaishou-overview">
             <h2 id="kuaishou-overview">概括</h2>
-            <p>方案围绕快手商城旗舰店的正品保障需求，优化商品详情页认证入口与保障面板。通过黑金配色与金属质感强化官方认证形象，以模块化卡片分层呈现品牌授权、平台认证及售后权益，将赔付流程可视化，增强用户对商品真实性与交易保障的信任感。</p>
+            <p>方案围绕快手商城旗舰店的正品保障需求，优化商品详情页认证入口和保障面板。通过黑金配色和金属质感强化官方认证形象，以模块化卡片分层呈现品牌授权、平台认证及售后权益，将赔付流程可视化，增强用户对商品真实性和交易保障的信任感。</p>
           </section>
         </div>
       </div>
@@ -1656,9 +1657,9 @@
                   <tr><th scope="col">目标</th><th scope="col">视觉表现</th><th scope="col">形式表现</th></tr>
                 </thead>
                 <tbody>
-                  <tr><th scope="row">旗舰身份</th><td data-label="视觉表现">深棕与金色搭配，金属质感与微光描边</td><td data-label="形式表现">官方认证铭牌样式</td></tr>
-                  <tr><th scope="row">官方正品</th><td data-label="视觉表现">大字号强调正品，搭配盾牌与勾选图标</td><td data-label="形式表现">官方店铺名称、认证编号及授权状态</td></tr>
-                  <tr><th scope="row">平台认证</th><td data-label="视觉表现">金色立体品牌标识</td><td data-label="形式表现">图标与短标题组合平铺</td></tr>
+                  <tr><th scope="row">旗舰身份</th><td data-label="视觉表现">深棕和金色搭配，金属质感与微光描边</td><td data-label="形式表现">官方认证铭牌样式</td></tr>
+                  <tr><th scope="row">官方正品</th><td data-label="视觉表现">大字号强调正品，搭配盾牌和勾选图标</td><td data-label="形式表现">官方店铺名称、认证编号及授权状态</td></tr>
+                  <tr><th scope="row">平台认证</th><td data-label="视觉表现">金色立体品牌标识</td><td data-label="形式表现">图标和短标题组合平铺</td></tr>
                   <tr><th scope="row">售后保障</th><td data-label="视觉表现">盾牌、客服、循环等保障符号</td><td data-label="形式表现">售后保障流程可视化</td></tr>
                 </tbody>
               </table>
@@ -1778,7 +1779,7 @@
                 </figure>
                 <figure>
                   <img class="ks-sample story-shot" width="2880" height="1620" decoding="async"
-                    data-src="assets/kuaishou/body/top-sticky.webp?v=ec49b6ca" alt="吸顶后的快手旗舰与官方正品铭牌">
+                    data-src="assets/kuaishou/body/top-sticky.webp?v=ec49b6ca" alt="吸顶后的快手旗舰和官方正品铭牌">
                   <figcaption>滚动吸顶</figcaption>
                 </figure>
               </div>
@@ -1950,7 +1951,7 @@
                   <div class="topic-block">
                     <h4>平台如何保障正品？</h4>
                     <div>
-                      <p>店铺标志与名称再次出现，营业执照和认证标签说明商品的授权来源。平台优选说明列出品牌等级、消费体验、售后保障等筛选依据。用户举证、平台审核、获得赔付三个步骤依次排列，说明出现问题后如何申请赔付。</p>
+                      <p>店铺标志和名称再次出现，营业执照和认证标签说明商品的授权来源。平台优选说明列出品牌等级、消费体验、售后保障等筛选依据。用户举证、平台审核、获得赔付三个步骤依次排列，说明出现问题后如何申请赔付。</p>
                     </div>
                   </div>
                 </div>
@@ -1993,7 +1994,7 @@
                   data-srcset="assets/kuaishou/body/test-2-640.avif?v=6fa3faca 640w, assets/kuaishou/body/test-2-1080.avif?v=60217d31 1080w"
                   data-fallback="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda 480w, assets/kuaishou/body/test-2-1080.webp?v=b82e3136 1080w"
                   data-src="assets/kuaishou/body/test-2-480.webp?v=0bbf4eda">
-                <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在手机上查看平台认证与保障信息"
+                <img class="story-shot" width="480" height="640" decoding="async" fetchpriority="low" alt="在手机上查看平台认证和保障信息"
                   data-srcset="assets/kuaishou/body/test-3-640.avif?v=0861304d 640w, assets/kuaishou/body/test-3-1080.avif?v=c10e99ba 1080w"
                   data-fallback="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5 480w, assets/kuaishou/body/test-3-1080.webp?v=510d394a 1080w"
                   data-src="assets/kuaishou/body/test-3-480.webp?v=7c36e0f5">
@@ -2002,6 +2003,130 @@
                   data-fallback="assets/kuaishou/body/test-4-480.webp?v=7fffff96 480w, assets/kuaishou/body/test-4-1080.webp?v=6c222bc3 1080w"
                   data-src="assets/kuaishou/body/test-4-480.webp?v=7fffff96">
               </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <article id="other-cover" class="project-cover" data-route="#work/other" data-static aria-labelledby="other-cover-title" hidden>
+      <div class="project-content">
+        <h1 id="other-cover-title" tabindex="-1"><span>7</span> <span>其他作品</span></h1>
+        <div class="project-intro">
+          <section aria-labelledby="other-about">
+            <h2 id="other-about">关于</h2>
+            <p>交互实验<br>视觉语言<br>跨媒介探索</p>
+          </section>
+          <section aria-labelledby="other-overview">
+            <h2 id="other-overview">概括</h2>
+            <p>这些作品源于个人兴趣和日常观察，涵盖工具开发、创意原型、平面设计、装置艺术、纸媒手绘等。我尝试用不同的媒介表达想法，也借此展现产品设计之外的技术素养、创作视角和审美判断。</p>
+          </section>
+        </div>
+      </div>
+    </article>
+
+    <div id="other-view" class="project-body" data-chapter-script="bot.js?v=87cc3a69" data-wrap-label="回到首个作品" hidden>
+      <section class="project-part" aria-labelledby="other-title">
+        <nav class="part-index" aria-labelledby="other-title">
+          <h2 id="other-title" tabindex="-1"><span class="part-number">7.1</span> <span>综合设计</span></h2>
+          <div class="part-menu">
+            <div class="part-links">
+              <button type="button" id="other-prototypes-link" aria-controls="other-prototypes" aria-current="location"><span>交互原型</span></button>
+              <button type="button" id="other-motion-link" aria-controls="other-motion"><span>动效设计</span></button>
+              <button type="button" id="other-graphics-link" aria-controls="other-graphics"><span>平面设计</span></button>
+              <button type="button" id="other-modeling-link" aria-controls="other-modeling"><span>三维建模</span></button>
+              <button type="button" id="other-installation-link" aria-controls="other-installation"><span>装置艺术</span></button>
+              <button type="button" id="other-drawing-link" aria-controls="other-drawing"><span>纸媒手绘</span></button>
+              <img class="part-marker" width="20" height="20" data-src="assets/story/marker.svg" alt="">
+            </div>
+          </div>
+        </nav>
+        <div class="part-content">
+          <section id="other-prototypes" class="part-topic" aria-labelledby="other-prototypes-link">
+            <div class="topic-block">
+              <h3>Bot</h3>
+              <div class="bot-stage" data-nav-surface="dynamic">
+                <canvas class="bot-paper" width="1" height="1" aria-hidden="true"></canvas>
+                <svg class="bot" width="132" height="132" viewBox="-5 -5 110 110" role="button" tabindex="0"
+                  aria-label="Bot，单击对话，双击切换形状和深浅色" aria-keyshortcuts="Enter Space">
+                  <defs>
+                    <clipPath id="bot-clip"><use href="#bot-body"/></clipPath>
+                    <clipPath id="bot-lids"><rect x="-5" y="-9" width="10" height="18"/></clipPath>
+                  </defs>
+                  <path id="bot-body" fill="currentColor" d="M50 0a50 50 0 1 1 0 100a50 50 0 1 1 0-100Z"/>
+                  <g class="bot-eyes" fill="#1A1A1A" clip-path="url(#bot-clip)">
+                    <rect x="-5" y="-8.333333" width="10" height="16.666667" rx="5" transform="translate(40.5 50)" clip-path="url(#bot-lids)"/>
+                    <rect x="-5" y="-8.333333" width="10" height="16.666667" rx="5" transform="translate(59.5 50)" clip-path="url(#bot-lids)"/>
+                  </g>
+                </svg>
+                <span class="bot-bubble" aria-hidden="true"></span>
+                <span class="sr-only" role="status"></span>
+                <div class="action-toast" role="status" aria-hidden="true">
+                  <img width="20" height="20" data-icon="assets/story/toast-touch.svg?v=868813a8" alt=""><span>试试单击和双击</span>
+                </div>
+              </div>
+            </div>
+            <div class="topic-block">
+              <h3 id="decimal-title">十进制</h3>
+              <div class="other-board decimal-stage" data-nav-surface>
+                <button type="button" class="decimal-key" aria-labelledby="decimal-title decimal-value" data-local-type>
+                  <span id="decimal-value" aria-live="polite">7</span>
+                </button>
+                <div class="action-toast" role="status" aria-hidden="true">
+                  <img width="20" height="20" data-icon="assets/story/toast-touch.svg?v=868813a8" alt=""><span>试试点击数字周围</span>
+                </div>
+              </div>
+            </div>
+            <div class="topic-block">
+              <h3 id="letters-title">jiahaooooooz</h3>
+              <div class="other-board letter-stage" data-nav-surface>
+                <div class="letter-wheel" data-nav-surface="wheel" role="group" tabindex="0" aria-labelledby="letters-title"
+                  aria-description="左右拖动或按左右方向键旋转卡片。鼠标上下拖动可改变视角，按住保持，松开回到默认视角。" aria-keyshortcuts="ArrowLeft ArrowRight">
+                  <div class="letter-rotor" aria-hidden="true"></div>
+                </div>
+                <div class="action-toast" role="status" aria-hidden="true">
+                  <img width="20" height="20" data-icon="assets/story/toast-touch.svg?v=868813a8" alt=""><span>试试拖动卡片</span>
+                </div>
+              </div>
+            </div>
+          </section>
+          <hr>
+          <section id="other-motion" class="part-topic" aria-labelledby="other-motion-link">
+            <div class="topic-block">
+              <h3>Motion Graphics</h3>
+              <div class="other-board" data-nav-surface aria-hidden="true"><span data-nav-surface></span></div>
+            </div>
+          </section>
+          <hr>
+          <section id="other-graphics" class="part-topic" aria-labelledby="other-graphics-link">
+            <div class="topic-block">
+              <h3>图形与构成</h3>
+              <div class="other-board" data-nav-surface aria-hidden="true"><span data-nav-surface></span></div>
+            </div>
+          </section>
+          <hr>
+          <section id="other-modeling" class="part-topic" aria-labelledby="other-modeling-link">
+            <div class="topic-block">
+              <h3>Rhino 练习</h3>
+              <div class="other-board" data-nav-surface aria-hidden="true"><span data-nav-surface></span></div>
+            </div>
+          </section>
+          <hr>
+          <section id="other-installation" class="part-topic" aria-labelledby="other-installation-link">
+            <div class="topic-block">
+              <h3>社交的模糊与真相</h3>
+              <div class="other-board" data-nav-surface>
+                <video width="1280" height="540" muted loop playsinline preload="none" disablepictureinpicture
+                  data-poster="assets/other/installation.webp?v=e4c28388" data-loop-src="assets/other/installation.mp4?v=ab31aae1"
+                  aria-label="社交的模糊与真相，装置现场的照片关系图和多屏影像"></video>
+              </div>
+            </div>
+          </section>
+          <hr>
+          <section id="other-drawing" class="part-topic" aria-labelledby="other-drawing-link">
+            <div class="topic-block">
+              <h3>景观素描</h3>
+              <div class="other-board" data-nav-surface aria-hidden="true"><span data-nav-surface></span></div>
             </div>
           </section>
         </div>

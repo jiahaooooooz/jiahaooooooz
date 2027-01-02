@@ -1,0 +1,197 @@
+#other-prototypes { --bot-size: 120px; }
+#other-prototypes .topic-block:has(:focus-visible) > h3 { color: #1A1A1A; }
+.bot-stage {
+  --ink: #fff;
+  --eyes: var(--bot-dark);
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.bot-stage.is-light { background-color: var(--bot-light); --ink: var(--bot-dark); --eyes: #fff; }
+.bot-paper {
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  transform: translateZ(0);
+}
+.bot {
+  display: block;
+  /* Include the hexagon's tips and both ends of the pill in WebKit's hit area. */
+  width: calc(var(--bot-size) * 1.1);
+  height: calc(var(--bot-size) * 1.1);
+  color: var(--ink);
+  cursor: pointer;
+  transform-origin: center;
+  /* Keep blinks and gaze updates off the board's paint layer. */
+  will-change: transform;
+}
+.bot:focus-visible { filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 40%, transparent)); }
+.bot-eyes { fill: var(--eyes); }
+
+/* The bubble grows from (90, 120) on the 120px circle, including during
+   the pop animation. The SVG margin doesn't affect that anchor. */
+.bot-bubble {
+  left: calc(50% + var(--bot-size) / 4);
+  bottom: calc(50% - var(--bot-size) / 2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  /* Only take space from the two insets when a long reply reaches the edge. */
+  width: max-content;
+  max-width: calc(50% - var(--bot-size) / 4 - 8px);
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 6px 14px 14px;
+  background: #007CFF;
+  color: white;
+  font: 400 13px/1.5 Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: normal;
+  white-space: nowrap;
+  transform-origin: left bottom;
+  opacity: 0;
+  pointer-events: none;
+}
+.bot-bubble[data-tint="green"] { background: #01AE4E; }
+.bot-bubble[data-tint="red"] { background: #FD5A41; }
+.bot-bubble[data-tint="yellow"] { background: #FEE214; color: var(--bot-dark); --ink: currentColor; }
+.bot-bubble.is-talking { opacity: 1; }
+.bot-bubble::after {
+  content: "";
+  flex: none;
+  width: 1.5px;
+  height: 13px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+@container (width < 332px) {
+  .bot-bubble { font-size: 12px; letter-spacing: -.03em; }
+}
+@container (width < 288px) {
+  .bot-bubble { padding: 6px; white-space: normal; overflow-wrap: anywhere; }
+}
+@container (width < 256px) {
+  #other-prototypes { --bot-size: max(48px, 56.25cqi - 24px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bot { transition: transform 420ms cubic-bezier(.24,1.34,.38,1), color 90ms ease; }
+  .bot-eyes { transition: fill 90ms ease; }
+  .bot:active { transform: scale(.96); transition: transform 160ms ease, color 90ms ease; }
+  .bot-bubble {
+    transform: scale(.85);
+    transition: opacity 160ms, transform 220ms cubic-bezier(.24,1.34,.38,1);
+  }
+  .bot-bubble.is-talking { transform: scale(1); }
+  .bot-bubble.is-talking::after { animation: bot-caret 1s step-end infinite; }
+  @keyframes bot-caret { 50% { opacity: 0; } }
+}
+
+@property --decimal-radius {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.decimal-key {
+  position: relative;
+  overflow: hidden;
+  width: var(--bot-size);
+  height: var(--bot-size);
+  border-radius: calc(var(--bot-size) * 32 / 120);
+  appearance: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  background: transparent;
+  color: #fff;
+  font: 600 calc(var(--bot-size) * .3125)/1 "Avenir Next", system-ui, sans-serif;
+}
+.decimal-key span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: .1em;
+  pointer-events: none;
+}
+.decimal-key:focus-visible span { scale: 1.12; }
+.decimal-key:is(:active, .is-pressed) { background-color: #ffffff0f; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .decimal-key {
+    --wave: radial-gradient(circle calc(var(--bot-size) * var(--decimal-radius)) at var(--origin, 50% 50%),
+      transparent 24%, var(--wave-colors), transparent 100%);
+  }
+  .decimal-key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--wave, transparent);
+    pointer-events: none;
+  }
+}
+
+/* Fit the entire projected fan in the same 480 × 480 slot as the other boards.
+   At 10° tilt and 2500:260 perspective the furthest tip reaches 1.07835 sides. */
+#letters-title { text-transform: capitalize; }
+.letter-stage {
+  background: #F4F4F4;
+  overflow: clip;
+}
+.letter-wheel {
+  --side: calc(100cqi * 480 / 1472 / 2.1567);
+  position: relative;
+  width: calc(100% * 480 / 1472);
+  aspect-ratio: 1;
+  perspective: calc(var(--side) * 2500 / 260);
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.letter-wheel:focus-visible { background: radial-gradient(#0002, transparent 70%); }
+.letter-wheel:active { cursor: grabbing; }
+.letter-rotor, .letter-card {
+  position: absolute;
+  inset: 0;
+  margin-block: auto;
+  height: var(--side);
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.letter-card {
+  left: 50%;
+  width: var(--side);
+  transform-origin: left center;
+  background: #000000;
+  font-size: calc(var(--side) / 52);
+}
+/* Crop single glyphs from the same vector wordmark used in the header. */
+.letter-card::before, .letter-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--width);
+  height: 20em;
+  background: currentColor;
+  mask: url("assets/wordmark.svg") var(--offset) center / 136.656em 19.16em no-repeat;
+  backface-visibility: hidden;
+}
+.letter-card::after { transform: rotateY(180deg); }
+.letter-card[data-letter="j"] { --offset: .5em; --width: 4.46em; }
+.letter-card[data-letter="i"] { --offset: -5.4em; --width: 3.08em; }
+.letter-card[data-letter="a"] { --offset: -9.386em; --width: 12.76em; }
+.letter-card[data-letter="h"] { --offset: -23.71em; --width: 10.84em; }
+.letter-card[data-letter="o"] { --offset: -49.06em; --width: 12.96em; }
+.letter-card[data-letter="z"] { --offset: -128.32em; --width: 8.65em; }

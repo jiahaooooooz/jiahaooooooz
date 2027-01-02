@@ -76,7 +76,7 @@ async function recoverCover() {
   const cover = document.querySelector(".project-cover:not([hidden])");
   if (!cover || root.dataset.coverPreview) return;
   projects.retryCover(cover);
-  if (playCovers() && await loadCoverMotion() && !cover.hidden) {
+  if (playCovers(cover) && await loadCoverMotion() && !cover.hidden) {
     await window.showCoverMotion?.(cover.dataset.route);
     projects.coverReady(cover);
   }
@@ -108,7 +108,7 @@ function showRoute(moveFocus = false) {
     window.parent.postMessage({ type: "portfolio-preview-route", hash }, location.protocol === "file:" ? "*" : location.origin);
   };
   const cover = heading?.closest(".project-cover");
-  if (cover && playCovers()) {
+  if (cover && playCovers(cover)) {
     // Keep the entry screen visible while a lazy renderer loads, even when
     // the directory has already warmed the static cover.
     const opening = cover.dataset.motionScript && !root.dataset.coverPreview;
@@ -555,7 +555,7 @@ waitForStyles().then(() => {
   reducedMotion.addEventListener("change", async () => {
     const cover = document.querySelector(".project-cover:not([hidden])");
     if (!cover) return;
-    if (playCovers()) {
+    if (playCovers(cover)) {
       if (!await loadCoverMotion() || cover.hidden) return;
     }
     await window.showCoverMotion?.(cover.dataset.route);

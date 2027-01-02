@@ -129,11 +129,37 @@
       }
     }
 
+    // On narrow desktops the rotating cards can pass under "work". Project
+    // their four corners with the same CSS matrices, leaving the gaps light.
+    function drawWheel(ctx, wheel, rect) {
+      const rotor = wheel.firstElementChild;
+      if (!rotor.style.transform) return;
+      const camera = parseFloat(getComputedStyle(wheel).perspective);
+      const side = parseFloat(getComputedStyle(rotor).height);
+      const spine = new DOMMatrixReadOnly(rotor.style.transform);
+      ctx.save();
+      ctx.translate(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      ctx.fillStyle = "#000";
+      for (const card of rotor.children) {
+        const face = spine.multiply(new DOMMatrixReadOnly(card.style.transform));
+        ctx.beginPath();
+        for (const [x, y] of [[0,-.5], [1,-.5], [1,.5], [0,.5]]) {
+          const p = face.transformPoint({ x: x * side, y: y * side });
+          const scale = camera / (camera - p.z);
+          ctx.lineTo(p.x * scale, p.y * scale);
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Paint backgrounds before their nested artwork. Body text, borders and
     // leaders are deliberately absent from the list of surfaces.
     function drawSurface(ctx, { frame, image, rect }) {
       const { left, top, width, height } = rect;
-      if (image) {
+      if (frame.dataset.navSurface === "wheel") {
+        drawWheel(ctx, frame, rect);
+      } else if (image) {
         ctx.save();
         ctx.beginPath();
         const radius = frame.hasAttribute("data-nav-clip") ? parseFloat(getComputedStyle(frame).borderTopLeftRadius) : 0;
@@ -223,7 +249,8 @@
       if (dirty) measure();
       const cover = home.hidden && document.querySelector(".project-cover:not([hidden])");
       const box = cover && cover.getBoundingClientRect();
-      const body = cover && cover.nextElementSibling;
+      const body = cover ? cover.nextElementSibling :
+        home.hidden && document.querySelector(".project-body[data-route]:not([hidden])");
       const hasBody = body && body.matches(".project-body:not([hidden])");
       // Work variants are composed on first entry, including from the home page.
       if (hasBody && !surfaces.has(body)) observeSurfaces(body);
@@ -240,7 +267,7 @@
       const turned = frame && getComputedStyle(frame).rotate === "90deg";
       const preview = cover && opacity < 1 && previewFor(frame || cover);
       const tint = cover && getComputedStyle(cover, "::before");
-      const show = !forcedColors.matches && (home.hidden ? cover && box.bottom > 0 : artworkBox.width > 0);
+      const show = !forcedColors.matches && (home.hidden ? (cover ? box.bottom > 0 : hasBody) : artworkBox.width > 0);
       for (const item of links) {
         const { link, ctx, mask, ready, x, y, w, h } = item;
         const active = Boolean(show && ready);
@@ -269,7 +296,7 @@
           }
         } else if (panels) {
           drawPanels(item, panels);
-        } else if (!cover) {
+        } else if (!home.hidden) {
           // Only dots affect home navigation. Even overlapping lines stay out
           // of the contrast calculation, including at antialiased dot edges.
           ctx.save();
@@ -316,6 +343,18 @@
         image?.addEventListener("load", schedule);
         const frame = element.matches(".connect-photos img, [data-nav-clip] > img") ? element.parentElement : element;
         entries.set(frame, { frame, image });
+        // Interactive boards can change colour under a stationary header.
+        if (element.dataset.navSurface === "dynamic") {
+          new MutationObserver(schedule).observe(frame, { attributes: true, attributeFilter: ["class"] });
+        }
+        if (element.dataset.navSurface === "wheel") {
+          const panel = entries.get(frame);
+          new MutationObserver(() => {
+            const r = panel.rect;
+            if (panel.visible && r && links.some(({ x, y, w, h }) =>
+              r.left < x+w && r.right > x && r.top < y+h && r.bottom > y)) schedule();
+          }).observe(frame.firstElementChild, { attributes: true, attributeFilter: ["style"] });
+        }
         inView?.observe(frame);
       }
       surfaces.set(body, inView ? [] : Array.from(entries.values()));

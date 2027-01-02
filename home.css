@@ -31,7 +31,10 @@ body { position: relative; }
 a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 :root.opening-work .stage { visibility: hidden; }
-:is(.nav-link, .project-list a, .detail a, #detail-title, #artwork):focus { outline: none; }
+/* Keyboard cues use the component's own colours. Keep the system indicator in high contrast. */
+@media not (forced-colors: active) {
+  :focus { outline: none; }
+}
 
 .site-header {
   position: fixed;

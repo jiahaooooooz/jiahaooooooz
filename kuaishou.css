@@ -257,13 +257,18 @@
    The chapter header stays above the figure, the caption in its own row. */
 .ks-screens :is(.ks-flagship, .ks-flagship-top, .ks-flagship-window, .action-toast) { grid-area: 1 / 1; }
 .ks-screens .action-toast {
-  place-self: center;
+  place-self: start end;
+  margin: var(--margin) var(--margin) 0 0;
+  max-width: calc(100% - var(--margin));
 }
 .ks-screens .action-toast > span { overflow: hidden; text-overflow: ellipsis; }
-/* Shorten the label when the two-up grid has less than 166px per screen. */
-@container (width < 348px) {
+/* Allow for the 16px right inset as well as the rocking motion. */
+@container (width < 380px) {
   .ks-screens .action-toast { min-width: 0; }
   .ks-screens .ks-hint-subject { display: none; }
+}
+@container (width < 316px) {
+  .ks-screens .action-toast { padding-inline: 10px; }
 }
 /* Keep the swipe instruction on one line at the normal body size. */
 @container (width < 420px) {
@@ -297,7 +302,7 @@
 }
 .ks-flagship::-webkit-scrollbar { display: none; }
 .ks-flagship:active { cursor: grabbing; }
-.ks-flagship:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.ks-flagship:focus-visible { box-shadow: 0 4px 18px #0003; }
 .ks-flagship img { pointer-events: none; }
 .ks-flagship::before {
   content: "";
