@@ -14,14 +14,38 @@
   sharePrint(".ks-scroll img", "--ks-print");
   sharePrint(".ks-product", "--ks-product");
 
-  // The centre of the original nameplate meets the 56pt compact bar at 38pt.
   const sheet = demo.querySelector(".ks-flagship-sheet");
+  const phone = document.documentElement.classList.contains("is-phone");
+  // WebKit can move the scroll layer before delivering its elastic scrollTop.
+  // Keep the gesture native, but display the artwork outside that layer so it
+  // moves only once and cannot bounce past the photo.
+  if (phone) {
+    const viewport = document.createElement("div");
+    viewport.className = "ks-flagship-window";
+    demo.parentElement.prepend(viewport);
+    viewport.append(sheet);
+    sheet.id = "ks-flagship-sheet";
+    demo.setAttribute("aria-owns", sheet.id);
+    if (typeof ScrollTimeline === "function") {
+      // 222pt of photo + 1263pt of artwork inside an 896pt screen.
+      const travel = (222 + 1263 - 896) / 1263;
+      sheet.animate([{ transform: "translateY(0)" }, { transform: `translateY(${-100 * travel}%)` }], {
+        timeline: new ScrollTimeline({ source: demo }), fill: "both"
+      });
+    }
+  }
+
+  // The centre of the original nameplate meets the 56pt compact bar at 38pt.
   function pinTitle() {
     const y = demo.scrollTop;
     demo.classList.toggle("is-pinned", y > demo.clientWidth * 38 / 414);
-    // Safari reports negative scrollTop during elastic pull-down. Keep the
-    // sheet against the fixed photo without taking over the outer gesture.
-    if (y < 0) sheet.style.translate = "0 " + y + "px";
+    if (phone) {
+      demo.classList.toggle("is-at-start", y <= 0);
+      if (typeof ScrollTimeline !== "function") {
+        const offset = Math.max(0, Math.min(y, demo.scrollHeight - demo.clientHeight));
+        sheet.style.transform = `translateY(${-offset}px)`;
+      }
+    } else if (y < 0) sheet.style.translate = "0 " + y + "px";
     else if (sheet.style.translate) sheet.style.removeProperty("translate");
   }
   demo.addEventListener("scroll", pinTitle, { passive: true });

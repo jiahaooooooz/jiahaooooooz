@@ -239,6 +239,7 @@
   .ks-delivery { --ks-screen: 281.6px; }
 }
 .ks-screens {
+  --ks-sheet-height: 1263;
   display: grid;
   grid-template-columns: repeat(2, var(--ks-screen));
   gap: var(--margin);
@@ -254,7 +255,7 @@
 }
 /* Keep the photo and hint on the screen, outside the native scroll layer.
    The chapter header stays above the figure, the caption in its own row. */
-.ks-screens :is(.ks-flagship, .ks-flagship-top, .action-toast) { grid-area: 1 / 1; }
+.ks-screens :is(.ks-flagship, .ks-flagship-top, .ks-flagship-window, .action-toast) { grid-area: 1 / 1; }
 .ks-screens .action-toast {
   place-self: center;
 }
@@ -341,12 +342,33 @@
 .ks-screens figure:has(.ks-flagship.is-pinned) .ks-flagship-title { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .ks-flagship-title { transition: opacity 160ms ease-out; }
+  /* A fast return must never leave the compact title over the full one. */
+  .ks-screens figure:has(.ks-flagship.is-at-start) .ks-flagship-title { transition: none; }
 }
 .ks-flagship-sheet {
-  --ks-sheet-height: 1263;
   position: relative;
   aspect-ratio: 414 / var(--ks-sheet-height);
 }
+/* On phones only the spacer bounces. The artwork is clipped to the same
+   grid cell, below the photo and above the native scroll surface. */
+.ks-flagship-window ~ .ks-flagship::after {
+  content: "";
+  display: block;
+  aspect-ratio: 414 / var(--ks-sheet-height);
+}
+.ks-flagship-window {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ks-flagship-window .ks-flagship-sheet {
+  position: absolute;
+  top: calc(100% * 222 / 896);
+  width: 100%;
+}
+.ks-flagship-window img { width: 100%; }
 .ks-flagship-sheet, .ks-long-page > img {
   /* Trim 2pt of matte under the fixed photo, as on the compact title. */
   clip-path: inset(.16% 0 0 round 5% 5% 0 0 / 1.64% 1.64% 0 0);
